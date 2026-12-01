@@ -1247,6 +1247,7 @@
                     <button type="button" class="btn-export csv" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
                     <button type="button" id="btnSbModoRapido" class="btn-export" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ FDS 1-Clique: OFF</button>
                     <button type="button" id="btnSbAleatorio" class="btn-export" style="display:none; background:#7c3aed;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">🎲 Gerar Escala Aleatória</button>
+                    <button type="button" id="btnSbLimpar" class="btn-export" style="display:none; background:#dc2626;" onclick="limparEscalaSobreavisoMes()" title="Limpar todos os lançamentos deste mês">🗑️ Limpar Escala</button>
                     <button type="button" id="btnSbDuplicar" class="btn-export audit" style="display:none; background:#6366f1;" onclick="duplicarMesAnteriorSobreaviso()">📋 Duplicar Mês Anterior</button>
                     <button type="button" id="btnSbSalvar" class="btn-export csv" style="display:none; background:#009E0F;" onclick="salvarEscalaSobreavisoMes()">💾 Salvar Escala do Mês</button>
                 </div>
@@ -4202,7 +4203,7 @@ function renderSobreaviso() {
     const feriados = obterFeriadosNacionaisBrasil(ano);
 
     // Visibilidade dos controles de Admin
-    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido', 'btnSbAleatorio'].forEach(id => {
+    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido', 'btnSbAleatorio', 'btnSbLimpar'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = adminAtivo ? 'inline-flex' : 'none';
     });
@@ -4660,43 +4661,57 @@ function gerarEscalaAleatoriaSobreaviso() {
             return;
         }
 
-        // Subestações com 1 ou 3+ colaboradores: agrupa por setor dentro da subestação
-        const porSetor = new Map();
-        grupoSE.forEach(l => {
-            const u = l.usuarioLogin && mapa[l.usuarioLogin];
-            const st = normalizarSetorFerias((u && u.setor) || l.setor || 'OUTROS');
-            if (!porSetor.has(st)) porSetor.set(st, []);
-            porSetor.get(st).push(l);
-        });
+        // Subestações com 1 ou 3+ colaboradores: máximo 2 pessoas por subestação em cada fim de semana,
+        // respeitando no máximo 1 por setor (exceto OPERAÇÃO, que pode ter até 2 juntos)
+        blocos.forEach((bloco, bIdx) => {
+            const elegiveis = embaralharListaSb(grupoSE).filter(l => podeNoBloco(l, bloco));
+            if (!elegiveis.length) return;
 
-        porSetor.forEach((grupoSetor, setorNome) => {
-            // OPERAÇÃO é o único setor que pode ter 2 colaboradores juntos no mesmo fim de semana
-            const maxNoMesmoFds = (setorNome === 'OPERAÇÃO' && grupoSetor.length >= 2) ? 2 : 1;
-
-            blocos.forEach((bloco, bIdx) => {
-                const elegiveis = embaralharListaSb(grupoSetor).filter(l => podeNoBloco(l, bloco));
-                if (!elegiveis.length) return;
-
-                // Ordena por menor quantidade de escalas no mês, depois evitando sequência imediata quando possível
-                elegiveis.sort((a, b) => {
-                    const diffQtd = (contagem.get(a.id) || 0) - (contagem.get(b.id) || 0);
-                    if (diffQtd !== 0) return diffQtd;
-                    const segA = (ultimoBloco.get(a.id) === bIdx - 1) ? 1 : 0;
-                    const segB = (ultimoBloco.get(b.id) === bIdx - 1) ? 1 : 0;
-                    return segA - segB;
-                });
-
-                const qtdEscalar = Math.min(maxNoMesmoFds, elegiveis.length);
-                for (let k = 0; k < qtdEscalar; k++) {
-                    const esc = elegiveis[k];
-                    aplicarBloco(esc, bloco);
-                    contagem.set(esc.id, (contagem.get(esc.id) || 0) + 1);
-                    ultimoBloco.set(esc.id, bIdx);
-                }
+            elegiveis.sort((a, b) => {
+                const diffQtd = (contagem.get(a.id) || 0) - (contagem.get(b.id) || 0);
+                if (diffQtd !== 0) return diffQtd;
+                const segA = (ultimoBloco.get(a.id) === bIdx - 1) ? 1 : 0;
+                const segB = (ultimoBloco.get(b.id) === bIdx - 1) ? 1 : 0;
+                return segA - segB;
             });
+
+            const qtdPorSetorNoBloco = new Map();
+            let totalNaSeNoBloco = 0;
+
+            for (const cand of elegiveis) {
+                if (totalNaSeNoBloco >= 2) break;
+                const u = cand.usuarioLogin && mapa[cand.usuarioLogin];
+                const setorNome = normalizarSetorFerias((u && u.setor) || cand.setor || 'OUTROS');
+                const limiteSetor = (setorNome === 'OPERAÇÃO') ? 2 : 1;
+                const atualSetor = qtdPorSetorNoBloco.get(setorNome) || 0;
+                if (atualSetor >= limiteSetor) continue;
+
+                aplicarBloco(cand, bloco);
+                contagem.set(cand.id, (contagem.get(cand.id) || 0) + 1);
+                ultimoBloco.set(cand.id, bIdx);
+                qtdPorSetorNoBloco.set(setorNome, atualSetor + 1);
+                totalNaSeNoBloco++;
+            }
         });
     });
 
+    sbAlteracoesPendentes = true;
+    renderSobreaviso();
+}
+
+function limparEscalaSobreavisoMes() {
+    if (!isAdmin()) return alert('Apenas administradores podem limpar a escala.');
+    const mesKey = obterMesKeySobreaviso();
+    const [anoStr, mesStr] = mesKey.split('-');
+    const linhas = obterLinhasSobreavisoMes(mesKey);
+    const temDados = linhas.some(l => l.dias && Object.keys(l.dias).length > 0);
+    if (!temDados) return alert(`A escala de ${mesStr}/${anoStr} já está vazia.`);
+
+    if (!confirm(`Tem certeza que deseja LIMPAR toda a escala de ${mesStr}/${anoStr}?\n\nTodos os horários deste mês serão apagados (clique em "💾 Salvar Escala do Mês" para confirmar no banco).`)) {
+        return;
+    }
+
+    linhas.forEach(l => { l.dias = {}; });
     sbAlteracoesPendentes = true;
     renderSobreaviso();
 }
