@@ -1245,6 +1245,9 @@
 
                 <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                     <button type="button" class="btn-export csv" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
+                    <input type="file" id="sbCsvInput" accept=".csv,.txt" style="display:none;" onchange="importarCsvSobreaviso(this)">
+                    <button type="button" id="btnSbImportarCsv" class="btn-export users" style="display:none; background:#0284c7;" onclick="document.getElementById('sbCsvInput').click()" title="Importar escala pronta de planilha CSV">📥 Importar Planilha (CSV)</button>
+                    <button type="button" id="btnSbModoRapido" class="btn-export" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ FDS 1-Clique: OFF</button>
                     <button type="button" id="btnSbDuplicar" class="btn-export audit" style="display:none; background:#6366f1;" onclick="duplicarMesAnteriorSobreaviso()">📋 Duplicar Mês Anterior</button>
                     <button type="button" id="btnSbSalvar" class="btn-export csv" style="display:none; background:#009E0F;" onclick="salvarEscalaSobreavisoMes()">💾 Salvar Escala do Mês</button>
                 </div>
@@ -4200,7 +4203,7 @@ function renderSobreaviso() {
     const feriados = obterFeriadosNacionaisBrasil(ano);
 
     // Visibilidade dos controles de Admin
-    ['btnSbDuplicar', 'btnSbSalvar'].forEach(id => {
+    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbImportarCsv', 'btnSbModoRapido'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = adminAtivo ? 'inline-flex' : 'none';
     });
@@ -4372,10 +4375,26 @@ function renderSobreaviso() {
     tabela.innerHTML = html;
 }
 
+let sbModoRapidoFds = false;
+
+function alternarModoRapidoSobreaviso() {
+    if (!isAdmin()) return;
+    sbModoRapidoFds = !sbModoRapidoFds;
+    const btn = document.getElementById('btnSbModoRapido');
+    if (btn) {
+        btn.innerText = sbModoRapidoFds ? '⚡ FDS 1-Clique: ON' : '⚡ FDS 1-Clique: OFF';
+        btn.style.background = sbModoRapidoFds ? '#d97706' : '#64748b';
+    }
+}
+
 function abrirPopoverCelulaSobreaviso(event, linhaId, diaPad) {
     if (!isAdmin()) return;
     event.stopPropagation();
     sbCelulaAtiva = { linhaId, diaPad };
+    if (sbModoRapidoFds || event.ctrlKey) {
+        preencherFdsSobreaviso();
+        return;
+    }
     const pop = document.getElementById('sbCellPopover');
     if (!pop) return;
     pop.style.display = 'flex';
@@ -4500,6 +4519,190 @@ async function salvarEscalaSobreavisoMes() {
     } finally {
         desabilitarBotoes(false);
     }
+}
+
+function parseCsvSobreaviso(texto, delim) {
+    const linhas = [];
+    let linhaAtual = [];
+    let campo = '';
+    let emAspas = false;
+    const s = String(texto || '').replace(/^\uFEFF/, '');
+    for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (emAspas) {
+            if (ch === '"' && s[i + 1] === '"') {
+                campo += '"';
+                i++;
+            } else if (ch === '"') {
+                emAspas = false;
+            } else {
+                campo += ch;
+            }
+        } else {
+            if (ch === '"') {
+                emAspas = true;
+            } else if (ch === delim) {
+                linhaAtual.push(campo);
+                campo = '';
+            } else if (ch === '\r' && s[i + 1] === '\n') {
+                linhaAtual.push(campo);
+                linhas.push(linhaAtual);
+                linhaAtual = [];
+                campo = '';
+                i++;
+            } else if (ch === '\n' || ch === '\r') {
+                linhaAtual.push(campo);
+                linhas.push(linhaAtual);
+                linhaAtual = [];
+                campo = '';
+            } else {
+                campo += ch;
+            }
+        }
+    }
+    if (campo.length > 0 || linhaAtual.length > 0) {
+        linhaAtual.push(campo);
+        linhas.push(linhaAtual);
+    }
+    return linhas;
+}
+
+function encontrarLinhaUsuarioSobreavisoPorNome(linhasMes, nomeCsv) {
+    const alvo = normalizarTextoComparacaoSb(nomeCsv);
+    if (!alvo) return null;
+    let achado = linhasMes.find(l => normalizarTextoComparacaoSb(l.colaborador) === alvo);
+    if (achado) return achado;
+    const pAlvo = alvo.split(' ').filter(Boolean);
+    if (pAlvo.length >= 2) {
+        achado = linhasMes.find(l => {
+            const pCol = normalizarTextoComparacaoSb(l.colaborador).split(' ').filter(Boolean);
+            return pCol.length >= 2 && pCol[0] === pAlvo[0] && pCol[pCol.length - 1] === pAlvo[pAlvo.length - 1];
+        });
+        if (achado) return achado;
+    }
+    return linhasMes.find(l => {
+        const col = normalizarTextoComparacaoSb(l.colaborador);
+        return col.includes(alvo) || alvo.includes(col);
+    }) || null;
+}
+
+function importarCsvSobreaviso(inputEl) {
+    if (!isAdmin()) return;
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const texto = String(reader.result || '');
+            const primeiraLinhaComDados = texto.split(/\r?\n/).find(l => l.includes('COLABORADOR')) || texto;
+            const qtdSemi = (primeiraLinhaComDados.match(/;/g) || []).length;
+            const qtdComma = (primeiraLinhaComDados.match(/,/g) || []).length;
+            const delim = qtdSemi > qtdComma ? ';' : ',';
+            const rows = parseCsvSobreaviso(texto, delim);
+
+            const mesKey = obterMesKeySobreaviso();
+            const [anoAlvo, mesAlvo] = mesKey.split('-');
+            const linhasMes = obterLinhasSobreavisoMes(mesKey);
+
+            // Suporta planilhas com múltiplos blocos de mês: tenta achar o bloco do mês selecionado primeiro
+            let headerIdx = -1;
+            let colColab = -1;
+            let colTel = -1;
+            let colsDias = [];
+
+            const extrairColsDias = (row) => {
+                const mapa = [];
+                row.forEach((cel, idx) => {
+                    const c = String(cel || '').trim();
+                    let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c);
+                    if (m) {
+                        if (m[1] === anoAlvo && m[2] === mesAlvo) mapa.push({ idx, dia: m[3] });
+                        return;
+                    }
+                    m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(c);
+                    if (m) {
+                        if (m[3] === anoAlvo && m[2] === mesAlvo) mapa.push({ idx, dia: m[1] });
+                        return;
+                    }
+                    if (/^(0[1-9]|[12]\d|3[01])$/.test(c)) {
+                        mapa.push({ idx, dia: c });
+                    }
+                });
+                return mapa;
+            };
+
+            for (let r = 0; r < rows.length; r++) {
+                const row = rows[r];
+                const idxColab = row.findIndex(c => normalizarTextoComparacaoSb(c) === 'colaborador');
+                if (idxColab === -1) continue;
+                const diasAchados = extrairColsDias(row);
+                if (diasAchados.length > 0) {
+                    headerIdx = r;
+                    colColab = idxColab;
+                    colTel = row.findIndex(c => {
+                        const n = normalizarTextoComparacaoSb(c);
+                        return n === 'telefone' || n === 'contato';
+                    });
+                    colsDias = diasAchados;
+                    break;
+                }
+            }
+
+            if (headerIdx === -1 || colsDias.length === 0) {
+                alert(`Não foi encontrado o cabeçalho de ${mesAlvo}/${anoAlvo} com a coluna COLABORADOR e datas no arquivo CSV.`);
+                return;
+            }
+
+            let atualizados = 0;
+            const naoEncontrados = [];
+            for (let r = headerIdx + 1; r < rows.length; r++) {
+                const row = rows[r];
+                const nomeCsv = String(row[colColab] || '').trim();
+                if (!nomeCsv) continue;
+                if (normalizarTextoComparacaoSb(nomeCsv) === 'colaborador') break; // próximo bloco de mês
+
+                const alvo = encontrarLinhaUsuarioSobreavisoPorNome(linhasMes, nomeCsv);
+                if (!alvo) {
+                    if (!usuarioOcultoDoSobreaviso('', nomeCsv)) naoEncontrados.push(nomeCsv);
+                    continue;
+                }
+                if (!alvo.dias || typeof alvo.dias !== 'object') alvo.dias = {};
+                colsDias.forEach(({ idx, dia }) => {
+                    const raw = String(row[idx] || '').trim().toUpperCase();
+                    if (!raw) {
+                        delete alvo.dias[dia];
+                    } else if (raw === 'FÉRIAS' || raw === 'FERIAS') {
+                        alvo.dias[dia] = 'FÉRIAS';
+                    } else {
+                        const num = Number(raw.replace(',', '.'));
+                        if (Number.isFinite(num) && num > 0 && num <= 24) {
+                            alvo.dias[dia] = num;
+                        }
+                    }
+                });
+                if (colTel !== -1 && !alvo.telefone && row[colTel]) {
+                    alvo.telefone = String(row[colTel]).trim();
+                }
+                atualizados++;
+            }
+
+            if (atualizados > 0) sbAlteracoesPendentes = true;
+            renderSobreaviso();
+
+            let msg = `Importação concluída para ${mesAlvo}/${anoAlvo}: ${atualizados} colaborador(es) atualizado(s).`;
+            if (atualizados > 0) msg += '\n\nClique em "💾 Salvar Escala do Mês" para gravar no banco.';
+            if (naoEncontrados.length > 0) {
+                msg += `\n\nNão encontrados no cadastro de usuários (${naoEncontrados.length}):\n- ${naoEncontrados.slice(0, 12).join('\n- ')}${naoEncontrados.length > 12 ? '\n...' : ''}`;
+            }
+            alert(msg);
+        } catch (err) {
+            console.error('Erro ao importar CSV de sobreaviso:', err);
+            alert('Não foi possível ler o arquivo CSV. Verifique se está salvo em CSV (UTF-8).');
+        } finally {
+            inputEl.value = '';
+        }
+    };
+    reader.readAsText(file, 'UTF-8');
 }
 
 function exportarSobreavisoCSV() {
