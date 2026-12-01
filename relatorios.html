@@ -3461,6 +3461,7 @@
                 }
             });
 
+            let erroListarPasta = '';
             // Fallback: se há quadros de foto vazios mas o banco não tem drive.fotos (ex.: salvo sem o mapa),
             // consulta a pasta do documento no Drive e associa os arquivos foto_* encontrados.
             if (!alvos.length && slotsVaziosSemDrive.length > 0 && nomePastaDrive(doc)) {
@@ -3477,7 +3478,7 @@
                         if (!doc.drive || typeof doc.drive !== 'object') doc.drive = {};
                         if (!doc.drive.fotos || typeof doc.drive.fotos !== 'object') doc.drive.fotos = {};
 
-                        // 1ª passada: correspondência exata pelo nome do arquivo (foto_<chave>.jpg)
+                        // 1ª passada: correspondência exata pelo nome do arquivo (foto <chave>.jpg)
                         slotsVaziosSemDrive.forEach((sv) => {
                             const arq = porNome.get(nomeArquivoFoto(sv.chave));
                             if (arq && arq.id) {
@@ -3499,13 +3500,19 @@
                         });
                     }
                 } catch (errLista) {
+                    erroListarPasta = (errLista && errLista.message) ? errLista.message : 'erro ao consultar pasta no Drive';
                     console.warn('Não foi possível listar fotos da pasta no Drive:', errLista);
                 }
             }
 
             if (!alvos.length) {
                 if (salvarNoEspelho && slotsVaziosSemDrive.length > 0) {
-                    showToast('Este relatório possui quadros de foto sem registro no Google Drive.', 'warning');
+                    showToast(
+                        erroListarPasta
+                            ? `Não foi possível buscar fotos na pasta do Drive (${erroListarPasta}).`
+                            : 'Este relatório possui quadros de foto sem registro no Google Drive.',
+                        'warning'
+                    );
                 }
                 return 0;
             }
