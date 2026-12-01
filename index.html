@@ -1382,7 +1382,14 @@
                 <label>Subestação de destino neste mês</label>
                 <select id="sbArranjoSE"></select>
             </div>
-            <button type="button" class="main-btn" onclick="confirmarArranjoSobreaviso()">Adicionar à Escala da Subestação</button>
+            <div class="form-group" style="margin:0;">
+                <label>Tipo de movimentação neste mês</label>
+                <select id="sbArranjoModo">
+                    <option value="realocar">Realocar (mover da SE de origem para a SE de destino)</option>
+                    <option value="adicionar">Manter nas duas SEs (apenas adicionar na SE de destino)</option>
+                </select>
+            </div>
+            <button type="button" class="main-btn" onclick="confirmarArranjoSobreaviso()">Confirmar Arranjo na Escala</button>
         </div>
     </div>
 </div>
@@ -4960,6 +4967,7 @@ function abrirModalArranjoSobreaviso() {
     const mapa = obterMapaUsuarios();
     const selUser = document.getElementById('sbArranjoUsuario');
     const selSE = document.getElementById('sbArranjoSE');
+    const selModo = document.getElementById('sbArranjoModo');
     if (!selUser || !selSE) return;
 
     const logins = Object.keys(mapa)
@@ -4968,9 +4976,34 @@ function abrirModalArranjoSobreaviso() {
 
     selUser.innerHTML = logins.map(k => {
         const u = mapa[k];
-        return `<option value="${escapeHtml(k)}">${escapeHtml(u.label || k)} (${escapeHtml(u.subestacao || '')} • ${escapeHtml(u.setor || '')})</option>`;
+        return `<option value="${escapeHtml(k)}">${escapeHtml(u.label || k)} (${escapeHtml(u.subestacao || 'SEM SE')} • ${escapeHtml(u.setor || '')})</option>`;
     }).join('');
-    selSE.innerHTML = LISTA_SES.map(se => `<option value="${escapeHtml(se)}">${escapeHtml(se)}</option>`).join('');
+
+    const mesKey = obterMesKeySobreaviso();
+    const seSet = new Set();
+    const adicionarSE = (val) => {
+        const s = String(val || '').trim();
+        if (!s || s === 'TODAS' || s === 'TODOS' || s === 'NÃO INFORMADA') return;
+        seSet.add(s);
+    };
+    if (typeof LISTA_SES !== 'undefined' && Array.isArray(LISTA_SES)) LISTA_SES.forEach(adicionarSE);
+    Object.values(mapa).forEach(u => adicionarSE(u && u.subestacao));
+    obterLinhasSobreavisoMes(mesKey).forEach(l => adicionarSE(l && l.local));
+    document.querySelectorAll('#filtroSubestacao option, #sbFiltroLocal option').forEach(o => adicionarSE(o.value));
+
+    const listaSEs = [...seSet].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    selSE.innerHTML = listaSEs.map(se => `<option value="${escapeHtml(se)}">${escapeHtml(se)}</option>`).join('');
+    if (selModo) selModo.value = 'realocar';
+
+    const atualizarPadraoDestino = () => {
+        const u = mapa[selUser.value];
+        const seOrig = String((u && u.subestacao) || '').trim();
+        const outra = listaSEs.find(se => se !== seOrig);
+        if (outra) selSE.value = outra;
+    };
+    selUser.onchange = atualizarPadraoDestino;
+    atualizarPadraoDestino();
+
     document.getElementById('modalArranjoSobreaviso').classList.add('open');
 }
 
@@ -4980,32 +5013,48 @@ function fecharModalArranjoSobreaviso() {
 
 function confirmarArranjoSobreaviso() {
     if (!isAdmin()) return;
-    const login = document.getElementById('sbArranjoUsuario').value;
-    const seDestino = document.getElementById('sbArranjoSE').value;
+    const login = String(document.getElementById('sbArranjoUsuario')?.value || '').toLowerCase().trim();
+    const seDestino = String(document.getElementById('sbArranjoSE')?.value || '').trim();
+    const modo = document.getElementById('sbArranjoModo')?.value || 'realocar';
     const mapa = obterMapaUsuarios();
     const u = mapa[login];
-    if (!login || !u || !seDestino) return;
+    if (!login || !u || !seDestino) {
+        return alert('Selecione um colaborador e uma subestação de destino.');
+    }
 
     const mesKey = obterMesKeySobreaviso();
     const linhas = obterLinhasSobreavisoMes(mesKey);
-    const jaExiste = linhas.some(l => String(l.usuarioLogin || '').toLowerCase() === login && String(l.local || '').trim() === seDestino);
-    if (jaExiste) {
+    const jaExisteDestino = linhas.some(l => String(l.usuarioLogin || '').toLowerCase().trim() === login && String(l.local || '').trim() === seDestino);
+    if (jaExisteDestino && modo !== 'realocar') {
         return alert(`${u.label || login} já está listado(a) na subestação ${seDestino} neste mês.`);
     }
 
     registrarSnapshotSobreaviso(mesKey);
-    linhas.push({
-        id: `sb_arr_${login}_${Date.now()}`,
-        usuarioLogin: login,
-        local: seDestino,
-        setor: u.setor || '',
-        colaborador: u.label || login,
-        empresa: u.projeto || '',
-        telefone: u.celular || '',
-        arranjoTemporario: true,
-        seOrigem: u.subestacao || '',
-        dias: {}
-    });
+
+    if (modo === 'realocar') {
+        dbCache.sobreaviso[mesKey] = linhas.filter(l => {
+            const mesmoLogin = String(l.usuarioLogin || '').toLowerCase().trim() === login;
+            if (!mesmoLogin) return true;
+            return String(l.local || '').trim() === seDestino;
+        });
+    }
+
+    const listaAtualizada = dbCache.sobreaviso[mesKey];
+    if (!listaAtualizada.some(l => String(l.usuarioLogin || '').toLowerCase().trim() === login && String(l.local || '').trim() === seDestino)) {
+        const seOrig = String(u.subestacao || '').trim();
+        listaAtualizada.push({
+            id: `sb_arr_${login}_${Date.now()}`,
+            usuarioLogin: login,
+            local: seDestino,
+            setor: u.setor || '',
+            colaborador: u.label || login,
+            empresa: u.projeto || '',
+            telefone: u.celular || '',
+            arranjoTemporario: seDestino !== seOrig,
+            seOrigem: seOrig,
+            dias: {}
+        });
+    }
 
     sbAlteracoesPendentes = true;
     fecharModalArranjoSobreaviso();
