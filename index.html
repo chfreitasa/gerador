@@ -370,8 +370,17 @@
         }
         .sb-filters-bar .form-group { margin: 0; }
         .sb-filters-bar label { font-size: 0.78em; margin-bottom: 4px; display: block; color: #334155; font-weight: 700; }
-        .sb-filters-bar select,
-        .sb-filters-bar input { height: 36px; padding: 0 10px; font-size: 0.86em; width: 100%; box-sizing: border-box; }
+        .sb-filters-bar .form-group select,
+        .sb-filters-bar .form-group input {
+            height: 36px;
+            min-height: 36px;
+            max-height: 36px;
+            padding: 0 10px;
+            margin: 0;
+            font-size: 0.86em;
+            width: 100%;
+            box-sizing: border-box;
+        }
         .sb-actions-bar {
             display: flex;
             flex-wrap: wrap;
