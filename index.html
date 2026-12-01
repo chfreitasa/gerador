@@ -1246,6 +1246,7 @@
                 <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                     <button type="button" class="btn-export csv" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
                     <button type="button" id="btnSbModoRapido" class="btn-export" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ FDS 1-Clique: OFF</button>
+                    <button type="button" id="btnSbAleatorio" class="btn-export" style="display:none; background:#7c3aed;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">🎲 Gerar Escala Aleatória</button>
                     <button type="button" id="btnSbDuplicar" class="btn-export audit" style="display:none; background:#6366f1;" onclick="duplicarMesAnteriorSobreaviso()">📋 Duplicar Mês Anterior</button>
                     <button type="button" id="btnSbSalvar" class="btn-export csv" style="display:none; background:#009E0F;" onclick="salvarEscalaSobreavisoMes()">💾 Salvar Escala do Mês</button>
                 </div>
@@ -4201,7 +4202,7 @@ function renderSobreaviso() {
     const feriados = obterFeriadosNacionaisBrasil(ano);
 
     // Visibilidade dos controles de Admin
-    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido'].forEach(id => {
+    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido', 'btnSbAleatorio'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = adminAtivo ? 'inline-flex' : 'none';
     });
@@ -4517,6 +4518,187 @@ async function salvarEscalaSobreavisoMes() {
     } finally {
         desabilitarBotoes(false);
     }
+}
+
+function embaralharListaSb(arr) {
+    const copia = arr.slice();
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+}
+
+function colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaNum) {
+    const dtDia = new Date(ano, mesIdx, diaNum).getTime();
+    const loginLinha = String((linha && linha.usuarioLogin) || '').toLowerCase().trim();
+    const nomeLinha = normalizarTextoComparacaoSb(linha && linha.colaborador);
+    return (dbCache.ferias || []).some(f => {
+        if (!f || dtDia < f.inicioTimestamp || dtDia > f.fimTimestamp) return false;
+        const fLogin = String(f.titularLogin || '').toLowerCase().trim();
+        if (loginLinha && fLogin && loginLinha === fLogin) return true;
+        return nomeLinha && normalizarTextoComparacaoSb(f.nome) === nomeLinha;
+    });
+}
+
+function obterBlocosSobreavisoMes(ano, mesIdx) {
+    const qtdDias = new Date(ano, mesIdx + 1, 0).getDate();
+    const feriadosMes = obterFeriadosNacionaisBrasil(ano);
+    const feriadosProxAno = obterFeriadosNacionaisBrasil(ano + 1);
+
+    const ehFeriadoData = (dtUtc) => {
+        const y = dtUtc.getUTCFullYear();
+        const m = String(dtUtc.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dtUtc.getUTCDate()).padStart(2, '0');
+        const mapa = y === ano ? feriadosMes : (y === ano + 1 ? feriadosProxAno : obterFeriadosNacionaisBrasil(y));
+        return mapa.has(`${m}-${d}`);
+    };
+
+    const diasAtivos = [];
+    for (let d = 1; d <= qtdDias; d++) {
+        const dt = new Date(Date.UTC(ano, mesIdx, d));
+        const dow = dt.getUTCDay();
+        const dtAmanha = new Date(Date.UTC(ano, mesIdx, d + 1));
+        const ehFds = dow === 5 || dow === 6 || dow === 0;
+        const ehFer = ehFeriadoData(dt);
+        const ehVespFer = ehFeriadoData(dtAmanha);
+        if (ehFds || ehFer || ehVespFer) {
+            diasAtivos.push({ dia: d, diaPad: String(d).padStart(2, '0'), dow, ehFer, ehVespFer });
+        }
+    }
+
+    const blocos = [];
+    let atual = [];
+    for (const item of diasAtivos) {
+        if (!atual.length || item.dia === atual[atual.length - 1].dia + 1) {
+            atual.push(item);
+        } else {
+            blocos.push(atual);
+            atual = [item];
+        }
+    }
+    if (atual.length) blocos.push(atual);
+
+    return blocos.map(bloco => {
+        return bloco.map((item, idx) => {
+            let horas = 24;
+            const ehPrimeiro = idx === 0;
+            const ehUltimo = idx === bloco.length - 1;
+            const comecaNoDia1SemVespera = (item.dia === 1) && (item.dow === 6 || item.dow === 0 || item.ehFer);
+            const terminaNoFimMes = (item.dia === qtdDias) && (item.dow === 5 || item.dow === 6 || item.ehVespFer);
+
+            if (ehPrimeiro && !comecaNoDia1SemVespera) {
+                horas = 5;
+            } else if (ehUltimo && !terminaNoFimMes) {
+                horas = 19;
+            } else if (bloco.length === 1) {
+                horas = item.ehVespFer || item.dow === 5 ? 5 : 24;
+            }
+            return { dia: item.dia, diaPad: item.diaPad, horas };
+        });
+    });
+}
+
+function gerarEscalaAleatoriaSobreaviso() {
+    if (!isAdmin()) return alert('Apenas administradores podem gerar a escala.');
+    const mesKey = obterMesKeySobreaviso();
+    const [anoStr, mesStr] = mesKey.split('-');
+    const ano = Number(anoStr);
+    const mesIdx = Number(mesStr) - 1;
+    const qtdDias = new Date(ano, mesIdx + 1, 0).getDate();
+    const linhas = obterLinhasSobreavisoMes(mesKey);
+    if (!linhas.length) return alert('Não há colaboradores cadastrados para este mês.');
+
+    const jaTemLancamento = linhas.some(l => l.dias && Object.keys(l.dias).length > 0);
+    if (jaTemLancamento && !confirm(`Deseja gerar uma nova escala aleatória para ${mesStr}/${anoStr}?\n\nOs horários atuais serão substituídos (você poderá ajustar manualmente antes de salvar).`)) {
+        return;
+    }
+
+    const blocos = obterBlocosSobreavisoMes(ano, mesIdx);
+    const mapa = obterMapaUsuarios();
+
+    // Limpa dias e marca férias cadastradas no sistema
+    linhas.forEach(l => {
+        l.dias = {};
+        for (let d = 1; d <= qtdDias; d++) {
+            if (colaboradorEmFeriasNoDiaSb(l, ano, mesIdx, d)) {
+                l.dias[String(d).padStart(2, '0')] = 'FÉRIAS';
+            }
+        }
+    });
+
+    const podeNoBloco = (linha, bloco) => bloco.every(b => linha.dias[b.diaPad] !== 'FÉRIAS');
+    const aplicarBloco = (linha, bloco) => {
+        bloco.forEach(b => { linha.dias[b.diaPad] = b.horas; });
+    };
+
+    // Agrupa por Subestação (local)
+    const porSubestacao = new Map();
+    linhas.forEach(l => {
+        const se = String(l.local || 'SEM SUBESTAÇÃO').trim() || 'SEM SUBESTAÇÃO';
+        if (!porSubestacao.has(se)) porSubestacao.set(se, []);
+        porSubestacao.get(se).push(l);
+    });
+
+    porSubestacao.forEach((grupoSE) => {
+        const contagem = new Map(grupoSE.map(l => [l.id, 0]));
+        const ultimoBloco = new Map(grupoSE.map(l => [l.id, -2]));
+
+        // Regra especial: subestações com exatamente 2 colaboradores -> sempre intercalar (sim / não)
+        if (grupoSE.length === 2) {
+            const par = embaralharListaSb(grupoSE);
+            blocos.forEach((bloco, bIdx) => {
+                const pref = par[bIdx % 2];
+                const alt = par[(bIdx + 1) % 2];
+                const escolhido = podeNoBloco(pref, bloco) ? pref : (podeNoBloco(alt, bloco) ? alt : null);
+                if (escolhido) {
+                    aplicarBloco(escolhido, bloco);
+                    contagem.set(escolhido.id, (contagem.get(escolhido.id) || 0) + 1);
+                    ultimoBloco.set(escolhido.id, bIdx);
+                }
+            });
+            return;
+        }
+
+        // Subestações com 1 ou 3+ colaboradores: agrupa por setor dentro da subestação
+        const porSetor = new Map();
+        grupoSE.forEach(l => {
+            const u = l.usuarioLogin && mapa[l.usuarioLogin];
+            const st = normalizarSetorFerias((u && u.setor) || l.setor || 'OUTROS');
+            if (!porSetor.has(st)) porSetor.set(st, []);
+            porSetor.get(st).push(l);
+        });
+
+        porSetor.forEach((grupoSetor, setorNome) => {
+            // OPERAÇÃO é o único setor que pode ter 2 colaboradores juntos no mesmo fim de semana
+            const maxNoMesmoFds = (setorNome === 'OPERAÇÃO' && grupoSetor.length >= 2) ? 2 : 1;
+
+            blocos.forEach((bloco, bIdx) => {
+                const elegiveis = embaralharListaSb(grupoSetor).filter(l => podeNoBloco(l, bloco));
+                if (!elegiveis.length) return;
+
+                // Ordena por menor quantidade de escalas no mês, depois evitando sequência imediata quando possível
+                elegiveis.sort((a, b) => {
+                    const diffQtd = (contagem.get(a.id) || 0) - (contagem.get(b.id) || 0);
+                    if (diffQtd !== 0) return diffQtd;
+                    const segA = (ultimoBloco.get(a.id) === bIdx - 1) ? 1 : 0;
+                    const segB = (ultimoBloco.get(b.id) === bIdx - 1) ? 1 : 0;
+                    return segA - segB;
+                });
+
+                const qtdEscalar = Math.min(maxNoMesmoFds, elegiveis.length);
+                for (let k = 0; k < qtdEscalar; k++) {
+                    const esc = elegiveis[k];
+                    aplicarBloco(esc, bloco);
+                    contagem.set(esc.id, (contagem.get(esc.id) || 0) + 1);
+                    ultimoBloco.set(esc.id, bIdx);
+                }
+            });
+        });
+    });
+
+    sbAlteracoesPendentes = true;
+    renderSobreaviso();
 }
 
 function exportarSobreavisoCSV() {
