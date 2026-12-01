@@ -265,21 +265,30 @@
         }
         .sb-table-wrap {
             width: 100%;
-            overflow-x: auto;
+            max-height: calc(100vh - 175px);
+            overflow: auto;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             background: #fff;
         }
         .sb-table {
-            border-collapse: collapse;
+            border-collapse: separate;
+            border-spacing: 0;
             width: 100%;
             font-size: clamp(9.5px, 0.68vw, 12px);
         }
         .sb-table th, .sb-table td {
-            border: 1px solid #cbd5e1;
+            border-right: 1px solid #cbd5e1;
+            border-bottom: 1px solid #cbd5e1;
             padding: 4px 2px;
             text-align: center;
             vertical-align: middle;
+        }
+        .sb-table th:last-child, .sb-table td:last-child { border-right: none; }
+        .sb-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 20;
         }
         .sb-table thead th {
             background: var(--alupar-blue);
@@ -1313,6 +1322,7 @@
             <div class="sb-actions-bar">
                 <div class="sb-action-group">
                     <button type="button" class="sb-btn" style="background:#009E0F;" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
+                    <button type="button" class="sb-btn" style="background:#b91c1c;" onclick="exportarSobreavisoPDF()" title="Baixar a escala deste mês em PDF (1 página)">📄 Exportar PDF</button>
                     <button type="button" id="btnSbModoRapido" class="sb-btn" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ FDS 1-Clique: OFF</button>
                     <button type="button" id="btnSbAleatorio" class="sb-btn" style="display:none; background:#7c3aed;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">🎲 Gerar Escala Aleatória</button>
                     <button type="button" id="btnSbArranjo" class="sb-btn" style="display:none; background:#0284c7;" onclick="abrirModalArranjoSobreaviso()" title="Alocar colaborador de outra subestação como arranjo temporário">🔀 Arranjo (Outra SE)</button>
@@ -5038,6 +5048,335 @@ function exportarSobreavisoCSV() {
     const link = document.createElement('a');
     link.href = url;
     link.download = `escala_sobreaviso_${mesKey}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function gerarPdfUnicaPaginaDeCanvas(canvas) {
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    const b64 = dataUrl.split(',')[1] || '';
+    const binStr = atob(b64);
+    const imgBytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+    const enc = new TextEncoder();
+    const parts = [];
+    const offsets = [0];
+    let pos = 0;
+
+    const pushBytes = (u8) => { parts.push(u8); pos += u8.length; };
+    const pushStr = (s) => pushBytes(enc.encode(s));
+
+    pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+
+    offsets.push(pos);
+    pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    offsets.push(pos);
+    pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+    offsets.push(pos);
+    pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+
+    offsets.push(pos);
+    pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+    pushBytes(imgBytes);
+    pushStr('\nendstream\nendobj\n');
+
+    const contentStream = 'q\n841.89 0 0 595.28 0 0 cm\n/Im0 Do\nQ\n';
+    offsets.push(pos);
+    pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+    const xrefPos = pos;
+    pushStr(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+    for (let i = 1; i < offsets.length; i++) {
+        pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+    }
+    pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+    const totalLen = parts.reduce((acc, p) => acc + p.length, 0);
+    const out = new Uint8Array(totalLen);
+    let cursor = 0;
+    for (const p of parts) {
+        out.set(p, cursor);
+        cursor += p.length;
+    }
+    return new Blob([out], { type: 'application/pdf' });
+}
+
+function exportarSobreavisoPDF() {
+    const mesKey = obterMesKeySobreaviso();
+    const [anoStr, mesStr] = mesKey.split('-');
+    const anoNum = Number(anoStr);
+    const mesIdx = Number(mesStr) - 1;
+    const qtdDias = new Date(anoNum, mesIdx + 1, 0).getDate();
+    const feriados = obterFeriadosNacionaisBrasil(anoNum);
+
+    const linhasMes = obterLinhasSobreavisoMes(mesKey);
+    const busca = normalizarTextoComparacaoSb(document.getElementById('sbBusca')?.value || '');
+    const empFiltro = (document.getElementById('sbFiltroEmpresa')?.value || 'TODAS').toUpperCase();
+    const locFiltro = document.getElementById('sbFiltroLocal')?.value || 'TODOS';
+    const filtradas = linhasMes.filter(l => {
+        if (empFiltro !== 'TODAS' && String(l.empresa || '').toUpperCase() !== empFiltro) return false;
+        if (locFiltro !== 'TODOS' && String(l.local || '').trim() !== locFiltro) return false;
+        if (busca) {
+            const hay = normalizarTextoComparacaoSb(`${l.local || ''} ${l.colaborador || ''} ${l.empresa || ''}`);
+            if (!hay.includes(busca)) return false;
+        }
+        return true;
+    });
+    if (!filtradas.length) return alert('Não há registros para exportar em PDF neste filtro/mês.');
+
+    const ordenadas = filtradas.slice().sort((a, b) => {
+        const la = String(a.local || '').trim();
+        const lb = String(b.local || '').trim();
+        return la.localeCompare(lb, 'pt-BR') || String(a.colaborador || '').localeCompare(String(b.colaborador || ''), 'pt-BR');
+    });
+
+    const gruposSet = new Set(ordenadas.map(l => String(l.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO'));
+    const numGrupos = gruposSet.size;
+
+    const W = 2480;
+    const H = 1754;
+    const M = 36;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Cabeçalho institucional
+    const headerH = 74;
+    ctx.fillStyle = '#183482';
+    ctx.fillRect(M, M, W - 2 * M, headerH);
+    ctx.fillStyle = '#2ea843';
+    ctx.fillRect(M, M + headerH, W - 2 * M, 6);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ESCALA DE SOBREAVISO — REGIONAL NORDESTE', M + 22, M + headerH / 2);
+
+    ctx.font = 'bold 25px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'right';
+    const subInfo = [
+        `${MESES[mesIdx].toUpperCase()} / ${anoStr}`,
+        empFiltro !== 'TODAS' ? empFiltro : '',
+        locFiltro !== 'TODOS' ? locFiltro.replace(/\n/g, ' / ') : ''
+    ].filter(Boolean).join('  •  ');
+    ctx.fillText(subInfo, W - M - 22, M + headerH / 2);
+
+    // Legenda compacta
+    const legY = M + headerH + 26;
+    const legendas = [
+        { sig: '5h', bg: '#dbeafe', fg: '#1e40af', txt: 'Sexta / Véspera (19h–23:59)' },
+        { sig: '24h', bg: '#dcfce7', fg: '#166534', txt: 'Sáb / Dom / Feriado (00h–23:59)' },
+        { sig: '19h', bg: '#e0e7ff', fg: '#3730a3', txt: 'Último dia (00h–19:00)' },
+        { sig: 'FÉR', bg: '#fee2e2', fg: '#b91c1c', txt: 'Férias' }
+    ];
+    let lx = M;
+    ctx.font = 'bold 17px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#334155';
+    ctx.fillText('Legenda:', lx, legY);
+    lx += 90;
+    legendas.forEach(lg => {
+        ctx.fillStyle = lg.bg;
+        ctx.fillRect(lx, legY - 12, 42, 24);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(lx, legY - 12, 42, 24);
+        ctx.fillStyle = lg.fg;
+        ctx.font = 'bold 15px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(lg.sig, lx + 21, legY);
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 16px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(lg.txt, lx + 50, legY);
+        lx += 58 + ctx.measureText(lg.txt).width + 24;
+    });
+
+    // Cálculo de escala para caber 100% em 1 única página
+    const tableTop = legY + 24;
+    const availW = W - 2 * M;
+    const availH = H - tableTop - M;
+
+    const totalUnits = 2.2 + numGrupos * 0.88 + ordenadas.length + 1.15;
+    const rowH = Math.max(15, Math.min(36, Math.floor(availH / totalUnits)));
+    const headRowH = Math.max(18, Math.round(rowH * 1.08));
+    const groupRowH = Math.max(16, Math.round(rowH * 0.88));
+    const fontPx = Math.max(9, Math.min(16, Math.floor(rowH * 0.48)));
+    const smallFontPx = Math.max(8, Math.min(14, Math.floor(rowH * 0.42)));
+
+    const wColab = 315;
+    const wSetor = 120;
+    const wEmp = 78;
+    const wTel = 175;
+    const wTotal = 84;
+    const wDiasTotal = availW - (wColab + wSetor + wEmp + wTel + wTotal);
+    const wDia = wDiasTotal / qtdDias;
+
+    const drawCell = (x, y, w, h, text, opts = {}) => {
+        if (opts.bg) {
+            ctx.fillStyle = opts.bg;
+            ctx.fillRect(x, y, w, h);
+        }
+        ctx.strokeStyle = opts.border || '#cbd5e1';
+        ctx.lineWidth = opts.borderW || 1;
+        ctx.strokeRect(x, y, w, h);
+
+        if (text !== undefined && text !== null && text !== '') {
+            ctx.fillStyle = opts.fg || '#0f172a';
+            ctx.font = opts.font || `${opts.bold ? 'bold ' : ''}${fontPx}px "Segoe UI", Arial, sans-serif`;
+            ctx.textAlign = opts.align || 'center';
+            ctx.textBaseline = 'middle';
+            const padX = 6;
+            let txt = String(text);
+            if (opts.align === 'left') {
+                while (txt.length > 3 && ctx.measureText(txt).width > w - padX * 2) {
+                    txt = txt.slice(0, -4) + '...';
+                }
+                ctx.fillText(txt, x + padX, y + h / 2);
+            } else {
+                ctx.fillText(txt, x + w / 2, y + h / 2);
+            }
+        }
+    };
+
+    const diasCurtos = ['Do', 'Se', 'Te', 'Qa', 'Qi', 'Sx', 'Sá'];
+    const mapa = obterMapaUsuarios();
+    const totaisPorDia = {};
+    let totalGeral = 0;
+
+    // Cabeçalho da tabela (2 linhas)
+    let curY = tableTop;
+    const fixedHeaders = [
+        { label: 'COLABORADOR', w: wColab },
+        { label: 'SETOR', w: wSetor },
+        { label: 'EMP.', w: wEmp },
+        { label: 'CONTATO', w: wTel }
+    ];
+    let curX = M;
+    fixedHeaders.forEach(fh => {
+        drawCell(curX, curY, fh.w, headRowH * 2, fh.label, { bg: '#183482', fg: '#ffffff', bold: true });
+        curX += fh.w;
+    });
+
+    const diasMetaPdf = [];
+    for (let d = 1; d <= qtdDias; d++) {
+        const diaPad = String(d).padStart(2, '0');
+        const dt = new Date(Date.UTC(anoNum, mesIdx, d));
+        const dow = dt.getUTCDay();
+        const nomeFer = feriados.get(`${mesStr}-${diaPad}`) || '';
+        const ehFds = dow === 0 || dow === 6;
+        const ehSex = dow === 5;
+        const bgSub = nomeFer ? '#fee2e2' : (ehFds ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#eef4ff'));
+        const fgSub = nomeFer ? '#991b1b' : (ehFds ? '#92400e' : (ehSex ? '#075985' : '#1e3a8a'));
+        const bgTop = nomeFer ? '#fee2e2' : (ehFds ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#183482'));
+        const fgTop = (nomeFer || ehFds || ehSex) ? fgSub : '#ffffff';
+
+        drawCell(curX, curY, wDia, headRowH, diaPad, { bg: bgTop, fg: fgTop, bold: true, font: `bold ${smallFontPx}px "Segoe UI", Arial, sans-serif` });
+        drawCell(curX, curY + headRowH, wDia, headRowH, nomeFer ? 'FR' : diasCurtos[dow], { bg: bgSub, fg: fgSub, bold: true, font: `bold ${Math.max(8, smallFontPx - 1)}px "Segoe UI", Arial, sans-serif` });
+        diasMetaPdf.push({ dia: d, diaPad, bgSub });
+        totaisPorDia[diaPad] = 0;
+        curX += wDia;
+    }
+    drawCell(curX, curY, wTotal, headRowH * 2, 'TOTAL', { bg: '#183482', fg: '#ffffff', bold: true });
+    curY += headRowH * 2;
+
+    // Linhas agrupadas por Subestação
+    let ultimoLocal = null;
+    ordenadas.forEach(l => {
+        const localAtual = String(l.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO';
+        if (localAtual !== ultimoLocal) {
+            drawCell(M, curY, availW, groupRowH, `📍 ${localAtual.replace(/\n/g, ' / ')}`, {
+                bg: '#dbeafe',
+                fg: '#142864',
+                bold: true,
+                align: 'left',
+                font: `bold ${fontPx}px "Segoe UI", Arial, sans-serif`
+            });
+            curY += groupRowH;
+            ultimoLocal = localAtual;
+        }
+
+        const uVinculado = l.usuarioLogin ? mapa[l.usuarioLogin] : null;
+        const setorColab = (uVinculado && uVinculado.setor) || l.setor || '-';
+        const empColab = uVinculado ? (uVinculado.projeto || '-') : (l.empresa || '-');
+        const telColab = (uVinculado && uVinculado.celular) || l.telefone || '-';
+        const nomeExib = l.arranjoTemporario
+            ? `${l.colaborador || ''} [Arranjo${l.seOrigem ? ' • ' + l.seOrigem : ''}]`
+            : (l.colaborador || '');
+
+        let cx = M;
+        drawCell(cx, curY, wColab, rowH, nomeExib, { bg: '#ffffff', fg: '#0f172a', bold: true, align: 'left' }); cx += wColab;
+        drawCell(cx, curY, wSetor, rowH, setorColab, { bg: '#ffffff', fg: '#334155', bold: true, font: `bold ${smallFontPx}px "Segoe UI", Arial, sans-serif` }); cx += wSetor;
+        drawCell(cx, curY, wEmp, rowH, empColab, { bg: '#ffffff', fg: '#334155', bold: true, font: `bold ${smallFontPx}px "Segoe UI", Arial, sans-serif` }); cx += wEmp;
+        drawCell(cx, curY, wTel, rowH, telColab, { bg: '#ffffff', fg: '#475569', font: `${smallFontPx}px "Segoe UI", Arial, sans-serif` }); cx += wTel;
+
+        const diasObj = (l.dias && typeof l.dias === 'object') ? l.dias : {};
+        let totalColab = 0;
+
+        diasMetaPdf.forEach(dm => {
+            const emFerias = colaboradorEmFeriasNoDiaSb(l, anoNum, mesIdx, dm.dia);
+            const rawVal = diasObj[dm.diaPad];
+            const strVal = rawVal !== undefined && rawVal !== null ? String(rawVal).trim().toUpperCase() : '';
+            let bgCell = dm.bgSub === '#eef4ff' ? '#ffffff' : dm.bgSub;
+            let fgCell = '#0f172a';
+            let txtCell = '';
+
+            if (emFerias) {
+                bgCell = '#fee2e2';
+                fgCell = '#b91c1c';
+                txtCell = 'FÉR';
+            } else if (strVal !== '' && strVal !== 'FÉRIAS' && strVal !== 'FERIAS') {
+                const num = Number(strVal);
+                if (Number.isFinite(num) && num > 0) {
+                    totalColab += num;
+                    totaisPorDia[dm.diaPad] += num;
+                    totalGeral += num;
+                    txtCell = strVal;
+                    if (num === 5) { bgCell = '#dbeafe'; fgCell = '#1e40af'; }
+                    else if (num === 24) { bgCell = '#dcfce7'; fgCell = '#166534'; }
+                    else if (num === 19) { bgCell = '#e0e7ff'; fgCell = '#3730a3'; }
+                    else { bgCell = '#f3e8ff'; fgCell = '#6b21a8'; }
+                }
+            }
+
+            drawCell(cx, curY, wDia, rowH, txtCell, {
+                bg: bgCell,
+                fg: fgCell,
+                bold: true,
+                font: `bold ${txtCell === 'FÉR' ? Math.max(7, smallFontPx - 2) : smallFontPx}px "Segoe UI", Arial, sans-serif`
+            });
+            cx += wDia;
+        });
+
+        drawCell(cx, curY, wTotal, rowH, String(totalColab), { bg: '#f1f5f9', fg: '#183482', bold: true });
+        curY += rowH;
+    });
+
+    // Rodapé com totais diários
+    const fixedW = wColab + wSetor + wEmp + wTel;
+    drawCell(M, curY, fixedW, rowH, 'TOTAL HORAS / DIA:', { bg: '#e2e8f0', fg: '#0f172a', bold: true, align: 'right' });
+    let fx = M + fixedW;
+    diasMetaPdf.forEach(dm => {
+        drawCell(fx, curY, wDia, rowH, String(totaisPorDia[dm.diaPad] || 0), { bg: '#e2e8f0', fg: '#0f172a', bold: true, font: `bold ${smallFontPx}px "Segoe UI", Arial, sans-serif` });
+        fx += wDia;
+    });
+    drawCell(fx, curY, wTotal, rowH, String(totalGeral), { bg: '#e2e8f0', fg: '#183482', bold: true });
+
+    const pdfBlob = gerarPdfUnicaPaginaDeCanvas(canvas);
+    const url = URL.createObjectURL(pdfBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `escala_sobreaviso_${mesKey}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
