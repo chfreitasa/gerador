@@ -313,6 +313,24 @@
         .sb-row-me td.sb-val-24 { background: #bbf7d0; }
         .sb-row-me td.sb-val-19 { background: #c7d2fe; }
         .sb-col-total { min-width: 68px; font-weight: 800; background: #f1f5f9; color: var(--alupar-blue); }
+        .sb-group-row td {
+            background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 100%) !important;
+            color: #142864;
+            font-weight: 800;
+            font-size: 0.96em;
+            text-align: left !important;
+            padding: 7px 10px !important;
+            border-top: 3px solid var(--alupar-blue) !important;
+            border-bottom: 1.5px solid #93c5fd !important;
+            letter-spacing: 0.2px;
+        }
+        .sb-group-spacer td {
+            height: 10px;
+            background: #f1f5f9 !important;
+            border-left: none !important;
+            border-right: none !important;
+            padding: 0 !important;
+        }
         .sb-tfoot td { background: #e2e8f0; font-weight: 800; color: #0f172a; }
         .sb-cell-popover {
             position: fixed;
@@ -4246,11 +4264,33 @@ function renderSobreaviso() {
     diasMeta.forEach(dm => { totaisPorDia[dm.diaPad] = 0; });
     let totalGeral = 0;
 
+    const totalCols = 4 + qtdDias + 1 + (adminAtivo ? 1 : 0);
     if (!filtradas.length) {
-        const cols = 4 + qtdDias + 1 + (adminAtivo ? 1 : 0);
-        html += `<tr><td colspan="${cols}" style="padding:24px; color:#64748b; font-weight:600;">Nenhum registro lançado para ${MESES[mesIdx]}/${ano}.${adminAtivo ? ' Use "Duplicar Mês Anterior", "Carregar Equipe Padrão" ou "Adicionar Colaborador".' : ''}</td></tr>`;
+        html += `<tr><td colspan="${totalCols}" style="padding:24px; color:#64748b; font-weight:600;">Nenhum registro encontrado para ${MESES[mesIdx]}/${ano}.${adminAtivo ? ' Use "Duplicar Mês Anterior" ou aprove usuários no painel administrativo.' : ''}</td></tr>`;
     } else {
-        filtradas.forEach(l => {
+        const ordenadas = filtradas.slice().sort((a, b) => {
+            const la = String(a.local || '').trim();
+            const lb = String(b.local || '').trim();
+            return la.localeCompare(lb, 'pt-BR') || String(a.colaborador || '').localeCompare(String(b.colaborador || ''), 'pt-BR');
+        });
+
+        const contagemPorLocal = new Map();
+        ordenadas.forEach(item => {
+            const k = String(item.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO';
+            contagemPorLocal.set(k, (contagemPorLocal.get(k) || 0) + 1);
+        });
+
+        let ultimoLocal = null;
+        ordenadas.forEach(l => {
+            const localAtual = String(l.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO';
+            if (localAtual !== ultimoLocal) {
+                if (ultimoLocal !== null) {
+                    html += `<tr class="sb-group-spacer"><td colspan="${totalCols}"></td></tr>`;
+                }
+                const qtdColabs = contagemPorLocal.get(localAtual) || 1;
+                html += `<tr class="sb-group-row"><td colspan="${totalCols}">📍 ${escapeHtml(localAtual.replace(/\n/g, ' / '))} <span style="font-weight:600; color:#3b82f6; font-size:0.88em; margin-left:6px;">(${qtdColabs} ${qtdColabs === 1 ? 'colaborador' : 'colaboradores'})</span></td></tr>`;
+                ultimoLocal = localAtual;
+            }
             const ehEu = ehMinhaLinhaSobreaviso(l);
             const diasObj = (l.dias && typeof l.dias === 'object') ? l.dias : {};
             let totalColab = 0;
