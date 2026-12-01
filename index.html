@@ -435,6 +435,119 @@
             font-size: 0.78em;
             color: #475569;
         }
+        .sb-tabs-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+            align-items: center;
+        }
+        .sb-tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-weight: 700;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .sb-tab-btn:hover {
+            border-color: #94a3b8;
+            background: #f8fafc;
+        }
+        .sb-tab-btn.active {
+            background: var(--alupar-blue);
+            border-color: var(--alupar-blue);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(0, 51, 160, 0.2);
+        }
+        .sb-tab-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            font-size: 0.78em;
+            font-weight: 800;
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+        .sb-tab-btn.active .sb-tab-badge {
+            background: rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+        }
+        .sb-tab-badge.has-pending {
+            background: #f59e0b;
+            color: #ffffff;
+        }
+        .sb-sol-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .sb-sol-filter-btn {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.82em;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .sb-sol-filter-btn.active {
+            background: #1e293b;
+            border-color: #1e293b;
+            color: #ffffff;
+        }
+        .sb-sol-card {
+            border-radius: 10px;
+            padding: 14px 16px;
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .sb-sol-card.status-pendente {
+            background: #fffbeb;
+            border-color: #fcd34d;
+            border-left: 5px solid #d97706;
+        }
+        .sb-sol-card.status-aprovada {
+            background: #f0fdf4;
+            border-color: #86efac;
+            border-left: 5px solid #16a34a;
+        }
+        .sb-sol-card.status-recusada {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            border-left: 5px solid #dc2626;
+        }
+        .sb-sol-feedback-box {
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.88em;
+            line-height: 1.45;
+        }
+        .sb-sol-feedback-box.aprovada {
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            color: #14532d;
+        }
+        .sb-sol-feedback-box.recusada {
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #7f1d1d;
+        }
         @media (max-width: 960px) {
             .sb-filters-bar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
         }
@@ -1273,8 +1386,18 @@
             <button type="button" onclick="abrirModalAnalisarMudancasSb()">Analisar Solicitações</button>
         </div>
 
+        <!-- ABAS DO MÓDULO DE SOBREAVISO -->
+        <div class="sb-tabs-bar" role="tablist" aria-label="Visualizações do Sobreaviso">
+            <button type="button" role="tab" id="sbTabBtnEscala" class="sb-tab-btn active" aria-selected="true" onclick="alternarAbaSobreaviso('escala')">
+                📅 Escala Mensal
+            </button>
+            <button type="button" role="tab" id="sbTabBtnMinhasSolic" class="sb-tab-btn" aria-selected="false" onclick="alternarAbaSobreaviso('solicitacoes')">
+                📋 Minhas Solicitações <span id="sbBadgeMinhasSolic" class="sb-tab-badge">0</span>
+            </button>
+        </div>
+
         <!-- CONTROLES DO MÊS, FILTROS E AÇÕES ADMIN -->
-        <div class="container-box sb-toolbar" style="padding:14px 16px;">
+        <div id="sbToolbarBox" class="container-box sb-toolbar" style="padding:14px 16px;">
             <div class="sb-filters-bar">
                 <div class="form-group">
                     <label>📅 Mês</label>
@@ -1354,11 +1477,14 @@
         </div>
 
         <!-- TABELA DA ESCALA MENSAL -->
-        <div class="container-box" style="padding:12px;">
+        <div id="sbTabelaBox" class="container-box" style="padding:12px;">
             <div class="sb-table-wrap">
                 <table class="sb-table" id="sbTabelaEscala"></table>
             </div>
         </div>
+
+        <!-- ABA DE ACOMPANHAMENTO DE SOLICITAÇÕES (USUÁRIO) -->
+        <div id="sbPainelMinhasSolicitacoes" class="container-box" style="display:none; padding:18px;" role="tabpanel" aria-labelledby="sbTabBtnMinhasSolic"></div>
     </div>
 </div>
 
@@ -1781,7 +1907,7 @@ const LISTA_PROJETOS = ['ETB', 'TBO', 'ETAP'];
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const DIAS_SEMANA = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 
-let dbCache = { ferias: [], logs: [], usuarios: {}, solicitacoes: [] };
+let dbCache = { ferias: [], logs: [], usuarios: {}, solicitacoes: [], config: { feriasBloqueadas: false }, sobreaviso: {}, sobreavisoSolicitacoes: [] };
 let dbCarregado = false;
 let bloqueioTrocaSenhaAtivo = false;
 let editandoFeriasId = null;
@@ -1940,7 +2066,8 @@ async function getDB() {
             usuarios: (rec && rec.usuarios && typeof rec.usuarios === 'object') ? rec.usuarios : {},
             solicitacoes: (rec && Array.isArray(rec.solicitacoes)) ? rec.solicitacoes : [],
             config: (rec && rec.config && typeof rec.config === 'object') ? rec.config : { feriasBloqueadas: false },
-            sobreaviso: (rec && rec.sobreaviso && typeof rec.sobreaviso === 'object') ? rec.sobreaviso : {}
+            sobreaviso: (rec && rec.sobreaviso && typeof rec.sobreaviso === 'object') ? rec.sobreaviso : {},
+            sobreavisoSolicitacoes: (rec && Array.isArray(rec.sobreavisoSolicitacoes)) ? rec.sobreavisoSolicitacoes : []
         };
         dbCarregado = true;
     } catch (e) {
@@ -2385,7 +2512,7 @@ function fazerLogout() {
     sessionStorage.removeItem('etb_operador');
     sessionStorage.removeItem('etb_role');
     sessionStorage.removeItem('etb_setor');
-    dbCache = { ferias: [], logs: [], usuarios: {}, solicitacoes: [] };
+    dbCache = { ferias: [], logs: [], usuarios: {}, solicitacoes: [], config: { feriasBloqueadas: false }, sobreaviso: {}, sobreavisoSolicitacoes: [] };
     dbCarregado = false;
     bloqueioTrocaSenhaAtivo = false;
     editandoFeriasId = null;
@@ -4363,6 +4490,19 @@ function renderSobreaviso() {
 
     const todasSolicSb = Array.isArray(dbCache.sobreavisoSolicitacoes) ? dbCache.sobreavisoSolicitacoes : [];
     const pendentesSb = todasSolicSb.filter(s => s && s.status === 'pendente');
+    const minhasSolicSb = obterMinhasSolicitacoesSb();
+    const minhasPendSb = minhasSolicSb.filter(s => s.status === 'pendente').length;
+    const badgeMinhasEl = document.getElementById('sbBadgeMinhasSolic');
+    if (badgeMinhasEl) {
+        badgeMinhasEl.innerText = String(minhasSolicSb.length);
+        badgeMinhasEl.classList.toggle('has-pending', minhasPendSb > 0);
+        badgeMinhasEl.title = minhasPendSb > 0
+            ? `${minhasPendSb} pendente(s) de ${minhasSolicSb.length} solicitação(ões)`
+            : `${minhasSolicSb.length} solicitação(ões) registrada(s)`;
+    }
+    if (sbAbaAtiva === 'solicitacoes') {
+        renderizarMinhasSolicitacoesSb();
+    }
     const btnSolicSb = document.getElementById('btnSbSolicitacoes');
     if (btnSolicSb && adminAtivo) {
         btnSolicSb.innerText = `🔔 Solicitações (${pendentesSb.length})`;
@@ -5262,11 +5402,13 @@ function renderizarListaAnaliseMudancasSb() {
                     <div style="font-size:0.88em; color:#0f172a; background:#fff; border:1px solid #fde68a; border-radius:6px; padding:8px 10px; margin:6px 0 10px;">
                         <strong>Justificativa:</strong> ${escapeHtml(s.justificativa || '')}
                     </div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                        <input type="text" id="sbObs_${escapeHtml(s.id)}" placeholder="Observação do Admin (opcional)" style="flex:1; min-width:180px; height:34px; padding:0 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.84em;">
-                        <button type="button" class="btn-approve" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'aprovada', true)">✅ Aprovar e Remover Dia</button>
-                        <button type="button" class="btn-approve" style="background:#0284c7;" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'aprovada', false)">✅ Aprovar (Manter p/ Ajuste)</button>
-                        <button type="button" class="btn-reject" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'recusada', false)">❌ Recusar</button>
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        <textarea id="sbObs_${escapeHtml(s.id)}" rows="2" maxlength="400" placeholder="Mensagem de feedback ao colaborador (ex.: informe o motivo caso não seja possível aprovar)..." style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-family:inherit; font-size:0.84em; resize:vertical;"></textarea>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <button type="button" class="btn-approve" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'aprovada', true)">✅ Aprovar e Remover Dia</button>
+                            <button type="button" class="btn-approve" style="background:#0284c7;" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'aprovada', false)">✅ Aprovar (Manter p/ Ajuste)</button>
+                            <button type="button" class="btn-reject" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'recusada', false)">❌ Recusar</button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -5296,6 +5438,13 @@ async function analisarSolicitacaoMudancaSb(id, decisao, removerDia) {
     if (!isAdmin()) return;
     const obsEl = document.getElementById(`sbObs_${id}`);
     const observacaoAdmin = obsEl ? obsEl.value.trim() : '';
+    if (decisao === 'recusada' && !observacaoAdmin) {
+        const prosseguir = confirm('Deseja recusar sem enviar uma mensagem de feedback explicando o motivo ao colaborador?');
+        if (!prosseguir) {
+            if (obsEl) obsEl.focus();
+            return;
+        }
+    }
 
     desabilitarBotoes(true);
     try {
@@ -5328,6 +5477,147 @@ async function analisarSolicitacaoMudancaSb(id, decisao, removerDia) {
     } finally {
         desabilitarBotoes(false);
     }
+}
+
+let sbAbaAtiva = 'escala';
+let sbFiltroMinhasSolic = 'todas';
+
+function alternarAbaSobreaviso(aba) {
+    sbAbaAtiva = aba === 'solicitacoes' ? 'solicitacoes' : 'escala';
+    const ehEscala = sbAbaAtiva === 'escala';
+
+    const btnEscala = document.getElementById('sbTabBtnEscala');
+    const btnSolic = document.getElementById('sbTabBtnMinhasSolic');
+    if (btnEscala) {
+        btnEscala.classList.toggle('active', ehEscala);
+        btnEscala.setAttribute('aria-selected', ehEscala ? 'true' : 'false');
+    }
+    if (btnSolic) {
+        btnSolic.classList.toggle('active', !ehEscala);
+        btnSolic.setAttribute('aria-selected', !ehEscala ? 'true' : 'false');
+    }
+
+    const toolbar = document.getElementById('sbToolbarBox');
+    const tabelaBox = document.getElementById('sbTabelaBox');
+    const painelSolic = document.getElementById('sbPainelMinhasSolicitacoes');
+    if (toolbar) toolbar.style.display = ehEscala ? '' : 'none';
+    if (tabelaBox) tabelaBox.style.display = ehEscala ? '' : 'none';
+    if (painelSolic) painelSolic.style.display = ehEscala ? 'none' : 'block';
+
+    if (!ehEscala) {
+        renderizarMinhasSolicitacoesSb();
+    }
+}
+
+function filtrarMinhasSolicitacoesSb(filtro) {
+    sbFiltroMinhasSolic = filtro || 'todas';
+    renderizarMinhasSolicitacoesSb();
+}
+
+function obterMinhasSolicitacoesSb() {
+    const lista = Array.isArray(dbCache.sobreavisoSolicitacoes) ? dbCache.sobreavisoSolicitacoes : [];
+    const meuLogin = obterLoginAtual();
+    const meuNomeNorm = normalizarTextoComparacaoSb(obterOperadorAtual());
+    return lista.filter(s => {
+        if (!s) return false;
+        const loginSol = String(s.solicitanteLogin || '').toLowerCase().trim();
+        if (meuLogin && loginSol) return loginSol === meuLogin;
+        const nomeSolNorm = normalizarTextoComparacaoSb(s.solicitanteNome || '');
+        return !!meuNomeNorm && nomeSolNorm === meuNomeNorm;
+    });
+}
+
+function renderizarMinhasSolicitacoesSb() {
+    const cont = document.getElementById('sbPainelMinhasSolicitacoes');
+    if (!cont) return;
+
+    const minhas = obterMinhasSolicitacoesSb();
+    const qtdPend = minhas.filter(s => s.status === 'pendente').length;
+    const qtdAprov = minhas.filter(s => s.status === 'aprovada').length;
+    const qtdRec = minhas.filter(s => s.status === 'recusada').length;
+
+    const filtradas = sbFiltroMinhasSolic === 'todas'
+        ? minhas
+        : minhas.filter(s => s.status === sbFiltroMinhasSolic);
+
+    const rotuloTipo = {
+        remover: 'Dispensa / remoção do dia',
+        trocar_colaborador: 'Troca com outro colaborador',
+        trocar_dia: 'Alteração de data'
+    };
+
+    let html = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+                <h2 style="margin:0; font-size:1.15em; color:#0f172a;">📋 Acompanhamento das Minhas Solicitações</h2>
+                <p style="margin:4px 0 0; font-size:0.85em; color:#64748b;">Acompanhe aqui o status das solicitações de mudança na escala de sobreaviso e o feedback do Administrador.</p>
+            </div>
+            <button type="button" class="sb-btn" style="background:var(--alupar-blue);" onclick="alternarAbaSobreaviso('escala')">📅 Voltar para Escala</button>
+        </div>
+        <div class="sb-sol-filter-bar">
+            <button type="button" class="sb-sol-filter-btn ${sbFiltroMinhasSolic === 'todas' ? 'active' : ''}" onclick="filtrarMinhasSolicitacoesSb('todas')">Todas (${minhas.length})</button>
+            <button type="button" class="sb-sol-filter-btn ${sbFiltroMinhasSolic === 'pendente' ? 'active' : ''}" onclick="filtrarMinhasSolicitacoesSb('pendente')">⏳ Pendentes (${qtdPend})</button>
+            <button type="button" class="sb-sol-filter-btn ${sbFiltroMinhasSolic === 'aprovada' ? 'active' : ''}" onclick="filtrarMinhasSolicitacoesSb('aprovada')">✅ Aprovadas (${qtdAprov})</button>
+            <button type="button" class="sb-sol-filter-btn ${sbFiltroMinhasSolic === 'recusada' ? 'active' : ''}" onclick="filtrarMinhasSolicitacoesSb('recusada')">❌ Recusadas (${qtdRec})</button>
+        </div>
+    `;
+
+    if (!filtradas.length) {
+        const msgVazia = minhas.length === 0
+            ? 'Você ainda não enviou nenhuma solicitação de mudança de sobreaviso. Para solicitar, acesse a aba <strong>Escala Mensal</strong> e clique em um dos seus dias escalados.'
+            : 'Nenhuma solicitação encontrada para este filtro.';
+        html += `<div style="padding:24px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; font-size:0.9em;">${msgVazia}</div>`;
+        cont.innerHTML = html;
+        return;
+    }
+
+    html += '<div style="display:flex; flex-direction:column; gap:12px;">';
+    filtradas.forEach(s => {
+        const [anoS, mesS] = String(s.mesKey || '').split('-');
+        const dataFmt = `${s.diaPad}/${mesS}/${anoS}`;
+        const statusInfo = s.status === 'aprovada'
+            ? { cls: 'status-aprovada', badge: '✅ APROVADA', cor: '#166534' }
+            : (s.status === 'recusada'
+                ? { cls: 'status-recusada', badge: '❌ RECUSADA', cor: '#991b1b' }
+                : { cls: 'status-pendente', badge: '⏳ PENDENTE DE ANÁLISE', cor: '#92400e' });
+
+        let blocoFeedback = '';
+        if (s.status !== 'pendente') {
+            const msgAdmin = s.observacaoAdmin
+                ? escapeHtml(s.observacaoAdmin)
+                : (s.status === 'recusada'
+                    ? 'Solicitação recusada pelo administrador sem mensagem adicional.'
+                    : 'Solicitação aprovada pelo administrador.');
+            blocoFeedback = `
+                <div class="sb-sol-feedback-box ${s.status}">
+                    <div style="font-weight:800; margin-bottom:3px;">💬 Feedback do Administrador:</div>
+                    <div>${msgAdmin}</div>
+                    ${s.analisadoPor ? `<div style="font-size:0.85em; opacity:0.85; margin-top:5px;">Analisado por ${escapeHtml(s.analisadoPor)} em ${escapeHtml(s.analisadoEm || '')}</div>` : ''}
+                </div>
+            `;
+        } else {
+            blocoFeedback = `<div style="font-size:0.83em; color:#92400e; font-weight:600;">⏳ Aguardando análise e retorno do Administrador.</div>`;
+        }
+
+        html += `
+            <div class="sb-sol-card ${statusInfo.cls}">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <strong style="color:${statusInfo.cor}; font-size:0.95em;">${statusInfo.badge} • 📅 ${escapeHtml(dataFmt)} (${escapeHtml(s.valorAtual)}h)</strong>
+                    <span style="font-size:0.8em; color:#475569; font-weight:600;">Enviada em ${escapeHtml(s.criadoEm || '')}</span>
+                </div>
+                <div style="font-size:0.86em; color:#334155;">
+                    <strong>Instalação:</strong> ${escapeHtml(s.local || '-')} • <strong>Tipo:</strong> ${escapeHtml(rotuloTipo[s.tipoMudanca] || s.tipoMudanca)}
+                    ${s.detalheMudanca ? `<br><strong>Sugestão informada:</strong> ${escapeHtml(s.detalheMudanca)}` : ''}
+                </div>
+                <div style="font-size:0.86em; color:#0f172a; background:rgba(255,255,255,0.8); border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+                    <strong>Sua justificativa:</strong> ${escapeHtml(s.justificativa || '')}
+                </div>
+                ${blocoFeedback}
+            </div>
+        `;
+    });
+    html += '</div>';
+    cont.innerHTML = html;
 }
 
 function exportarSobreavisoCSV() {
@@ -5747,7 +6037,8 @@ async function sincronizarIndexEmSegundoPlano(forcar = false) {
             usuarios: (rec && rec.usuarios && typeof rec.usuarios === 'object') ? rec.usuarios : {},
             solicitacoes: (rec && Array.isArray(rec.solicitacoes)) ? rec.solicitacoes : [],
             config: (rec && rec.config && typeof rec.config === 'object') ? rec.config : { feriasBloqueadas: false },
-            sobreaviso: (rec && rec.sobreaviso && typeof rec.sobreaviso === 'object') ? rec.sobreaviso : {}
+            sobreaviso: (rec && rec.sobreaviso && typeof rec.sobreaviso === 'object') ? rec.sobreaviso : {},
+            sobreavisoSolicitacoes: (rec && Array.isArray(rec.sobreavisoSolicitacoes)) ? rec.sobreavisoSolicitacoes : []
         };
 
         const assinatura = JSON.stringify(novoDb);
@@ -5784,6 +6075,9 @@ async function sincronizarIndexEmSegundoPlano(forcar = false) {
         }
         if (document.getElementById('modalAuditoria')?.classList.contains('open')) {
             abrirModalAuditoria();
+        }
+        if (document.getElementById('modalAnalisarMudancasSb')?.classList.contains('open')) {
+            renderizarListaAnaliseMudancasSb();
         }
     } catch (_) {
     } finally {
