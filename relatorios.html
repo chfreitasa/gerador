@@ -3428,38 +3428,101 @@
             return { fotos, enviadas: feitas, pasta };
         }
 
+        async function baixarFotoDriveComRetry(fileId, tentativas = 3) {
+            let ultimoErro = null;
+            for (let t = 0; t < tentativas; t++) {
+                try {
+                    const r = await driveChamar({ acao: 'lerFoto', id: fileId });
+                    if (r && r.base64) return r;
+                    throw new Error('Imagem vazia retornada pelo Drive');
+                } catch (err) {
+                    ultimoErro = err;
+                    if (t < tentativas - 1) {
+                        await new Promise(res => setTimeout(res, 600 * (t + 1)));
+                    }
+                }
+            }
+            throw ultimoErro || new Error('Falha ao baixar foto do Drive');
+        }
+
         // Restaura, do Drive, as fotos que faltam neste navegador ao abrir/editar
         // um documento (o banco guarda o mapa de IDs; o Drive guarda as imagens).
         async function trazerFotosDoDrive(doc, salvarNoEspelho = true) {
             if (!driveConfigurado() || !doc || (salvarNoEspelho && !doc.id)) return 0;
             const mapa = mapaFotosDoDoc(doc);
             const alvos = [];
+            let slotsVaziosSemDrive = 0;
             cadaSlotDeFoto(doc, (chave, slot) => {
                 const reg = mapa[chave];
-                if (reg && reg.id && !(slot && slot.imageUrl)) alvos.push({ chave, slot, reg });
-            });
-            let baixadas = 0;
-            for (const item of alvos) {
-                try {
-                    const r = await driveChamar({ acao: 'lerFoto', id: item.reg.id });
-                    if (item.slot) item.slot.imageUrl = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.base64;
-                    baixadas++;
-                } catch (err) {
-                    console.warn('Foto do Drive não carregou (' + item.chave + '):', err);
+                if (reg && reg.id && !(slot && slot.imageUrl)) {
+                    alvos.push({ chave, slot, reg });
+                } else if (!(slot && slot.imageUrl) && !(reg && reg.id)) {
+                    slotsVaziosSemDrive++;
                 }
+            });
+            if (!alvos.length) {
+                if (salvarNoEspelho && slotsVaziosSemDrive > 0) {
+                    showToast('Este relatório possui quadros de foto sem registro no Google Drive (o autor precisa reenviar ao salvar).', 'warning');
+                }
+                return 0;
             }
-            if (baixadas) {
-                if (salvarNoEspelho && doc.id) {
-                    // Espelha as fotos baixadas: reabrir este documento aqui fica instantâneo
+
+            if (salvarNoEspelho) {
+                showToast(`Carregando ${alvos.length} foto(s) do Google Drive...`, 'info');
+            }
+
+            let baixadas = 0;
+            let falhas = 0;
+            const atualizarTelaSemSujar = () => {
+                if (salvarNoEspelho && (!currentReport || currentReport.id !== doc.id)) return;
+                const jaEstavaSujo = typeof rascunhoAlterado !== 'undefined' ? rascunhoAlterado : false;
+                if (!jaEstavaSujo && typeof suprimirAutoSaveRascunho !== 'undefined') {
+                    suprimirAutoSaveRascunho = true;
+                }
+                try {
+                    if (salvarNoEspelho) {
+                        renderAllBlockEditors();
+                        renderA4Document();
+                    }
+                } finally {
+                    if (!jaEstavaSujo && typeof suprimirAutoSaveRascunho !== 'undefined') {
+                        suprimirAutoSaveRascunho = false;
+                    }
+                }
+            };
+
+            // Baixa em lotes de 2 para acelerar sem sobrecarregar o Apps Script
+            for (let i = 0; i < alvos.length; i += 2) {
+                const lote = alvos.slice(i, i + 2);
+                await Promise.all(lote.map(async (item) => {
+                    try {
+                        const r = await baixarFotoDriveComRetry(item.reg.id, 3);
+                        if (item.slot) {
+                            item.slot.imageUrl = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.base64;
+                        }
+                        baixadas++;
+                    } catch (err) {
+                        falhas++;
+                        console.warn('Foto do Drive não carregou (' + item.chave + '):', err);
+                    }
+                }));
+                if (baixadas > 0) atualizarTelaSemSujar();
+            }
+
+            if (baixadas && salvarNoEspelho && doc.id) {
+                try {
                     const docEspelho = JSON.parse(JSON.stringify(doc));
                     const idx = lojaLocal.findIndex(d => d.id === doc.id);
                     if (idx >= 0) lojaLocal[idx] = docEspelho;
                     else lojaLocal.unshift(docEspelho);
                     salvarLojaLocal();
-                }
-                renderAllBlockEditors();
-                renderA4Document();
-                showToast(baixadas + ' foto(s) restaurada(s) do Google Drive.', 'success');
+                } catch (_) { }
+            }
+
+            if (falhas > 0 && salvarNoEspelho) {
+                showToast(`${baixadas} foto(s) carregada(s), mas ${falhas} falharam no Drive. Reabra o documento para tentar novamente.`, 'warning');
+            } else if (baixadas > 0 && salvarNoEspelho) {
+                showToast(`${baixadas} foto(s) restaurada(s) do Google Drive.`, 'success');
             }
             return baixadas;
         }
