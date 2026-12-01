@@ -272,13 +272,12 @@
         }
         .sb-table {
             border-collapse: collapse;
-            width: max-content;
-            min-width: 100%;
-            font-size: 0.76em;
+            width: 100%;
+            font-size: clamp(9.5px, 0.68vw, 12px);
         }
         .sb-table th, .sb-table td {
             border: 1px solid #cbd5e1;
-            padding: 5px 6px;
+            padding: 4px 2px;
             text-align: center;
             vertical-align: middle;
         }
@@ -291,13 +290,14 @@
         .sb-table thead tr.sb-subhead th {
             background: #eef4ff;
             color: #1e3a8a;
-            font-size: 0.9em;
+            font-size: 0.85em;
+            padding: 3px 1px;
         }
-        .sb-col-local { min-width: 190px; max-width: 240px; text-align: left !important; font-weight: 700; color: #1e3a8a; background: #f8fafc; white-space: pre-line; }
-        .sb-col-colab { min-width: 155px; text-align: left !important; font-weight: 700; color: #0f172a; white-space: nowrap; }
-        .sb-col-emp { min-width: 58px; font-weight: 700; color: #334155; }
-        .sb-col-tel { min-width: 120px; color: #475569; white-space: nowrap; }
-        .sb-col-day { min-width: 34px; cursor: default; font-weight: 700; position: relative; }
+        .sb-col-local { text-align: left !important; font-weight: 700; color: #1e3a8a; background: #f8fafc; white-space: pre-line; }
+        .sb-col-colab { max-width: 155px; text-align: left !important; font-weight: 700; color: #0f172a; padding: 4px 5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sb-col-emp { font-weight: 700; color: #334155; white-space: nowrap; padding: 4px 3px !important; font-size: 0.92em; }
+        .sb-col-tel { color: #475569; white-space: nowrap; padding: 4px 4px !important; font-size: 0.9em; }
+        .sb-col-day { width: 2.15%; min-width: 22px; padding: 4px 1px !important; cursor: default; font-weight: 700; position: relative; }
         .sb-col-day.sb-editable { cursor: pointer; }
         .sb-col-day.sb-editable:hover { outline: 2px solid var(--alupar-blue); outline-offset: -2px; }
         .sb-day-fds { background: #fef3c7 !important; color: #92400e !important; }
@@ -307,12 +307,16 @@
         .sb-val-24 { background: #dcfce7; color: #166534; }
         .sb-val-19 { background: #e0e7ff; color: #3730a3; }
         .sb-val-other { background: #f3e8ff; color: #6b21a8; }
-        .sb-val-ferias { background: #fee2e2; color: #b91c1c; font-size: 0.78em; }
+        .sb-val-ferias { background: #fee2e2; color: #b91c1c; font-size: 0.72em; }
         .sb-row-me td { background-color: #eef2ff; }
         .sb-row-me td.sb-val-5 { background: #bfdbfe; }
         .sb-row-me td.sb-val-24 { background: #bbf7d0; }
         .sb-row-me td.sb-val-19 { background: #c7d2fe; }
-        .sb-col-total { min-width: 68px; font-weight: 800; background: #f1f5f9; color: var(--alupar-blue); }
+        .sb-col-total { min-width: 42px; font-weight: 800; background: #f1f5f9; color: var(--alupar-blue); padding: 4px 3px !important; }
+        @media (max-width: 1023px) {
+            .sb-table { width: max-content; min-width: 100%; font-size: 0.76em; }
+            .sb-col-day { width: auto; min-width: 30px; }
+        }
         .sb-group-row td {
             background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 100%) !important;
             color: #142864;
@@ -1183,7 +1187,7 @@
         </div>
     </header>
 
-    <div class="app-container" style="max-width: 1520px;">
+    <div class="app-container" style="max-width: 99vw; padding-left: 10px; padding-right: 10px;">
         <!-- LEMBRETE DO MÊS ATUAL PARA O USUÁRIO LOGADO -->
         <div id="sbAlertaUsuario" class="portal-alerta-sb"></div>
 
@@ -4059,7 +4063,7 @@ function obterLinhasSobreavisoMes(mesKey) {
             local: u.subestacao || 'REGIONAL NORDESTE',
             setor: u.setor || '',
             colaborador: u.label || login,
-            empresa: u.projeto || 'ETB',
+            empresa: u.projeto || '',
             telefone: u.celular || '',
             dias: {}
         });
@@ -4072,7 +4076,7 @@ function obterLinhasSobreavisoMes(mesKey) {
             if (u.label) l.colaborador = u.label;
             if (u.subestacao) l.local = u.subestacao;
             if (u.setor) l.setor = u.setor;
-            if (u.projeto) l.empresa = u.projeto;
+            l.empresa = u.projeto || '';
             if (u.celular) l.telefone = u.celular;
         }
     });
@@ -4241,6 +4245,7 @@ function renderSobreaviso() {
     let thDias = '';
     let thSem = '';
     const diasMeta = [];
+    const diasCurtos = ['Do', 'Se', 'Te', 'Qa', 'Qi', 'Sx', 'Sá'];
     for (let d = 1; d <= qtdDias; d++) {
         const diaPad = String(d).padStart(2, '0');
         const dt = new Date(Date.UTC(ano, mesIdx, d));
@@ -4252,19 +4257,19 @@ function renderSobreaviso() {
         const clsDia = nomeFer ? 'sb-day-feriado' : (ehFds ? 'sb-day-fds' : (ehSex ? 'sb-day-sex' : ''));
         diasMeta.push({ diaPad, clsDia, nomeFer });
         thDias += `<th class="${clsDia}" title="${escapeHtml(nomeFer || DIAS_SEMANA[dow])}">${diaPad}</th>`;
-        thSem += `<th class="${clsDia}" title="${escapeHtml(nomeFer || DIAS_SEMANA[dow])}">${nomeFer ? 'FER' : DIAS_SEMANA[dow].toUpperCase()}</th>`;
+        thSem += `<th class="${clsDia}" title="${escapeHtml(nomeFer || DIAS_SEMANA[dow])}">${nomeFer ? 'FR' : diasCurtos[dow]}</th>`;
     }
 
     let html = `
         <thead>
             <tr>
-                <th rowspan="2" style="min-width:170px;">COLABORADOR</th>
-                <th rowspan="2" style="min-width:95px;">SETOR</th>
-                <th rowspan="2" style="min-width:65px;">EMPRESA</th>
-                <th rowspan="2" style="min-width:125px;">CONTATO</th>
+                <th rowspan="2">COLABORADOR</th>
+                <th rowspan="2">SETOR</th>
+                <th rowspan="2">EMP.</th>
+                <th rowspan="2">CONTATO</th>
                 ${thDias}
-                <th rowspan="2" style="min-width:68px;">TOTAL HORAS</th>
-                ${adminAtivo ? '<th rowspan="2" style="min-width:52px;">AÇÕES</th>' : ''}
+                <th rowspan="2">TOTAL</th>
+                ${adminAtivo ? '<th rowspan="2">AÇÕES</th>' : ''}
             </tr>
             <tr class="sb-subhead">
                 ${thSem}
@@ -4327,10 +4332,11 @@ function renderSobreaviso() {
                         else clsVal = 'sb-val-other';
                     }
                 }
+                const textoCelula = (strVal === 'FÉRIAS' || strVal === 'FERIAS') ? 'FÉR' : strVal;
                 const editAttrs = adminAtivo
-                    ? `class="sb-col-day sb-editable ${clsVal}" onclick="abrirPopoverCelulaSobreaviso(event, '${escapeHtml(l.id)}', '${dm.diaPad}')"`
-                    : `class="sb-col-day ${clsVal}"`;
-                tdsDias += `<td ${editAttrs}>${escapeHtml(strVal === 'FERIAS' ? 'FÉRIAS' : strVal)}</td>`;
+                    ? `class="sb-col-day sb-editable ${clsVal}" title="${escapeHtml(strVal === 'FERIAS' ? 'FÉRIAS' : strVal)}" onclick="abrirPopoverCelulaSobreaviso(event, '${escapeHtml(l.id)}', '${dm.diaPad}')"`
+                    : `class="sb-col-day ${clsVal}" title="${escapeHtml(strVal === 'FERIAS' ? 'FÉRIAS' : strVal)}"`;
+                tdsDias += `<td ${editAttrs}>${escapeHtml(textoCelula)}</td>`;
             });
 
             const acoesTd = adminAtivo
@@ -4339,13 +4345,16 @@ function renderSobreaviso() {
                    </td>`
                 : '';
 
-            const setorColab = l.setor || (l.usuarioLogin && obterMapaUsuarios()[l.usuarioLogin]?.setor) || '-';
+            const uVinculado = l.usuarioLogin ? obterMapaUsuarios()[l.usuarioLogin] : null;
+            const setorColab = (uVinculado && uVinculado.setor) || l.setor || '-';
+            const empColab = uVinculado ? (uVinculado.projeto || '-') : (l.empresa || '-');
+            const telColab = (uVinculado && uVinculado.celular) || l.telefone || '-';
             html += `
                 <tr class="${ehEu ? 'sb-row-me' : ''}">
-                    <td class="sb-col-colab">${escapeHtml(l.colaborador || '')}${ehEu ? ' <span class="sb-pill-badge">Você</span>' : ''}</td>
+                    <td class="sb-col-colab" title="${escapeHtml(l.colaborador || '')}">${escapeHtml(l.colaborador || '')}${ehEu ? ' <span class="sb-pill-badge">Você</span>' : ''}</td>
                     <td class="sb-col-emp">${escapeHtml(setorColab)}</td>
-                    <td class="sb-col-emp" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar a Empresa (ETB, ETAP, TBO ou STN)" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'empresa')"` : ''}>${escapeHtml(l.empresa || '')}</td>
-                    <td class="sb-col-tel" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar o Contato" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'telefone')"` : ''}>${escapeHtml(l.telefone || '')}</td>
+                    <td class="sb-col-emp">${escapeHtml(empColab)}</td>
+                    <td class="sb-col-tel" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar o Contato" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'telefone')"` : ''}>${escapeHtml(telColab)}</td>
                     ${tdsDias}
                     <td class="sb-col-total">${totalColab}</td>
                     ${acoesTd}
