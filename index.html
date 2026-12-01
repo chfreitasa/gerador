@@ -4555,49 +4555,53 @@ function obterBlocosSobreavisoMes(ano, mesIdx) {
         return mapa.has(`${m}-${d}`);
     };
 
+    const ehFolgaData = (dtUtc) => {
+        const dow = dtUtc.getUTCDay();
+        return dow === 6 || dow === 0 || ehFeriadoData(dtUtc);
+    };
+
     const diasAtivos = [];
     for (let d = 1; d <= qtdDias; d++) {
         const dt = new Date(Date.UTC(ano, mesIdx, d));
-        const dow = dt.getUTCDay();
         const dtAmanha = new Date(Date.UTC(ano, mesIdx, d + 1));
-        const ehFds = dow === 5 || dow === 6 || dow === 0;
-        const ehFer = ehFeriadoData(dt);
-        const ehVespFer = ehFeriadoData(dtAmanha);
-        if (ehFds || ehFer || ehVespFer) {
-            diasAtivos.push({ dia: d, diaPad: String(d).padStart(2, '0'), dow, ehFer, ehVespFer });
+        const folgaHoje = ehFolgaData(dt);
+        const folgaAmanha = ehFolgaData(dtAmanha);
+        let horas = null;
+
+        if (!folgaHoje && folgaAmanha) {
+            horas = 5;
+        } else if (folgaHoje && folgaAmanha) {
+            horas = 24;
+        } else if (folgaHoje && !folgaAmanha) {
+            horas = 19;
+        }
+
+        if (horas !== null) {
+            diasAtivos.push({ dia: d, diaPad: String(d).padStart(2, '0'), horas });
         }
     }
 
+    // Quebra em blocos distintos sempre que um dia termina com 19h (ou não é consecutivo)
     const blocos = [];
     let atual = [];
     for (const item of diasAtivos) {
         if (!atual.length || item.dia === atual[atual.length - 1].dia + 1) {
             atual.push(item);
+            if (item.horas === 19) {
+                blocos.push(atual);
+                atual = [];
+            }
         } else {
             blocos.push(atual);
             atual = [item];
+            if (item.horas === 19) {
+                blocos.push(atual);
+                atual = [];
+            }
         }
     }
     if (atual.length) blocos.push(atual);
-
-    return blocos.map(bloco => {
-        return bloco.map((item, idx) => {
-            let horas = 24;
-            const ehPrimeiro = idx === 0;
-            const ehUltimo = idx === bloco.length - 1;
-            const comecaNoDia1SemVespera = (item.dia === 1) && (item.dow === 6 || item.dow === 0 || item.ehFer);
-            const terminaNoFimMes = (item.dia === qtdDias) && (item.dow === 5 || item.dow === 6 || item.ehVespFer);
-
-            if (ehPrimeiro && !comecaNoDia1SemVespera) {
-                horas = 5;
-            } else if (ehUltimo && !terminaNoFimMes) {
-                horas = 19;
-            } else if (bloco.length === 1) {
-                horas = item.ehVespFer || item.dow === 5 ? 5 : 24;
-            }
-            return { dia: item.dia, diaPad: item.diaPad, horas };
-        });
-    });
+    return blocos;
 }
 
 function gerarEscalaAleatoriaSobreaviso() {
@@ -4661,8 +4665,8 @@ function gerarEscalaAleatoriaSobreaviso() {
             return;
         }
 
-        // Subestações com 1 ou 3+ colaboradores: máximo 2 pessoas por subestação em cada fim de semana,
-        // respeitando no máximo 1 por setor (exceto OPERAÇÃO, que pode ter até 2 juntos)
+        // Subestações com 1 ou 3+ colaboradores: máximo 2 pessoas por subestação em cada período,
+        // e no máximo 1 colaborador por setor (inclusive OPERAÇÃO, intercalando operadores)
         blocos.forEach((bloco, bIdx) => {
             const elegiveis = embaralharListaSb(grupoSE).filter(l => podeNoBloco(l, bloco));
             if (!elegiveis.length) return;
@@ -4675,21 +4679,19 @@ function gerarEscalaAleatoriaSobreaviso() {
                 return segA - segB;
             });
 
-            const qtdPorSetorNoBloco = new Map();
+            const setoresUsadosNoBloco = new Set();
             let totalNaSeNoBloco = 0;
 
             for (const cand of elegiveis) {
                 if (totalNaSeNoBloco >= 2) break;
                 const u = cand.usuarioLogin && mapa[cand.usuarioLogin];
                 const setorNome = normalizarSetorFerias((u && u.setor) || cand.setor || 'OUTROS');
-                const limiteSetor = (setorNome === 'OPERAÇÃO') ? 2 : 1;
-                const atualSetor = qtdPorSetorNoBloco.get(setorNome) || 0;
-                if (atualSetor >= limiteSetor) continue;
+                if (setoresUsadosNoBloco.has(setorNome)) continue;
 
                 aplicarBloco(cand, bloco);
                 contagem.set(cand.id, (contagem.get(cand.id) || 0) + 1);
                 ultimoBloco.set(cand.id, bIdx);
-                qtdPorSetorNoBloco.set(setorNome, atualSetor + 1);
+                setoresUsadosNoBloco.add(setorNome);
                 totalNaSeNoBloco++;
             }
         });
