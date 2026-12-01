@@ -1344,7 +1344,6 @@
     <button type="button" onclick="definirValorCelulaSobreaviso('19')">🟪 19h (00h às 19:00h)</button>
     <button type="button" onclick="definirValorCelulaSobreaviso('8')">🟪 8h (Parcial)</button>
     <button type="button" onclick="preencherFdsSobreaviso()">⚡ FDS completo (5 / 24 / 19)</button>
-    <button type="button" onclick="definirValorCelulaSobreaviso('FÉRIAS')">🟥 FÉRIAS</button>
     <button type="button" onclick="definirValorCelulaSobreaviso('')">🧹 Limpar dia</button>
 </div>
 
@@ -4417,25 +4416,26 @@ function renderSobreaviso() {
                 const rawVal = diasObj[dm.diaPad];
                 const strVal = rawVal !== undefined && rawVal !== null ? String(rawVal).trim().toUpperCase() : '';
                 let clsVal = dm.clsDia;
-                if (emFeriasBanco || strVal === 'FÉRIAS' || strVal === 'FERIAS') {
+                let textoCelula = '';
+                if (emFeriasBanco) {
                     clsVal = 'sb-val-ferias';
-                } else if (strVal !== '') {
+                    textoCelula = 'FÉR';
+                } else if (strVal !== '' && strVal !== 'FÉRIAS' && strVal !== 'FERIAS') {
                     const num = Number(strVal);
                     if (Number.isFinite(num) && num > 0) {
                         totalColab += num;
                         totaisPorDia[dm.diaPad] += num;
                         totalGeral += num;
+                        textoCelula = strVal;
                         if (num === 5) clsVal = 'sb-val-5';
                         else if (num === 24) clsVal = 'sb-val-24';
                         else if (num === 19) clsVal = 'sb-val-19';
                         else clsVal = 'sb-val-other';
                     }
                 }
-                const ehFerias = emFeriasBanco || strVal === 'FÉRIAS' || strVal === 'FERIAS';
-                const textoCelula = ehFerias ? 'FÉR' : strVal;
                 const tituloCelula = emFeriasBanco
-                    ? 'FÉRIAS cadastradas no banco — bloqueado para sobreaviso'
-                    : (ehFerias ? 'FÉRIAS' : strVal);
+                    ? 'FÉRIAS cadastradas na Gestão de Férias — bloqueado para sobreaviso'
+                    : textoCelula;
                 let editAttrs;
                 if (adminAtivo && emFeriasBanco) {
                     editAttrs = `class="sb-col-day ${clsVal}" style="cursor:not-allowed;" title="${escapeHtml(tituloCelula)}" onclick="alert('Não é possível lançar sobreaviso: colaborador em férias cadastradas nesta data.')"`;
@@ -4680,8 +4680,10 @@ async function salvarEscalaSobreavisoMes() {
     linhas.forEach(l => {
         if (!l.dias || typeof l.dias !== 'object') l.dias = {};
         for (let d = 1; d <= qtdDias; d++) {
-            if (colaboradorEmFeriasNoDiaSb(l, ano, mesIdx, d)) {
-                l.dias[String(d).padStart(2, '0')] = 'FÉRIAS';
+            const dp = String(d).padStart(2, '0');
+            const v = String(l.dias[dp] ?? '').trim().toUpperCase();
+            if (colaboradorEmFeriasNoDiaSb(l, ano, mesIdx, d) || v === 'FÉRIAS' || v === 'FERIAS') {
+                delete l.dias[dp];
             }
         }
     });
@@ -4728,20 +4730,38 @@ function colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaNum) {
     const nomeLinha = normalizarTextoComparacaoSb(linha && linha.colaborador);
     return (dbCache.ferias || []).some(f => {
         if (!f) return false;
-        let iniMs = f.inicioTimestamp;
-        let fimMs = f.fimTimestamp;
-        const iso = extrairDataInput(f);
-        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+        let iniMs = NaN;
+        let fimMs = NaN;
+
+        let iso = '';
+        if (typeof f.inicioIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.inicioIso.trim())) {
+            iso = f.inicioIso.trim();
+        } else if (typeof f.inicioStr === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(f.inicioStr.trim())) {
+            const [dd, mm, yyyy] = f.inicioStr.trim().split('/');
+            iso = `${yyyy}-${mm}-${dd}`;
+        }
+
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
         if (m) {
             const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
-            const qtdDiasFerias = Math.max(1, Number(f.dias) || 1);
-            iniMs = new Date(y, mo, d).getTime();
+            const qtdDiasFerias = Math.max(1, Math.min(60, Number(f.dias) || 1));
+            iniMs = new Date(y, mo, d, 0, 0, 0, 0).getTime();
             fimMs = new Date(y, mo, d + qtdDiasFerias - 1, 23, 59, 59, 999).getTime();
+        } else {
+            const tsIni = Number(f.inicioTimestamp);
+            const tsFim = Number(f.fimTimestamp);
+            if (Number.isFinite(tsIni) && Number.isFinite(tsFim)) {
+                const dIni = new Date(tsIni);
+                const dFim = new Date(tsFim);
+                iniMs = new Date(dIni.getFullYear(), dIni.getMonth(), dIni.getDate(), 0, 0, 0, 0).getTime();
+                fimMs = new Date(dFim.getFullYear(), dFim.getMonth(), dFim.getDate(), 23, 59, 59, 999).getTime();
+            }
         }
-        if (dtDia < iniMs || dtDia > fimMs) return false;
+
+        if (!Number.isFinite(iniMs) || !Number.isFinite(fimMs) || dtDia < iniMs || dtDia > fimMs) return false;
         const fLogin = String(f.titularLogin || '').toLowerCase().trim();
-        if (loginLinha && fLogin && loginLinha === fLogin) return true;
-        return nomeLinha && normalizarTextoComparacaoSb(f.nome) === nomeLinha;
+        if (loginLinha && fLogin) return loginLinha === fLogin;
+        return !!nomeLinha && normalizarTextoComparacaoSb(f.nome) === nomeLinha;
     });
 }
 
@@ -4821,17 +4841,12 @@ function gerarEscalaAleatoriaSobreaviso() {
     const blocos = obterBlocosSobreavisoMes(ano, mesIdx);
     const mapa = obterMapaUsuarios();
 
-    // Limpa dias e marca férias cadastradas no sistema
+    // Limpa dias antes da geração aleatória (as férias vêm diretamente da Gestão de Férias)
     linhas.forEach(l => {
         l.dias = {};
-        for (let d = 1; d <= qtdDias; d++) {
-            if (colaboradorEmFeriasNoDiaSb(l, ano, mesIdx, d)) {
-                l.dias[String(d).padStart(2, '0')] = 'FÉRIAS';
-            }
-        }
     });
 
-    const podeNoBloco = (linha, bloco) => bloco.every(b => linha.dias[b.diaPad] !== 'FÉRIAS');
+    const podeNoBloco = (linha, bloco) => bloco.every(b => !colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, b.dia));
     const aplicarBloco = (linha, bloco) => {
         bloco.forEach(b => { linha.dias[b.diaPad] = b.horas; });
     };
