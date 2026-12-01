@@ -1310,6 +1310,7 @@
                     <button type="button" id="btnSbDuplicar" class="sb-btn" style="display:none; background:#6366f1;" onclick="duplicarMesAnteriorSobreaviso()">📋 Duplicar Mês Anterior</button>
                 </div>
                 <div class="sb-action-group">
+                    <button type="button" id="btnSbDesfazer" class="sb-btn" style="display:none; background:#475569;" onclick="desfazerSobreaviso()" title="Desfazer a última alteração na escala (Ctrl+Z)">↩️ Desfazer</button>
                     <button type="button" id="btnSbLimpar" class="sb-btn" style="display:none; background:#dc2626;" onclick="limparEscalaSobreavisoMes()" title="Limpar todos os lançamentos deste mês">🗑️ Limpar Escala</button>
                     <button type="button" id="btnSbSalvar" class="sb-btn" style="display:none; background:#009E0F;" onclick="salvarEscalaSobreavisoMes()">💾 Salvar Escala do Mês</button>
                 </div>
@@ -4209,6 +4210,7 @@ function editarCampoLinhaSobreaviso(linhaId, campo) {
     const atual = String(alvo[campo] || '');
     const novo = prompt(`Editar ${rotulos[campo] || campo} de ${alvo.colaborador}:`, atual);
     if (novo === null) return;
+    registrarSnapshotSobreaviso(mesKey);
     alvo[campo] = campo === 'empresa' ? novo.toUpperCase().trim() : novo.trim();
     sbAlteracoesPendentes = true;
     renderSobreaviso();
@@ -4286,10 +4288,20 @@ function renderSobreaviso() {
     const feriados = obterFeriadosNacionaisBrasil(ano);
 
     // Visibilidade dos controles de Admin
-    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido', 'btnSbAleatorio', 'btnSbLimpar', 'btnSbArranjo'].forEach(id => {
+    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido', 'btnSbAleatorio', 'btnSbDesfazer', 'btnSbLimpar', 'btnSbArranjo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = adminAtivo ? 'inline-flex' : 'none';
     });
+    const btnDesfazer = document.getElementById('btnSbDesfazer');
+    if (btnDesfazer) {
+        const temHistorico = sbHistoricoDesfazer.length > 0;
+        btnDesfazer.disabled = !temHistorico;
+        btnDesfazer.style.opacity = temHistorico ? '1' : '0.5';
+        btnDesfazer.style.cursor = temHistorico ? 'pointer' : 'not-allowed';
+        btnDesfazer.title = temHistorico
+            ? `Desfazer a última alteração na escala (${sbHistoricoDesfazer.length} passo(s) disponível(is) • Ctrl+Z)`
+            : 'Nenhuma alteração recente para desfazer';
+    }
     const statusEl = document.getElementById('sbStatusEdicao');
     if (statusEl) {
         statusEl.innerText = adminAtivo
@@ -4401,10 +4413,11 @@ function renderSobreaviso() {
             let tdsDias = '';
 
             diasMeta.forEach(dm => {
+                const emFeriasBanco = colaboradorEmFeriasNoDiaSb(l, ano, mesIdx, dm.dia);
                 const rawVal = diasObj[dm.diaPad];
                 const strVal = rawVal !== undefined && rawVal !== null ? String(rawVal).trim().toUpperCase() : '';
                 let clsVal = dm.clsDia;
-                if (strVal === 'FÉRIAS' || strVal === 'FERIAS') {
+                if (emFeriasBanco || strVal === 'FÉRIAS' || strVal === 'FERIAS') {
                     clsVal = 'sb-val-ferias';
                 } else if (strVal !== '') {
                     const num = Number(strVal);
@@ -4418,10 +4431,19 @@ function renderSobreaviso() {
                         else clsVal = 'sb-val-other';
                     }
                 }
-                const textoCelula = (strVal === 'FÉRIAS' || strVal === 'FERIAS') ? 'FÉR' : strVal;
-                const editAttrs = adminAtivo
-                    ? `class="sb-col-day sb-editable ${clsVal}" title="${escapeHtml(strVal === 'FERIAS' ? 'FÉRIAS' : strVal)}" onclick="abrirPopoverCelulaSobreaviso(event, '${escapeHtml(l.id)}', '${dm.diaPad}')"`
-                    : `class="sb-col-day ${clsVal}" title="${escapeHtml(strVal === 'FERIAS' ? 'FÉRIAS' : strVal)}"`;
+                const ehFerias = emFeriasBanco || strVal === 'FÉRIAS' || strVal === 'FERIAS';
+                const textoCelula = ehFerias ? 'FÉR' : strVal;
+                const tituloCelula = emFeriasBanco
+                    ? 'FÉRIAS cadastradas no banco — bloqueado para sobreaviso'
+                    : (ehFerias ? 'FÉRIAS' : strVal);
+                let editAttrs;
+                if (adminAtivo && emFeriasBanco) {
+                    editAttrs = `class="sb-col-day ${clsVal}" style="cursor:not-allowed;" title="${escapeHtml(tituloCelula)}" onclick="alert('Não é possível lançar sobreaviso: colaborador em férias cadastradas nesta data.')"`;
+                } else if (adminAtivo) {
+                    editAttrs = `class="sb-col-day sb-editable ${clsVal}" title="${escapeHtml(tituloCelula)}" onclick="abrirPopoverCelulaSobreaviso(event, '${escapeHtml(l.id)}', '${dm.diaPad}')"`;
+                } else {
+                    editAttrs = `class="sb-col-day ${clsVal}" title="${escapeHtml(tituloCelula)}"`;
+                }
                 tdsDias += `<td ${editAttrs}>${escapeHtml(textoCelula)}</td>`;
             });
 
@@ -4497,18 +4519,73 @@ document.addEventListener('click', (e) => {
     }
 });
 
+let sbHistoricoDesfazer = [];
+
+function registrarSnapshotSobreaviso(mesKey) {
+    if (!mesKey) return;
+    const linhasAtuais = obterLinhasSobreavisoMes(mesKey);
+    sbHistoricoDesfazer.push({
+        mesKey,
+        linhas: JSON.parse(JSON.stringify(linhasAtuais))
+    });
+    if (sbHistoricoDesfazer.length > 25) {
+        sbHistoricoDesfazer.shift();
+    }
+}
+
+function desfazerSobreaviso() {
+    if (!isAdmin()) return;
+    if (!sbHistoricoDesfazer.length) {
+        return alert('Não há alterações recentes para desfazer.');
+    }
+    const snap = sbHistoricoDesfazer.pop();
+    if (!dbCache.sobreaviso || typeof dbCache.sobreaviso !== 'object') dbCache.sobreaviso = {};
+    dbCache.sobreaviso[snap.mesKey] = snap.linhas;
+
+    const [anoSnap, mesSnap] = String(snap.mesKey || '').split('-');
+    const selAno = document.getElementById('sbAno');
+    const selMes = document.getElementById('sbMes');
+    if (selAno && anoSnap && selAno.value !== anoSnap) selAno.value = anoSnap;
+    if (selMes && mesSnap && selMes.value !== mesSnap) selMes.value = mesSnap;
+
+    sbAlteracoesPendentes = true;
+    renderSobreaviso();
+}
+
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const pg = document.getElementById('page-sobreaviso');
+        const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+        if (pg && pg.classList.contains('active') && isAdmin() && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+            if (sbHistoricoDesfazer.length > 0) {
+                e.preventDefault();
+                desfazerSobreaviso();
+            }
+        }
+    }
+});
+
 function definirValorCelulaSobreaviso(valor) {
     if (!isAdmin() || !sbCelulaAtiva) return;
     const mesKey = obterMesKeySobreaviso();
+    const [anoStr, mesStr] = mesKey.split('-');
+    const ano = Number(anoStr);
+    const mesIdx = Number(mesStr) - 1;
     const linhas = obterLinhasSobreavisoMes(mesKey);
     const alvo = linhas.find(l => String(l.id) === String(sbCelulaAtiva.linhaId));
+    const pop = document.getElementById('sbCellPopover');
     if (alvo) {
+        if (valor !== '' && valor !== 'FÉRIAS' && colaboradorEmFeriasNoDiaSb(alvo, ano, mesIdx, Number(sbCelulaAtiva.diaPad))) {
+            if (pop) pop.style.display = 'none';
+            alert(`Não é possível lançar sobreaviso: ${alvo.colaborador} está de férias no dia ${sbCelulaAtiva.diaPad}/${mesStr}/${anoStr}.`);
+            return;
+        }
+        registrarSnapshotSobreaviso(mesKey);
         if (!alvo.dias || typeof alvo.dias !== 'object') alvo.dias = {};
         if (valor === '') delete alvo.dias[sbCelulaAtiva.diaPad];
         else alvo.dias[sbCelulaAtiva.diaPad] = (valor === 'FÉRIAS') ? 'FÉRIAS' : Number(valor);
         sbAlteracoesPendentes = true;
     }
-    const pop = document.getElementById('sbCellPopover');
     if (pop) pop.style.display = 'none';
     renderSobreaviso();
 }
@@ -4517,13 +4594,25 @@ function preencherFdsSobreaviso() {
     if (!isAdmin() || !sbCelulaAtiva) return;
     const mesKey = obterMesKeySobreaviso();
     const [anoStr, mesStr] = mesKey.split('-');
-    const qtdDias = new Date(Number(anoStr), Number(mesStr), 0).getDate();
+    const ano = Number(anoStr);
+    const mesIdx = Number(mesStr) - 1;
+    const qtdDias = new Date(ano, mesIdx + 1, 0).getDate();
     const linhas = obterLinhasSobreavisoMes(mesKey);
     const alvo = linhas.find(l => String(l.id) === String(sbCelulaAtiva.linhaId));
+    const pop = document.getElementById('sbCellPopover');
     if (alvo) {
         if (!alvo.dias || typeof alvo.dias !== 'object') alvo.dias = {};
         const d0 = Number(sbCelulaAtiva.diaPad);
         const sequencia = [5, 24, 19];
+        for (let k = 0; k < sequencia.length; k++) {
+            const diaNum = d0 + k;
+            if (diaNum <= qtdDias && colaboradorEmFeriasNoDiaSb(alvo, ano, mesIdx, diaNum)) {
+                if (pop) pop.style.display = 'none';
+                alert(`Não é possível lançar o sobreaviso de FDS: ${alvo.colaborador} está de férias no dia ${String(diaNum).padStart(2, '0')}/${mesStr}/${anoStr}.`);
+                return;
+            }
+        }
+        registrarSnapshotSobreaviso(mesKey);
         for (let k = 0; k < sequencia.length; k++) {
             const diaNum = d0 + k;
             if (diaNum <= qtdDias) {
@@ -4532,7 +4621,6 @@ function preencherFdsSobreaviso() {
         }
         sbAlteracoesPendentes = true;
     }
-    const pop = document.getElementById('sbCellPopover');
     if (pop) pop.style.display = 'none';
     renderSobreaviso();
 }
@@ -4550,9 +4638,14 @@ function duplicarMesAnteriorSobreaviso() {
         return alert(`Não há escala cadastrada em ${String(mesAnt).padStart(2, '0')}/${anoAnt} para duplicar.`);
     }
     const atuais = obterLinhasSobreavisoMes(mesKey);
-    if (atuais.length > 0 && !confirm(`Já existem ${atuais.length} linha(s) em ${mesStr}/${anoStr}. Deseja substituir pela equipe de ${String(mesAnt).padStart(2, '0')}/${anoAnt}?`)) {
+    const temLancamentosAtuais = atuais.some(l => l.dias && Object.keys(l.dias).length > 0);
+    const msgConfirm = temLancamentosAtuais
+        ? `Atenção: a escala de ${mesStr}/${anoStr} já possui horários lançados!\n\nDeseja realmente SOBRESCREVER a escala atual pela equipe de ${String(mesAnt).padStart(2, '0')}/${anoAnt}?`
+        : `Deseja duplicar a equipe de ${String(mesAnt).padStart(2, '0')}/${anoAnt} para ${mesStr}/${anoStr}?`;
+    if (!confirm(msgConfirm)) {
         return;
     }
+    registrarSnapshotSobreaviso(mesKey);
     dbCache.sobreaviso[mesKey] = origem.map((l, idx) => ({
         id: `sb_${Date.now()}_${idx}`,
         usuarioLogin: l.usuarioLogin || encontrarLoginUsuarioPorNomeSb(l.colaborador),
@@ -4570,6 +4663,7 @@ function removerLinhaSobreaviso(linhaId) {
     if (!isAdmin()) return;
     if (!confirm('Remover este colaborador da escala deste mês?')) return;
     const mesKey = obterMesKeySobreaviso();
+    registrarSnapshotSobreaviso(mesKey);
     dbCache.sobreaviso[mesKey] = obterLinhasSobreavisoMes(mesKey).filter(l => String(l.id) !== String(linhaId));
     sbAlteracoesPendentes = true;
     renderSobreaviso();
@@ -4578,7 +4672,19 @@ function removerLinhaSobreaviso(linhaId) {
 async function salvarEscalaSobreavisoMes() {
     if (!isAdmin()) return alert('Apenas administradores podem salvar a escala.');
     const mesKey = obterMesKeySobreaviso();
+    const [anoStr, mesStr] = mesKey.split('-');
+    const ano = Number(anoStr);
+    const mesIdx = Number(mesStr) - 1;
+    const qtdDias = new Date(ano, mesIdx + 1, 0).getDate();
     const linhas = obterLinhasSobreavisoMes(mesKey);
+    linhas.forEach(l => {
+        if (!l.dias || typeof l.dias !== 'object') l.dias = {};
+        for (let d = 1; d <= qtdDias; d++) {
+            if (colaboradorEmFeriasNoDiaSb(l, ano, mesIdx, d)) {
+                l.dias[String(d).padStart(2, '0')] = 'FÉRIAS';
+            }
+        }
+    });
 
     desabilitarBotoes(true);
     try {
@@ -4621,7 +4727,18 @@ function colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaNum) {
     const loginLinha = String((linha && linha.usuarioLogin) || '').toLowerCase().trim();
     const nomeLinha = normalizarTextoComparacaoSb(linha && linha.colaborador);
     return (dbCache.ferias || []).some(f => {
-        if (!f || dtDia < f.inicioTimestamp || dtDia > f.fimTimestamp) return false;
+        if (!f) return false;
+        let iniMs = f.inicioTimestamp;
+        let fimMs = f.fimTimestamp;
+        const iso = extrairDataInput(f);
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+        if (m) {
+            const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+            const qtdDiasFerias = Math.max(1, Number(f.dias) || 1);
+            iniMs = new Date(y, mo, d).getTime();
+            fimMs = new Date(y, mo, d + qtdDiasFerias - 1, 23, 59, 59, 999).getTime();
+        }
+        if (dtDia < iniMs || dtDia > fimMs) return false;
         const fLogin = String(f.titularLogin || '').toLowerCase().trim();
         if (loginLinha && fLogin && loginLinha === fLogin) return true;
         return nomeLinha && normalizarTextoComparacaoSb(f.nome) === nomeLinha;
@@ -4693,9 +4810,13 @@ function gerarEscalaAleatoriaSobreaviso() {
     if (!linhas.length) return alert('Não há colaboradores cadastrados para este mês.');
 
     const jaTemLancamento = linhas.some(l => l.dias && Object.keys(l.dias).length > 0);
-    if (jaTemLancamento && !confirm(`Deseja gerar uma nova escala aleatória para ${mesStr}/${anoStr}?\n\nOs horários atuais serão substituídos (você poderá ajustar manualmente antes de salvar).`)) {
+    const msgConfirm = jaTemLancamento
+        ? `Atenção: já existem horários lançados em ${mesStr}/${anoStr}!\n\nDeseja realmente gerar uma nova escala aleatória e SOBRESCREVER a escala atual? (Você poderá usar "Desfazer" ou ajustar antes de salvar.)`
+        : `Deseja gerar a escala aleatória de sobreaviso para ${mesStr}/${anoStr}?`;
+    if (!confirm(msgConfirm)) {
         return;
     }
+    registrarSnapshotSobreaviso(mesKey);
 
     const blocos = obterBlocosSobreavisoMes(ano, mesIdx);
     const mapa = obterMapaUsuarios();
@@ -4791,6 +4912,7 @@ function limparEscalaSobreavisoMes() {
         return;
     }
 
+    registrarSnapshotSobreaviso(mesKey);
     linhas.forEach(l => { l.dias = {}; });
     sbAlteracoesPendentes = true;
     renderSobreaviso();
@@ -4834,6 +4956,7 @@ function confirmarArranjoSobreaviso() {
         return alert(`${u.label || login} já está listado(a) na subestação ${seDestino} neste mês.`);
     }
 
+    registrarSnapshotSobreaviso(mesKey);
     linhas.push({
         id: `sb_arr_${login}_${Date.now()}`,
         usuarioLogin: login,
@@ -4855,7 +4978,9 @@ function confirmarArranjoSobreaviso() {
 function exportarSobreavisoCSV() {
     const mesKey = obterMesKeySobreaviso();
     const [anoStr, mesStr] = mesKey.split('-');
-    const qtdDias = new Date(Number(anoStr), Number(mesStr), 0).getDate();
+    const anoNum = Number(anoStr);
+    const mesIdx = Number(mesStr) - 1;
+    const qtdDias = new Date(anoNum, mesIdx + 1, 0).getDate();
     const linhas = obterLinhasSobreavisoMes(mesKey);
     if (!linhas.length) return alert('Não há registros para exportar neste mês.');
 
@@ -4867,9 +4992,10 @@ function exportarSobreavisoCSV() {
         let tot = 0;
         const vals = [];
         for (let d = 1; d <= qtdDias; d++) {
-            const v = diasObj[String(d).padStart(2, '0')] ?? '';
+            const emFerias = colaboradorEmFeriasNoDiaSb(l, anoNum, mesIdx, d);
+            const v = emFerias ? 'FÉRIAS' : (diasObj[String(d).padStart(2, '0')] ?? '');
             const n = Number(v);
-            if (v !== '' && v !== 'FÉRIAS' && Number.isFinite(n)) tot += n;
+            if (!emFerias && v !== '' && v !== 'FÉRIAS' && Number.isFinite(n)) tot += n;
             vals.push(`"${String(v).replace(/"/g, '""')}"`);
         }
         const loc = `"${String(l.local || '').replace(/\n/g, ' / ').replace(/"/g, '""')}"`;
