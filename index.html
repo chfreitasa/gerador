@@ -4046,7 +4046,8 @@ function obterLinhasSobreavisoMes(mesKey) {
         lista.push({
             id: `sb_${login}`,
             usuarioLogin: login,
-            local: [u.subestacao, u.setor].filter(Boolean).join(' - ') || 'REGIONAL NORDESTE',
+            local: u.subestacao || 'REGIONAL NORDESTE',
+            setor: u.setor || '',
             colaborador: u.label || login,
             empresa: u.projeto || 'ETB',
             telefone: u.celular || '',
@@ -4054,11 +4055,13 @@ function obterLinhasSobreavisoMes(mesKey) {
         });
     });
 
-    // Mantém o nome, projeto e celular sincronizados com o cadastro oficial do banco
+    // Mantém o nome, subestação, setor, empresa e celular sincronizados com o cadastro oficial do banco
     lista.forEach(l => {
         const u = l.usuarioLogin && mapa[l.usuarioLogin];
         if (u) {
             if (u.label) l.colaborador = u.label;
+            if (u.subestacao) l.local = u.subestacao;
+            if (u.setor) l.setor = u.setor;
             if (u.projeto) l.empresa = u.projeto;
             if (u.celular) l.telefone = u.celular;
         }
@@ -4245,13 +4248,13 @@ function renderSobreaviso() {
     let html = `
         <thead>
             <tr>
-                <th rowspan="2" style="min-width:190px;">LOCAL / INSTALAÇÃO</th>
-                <th rowspan="2" style="min-width:155px;">COLABORADOR</th>
-                <th rowspan="2" style="min-width:58px;">EMP.</th>
-                <th rowspan="2" style="min-width:120px;">TELEFONE</th>
+                <th rowspan="2" style="min-width:170px;">COLABORADOR</th>
+                <th rowspan="2" style="min-width:95px;">SETOR</th>
+                <th rowspan="2" style="min-width:65px;">EMPRESA</th>
+                <th rowspan="2" style="min-width:125px;">CONTATO</th>
                 ${thDias}
                 <th rowspan="2" style="min-width:68px;">TOTAL HORAS</th>
-                ${adminAtivo ? '<th rowspan="2" style="min-width:64px;">AÇÕES</th>' : ''}
+                ${adminAtivo ? '<th rowspan="2" style="min-width:52px;">AÇÕES</th>' : ''}
             </tr>
             <tr class="sb-subhead">
                 ${thSem}
@@ -4326,12 +4329,13 @@ function renderSobreaviso() {
                    </td>`
                 : '';
 
+            const setorColab = l.setor || (l.usuarioLogin && obterMapaUsuarios()[l.usuarioLogin]?.setor) || '-';
             html += `
                 <tr class="${ehEu ? 'sb-row-me' : ''}">
-                    <td class="sb-col-local" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar o Local" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'local')"` : ''}>${escapeHtml(l.local || '')}</td>
                     <td class="sb-col-colab">${escapeHtml(l.colaborador || '')}${ehEu ? ' <span class="sb-pill-badge">Você</span>' : ''}</td>
-                    <td class="sb-col-emp" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar a Empresa" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'empresa')"` : ''}>${escapeHtml(l.empresa || '')}</td>
-                    <td class="sb-col-tel" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar o Telefone" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'telefone')"` : ''}>${escapeHtml(l.telefone || '')}</td>
+                    <td class="sb-col-emp">${escapeHtml(setorColab)}</td>
+                    <td class="sb-col-emp" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar a Empresa (ETB, ETAP, TBO ou STN)" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'empresa')"` : ''}>${escapeHtml(l.empresa || '')}</td>
+                    <td class="sb-col-tel" ${adminAtivo ? `style="cursor:pointer;" title="Clique para editar o Contato" onclick="editarCampoLinhaSobreaviso('${escapeHtml(l.id)}', 'telefone')"` : ''}>${escapeHtml(l.telefone || '')}</td>
                     ${tdsDias}
                     <td class="sb-col-total">${totalColab}</td>
                     ${acoesTd}
@@ -4488,7 +4492,7 @@ function exportarSobreavisoCSV() {
 
     const cabDias = [];
     for (let d = 1; d <= qtdDias; d++) cabDias.push(`${String(d).padStart(2, '0')}/${mesStr}/${anoStr}`);
-    let csv = `\uFEFFLOCAL;COLABORADOR;EMPRESA;TELEFONE;${cabDias.join(';')};TOTAL HORAS\n`;
+    let csv = `\uFEFFSUBESTAÇÃO;COLABORADOR;SETOR;EMPRESA;CONTATO;${cabDias.join(';')};TOTAL HORAS\n`;
     linhas.forEach(l => {
         const diasObj = (l.dias && typeof l.dias === 'object') ? l.dias : {};
         let tot = 0;
@@ -4501,9 +4505,10 @@ function exportarSobreavisoCSV() {
         }
         const loc = `"${String(l.local || '').replace(/\n/g, ' / ').replace(/"/g, '""')}"`;
         const col = `"${String(l.colaborador || '').replace(/"/g, '""')}"`;
+        const st = `"${String(l.setor || (l.usuarioLogin && obterMapaUsuarios()[l.usuarioLogin]?.setor) || '').replace(/"/g, '""')}"`;
         const emp = `"${String(l.empresa || '').replace(/"/g, '""')}"`;
         const tel = `"${String(l.telefone || '').replace(/"/g, '""')}"`;
-        csv += `${loc};${col};${emp};${tel};${vals.join(';')};${tot}\n`;
+        csv += `${loc};${col};${st};${emp};${tel};${vals.join(';')};${tot}\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
