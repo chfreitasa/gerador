@@ -4020,14 +4020,24 @@ function obterMesKeySobreaviso() {
     return `${ano}-${mes}`;
 }
 
+function usuarioOcultoDoSobreaviso(login, nome) {
+    const l = String(login || '').toLowerCase().trim();
+    const n = normalizarTextoComparacaoSb(nome || '');
+    if (l === 'alupar') return true;
+    if (n === 'bruno' || n.startsWith('bruno ') || l.includes('bruno')) return true;
+    if (n.includes('cleiton da silva') || n.includes('cleiton silva') || l.includes('cleiton')) return true;
+    return false;
+}
+
 function obterLinhasSobreavisoMes(mesKey) {
     if (!dbCache.sobreaviso || typeof dbCache.sobreaviso !== 'object') dbCache.sobreaviso = {};
     if (!Array.isArray(dbCache.sobreaviso[mesKey])) dbCache.sobreaviso[mesKey] = [];
+    dbCache.sobreaviso[mesKey] = dbCache.sobreaviso[mesKey].filter(l => !usuarioOcultoDoSobreaviso(l && l.usuarioLogin, l && l.colaborador));
     const lista = dbCache.sobreaviso[mesKey];
     const mapa = obterMapaUsuarios();
     const loginsExistentes = new Set(lista.map(l => String(l.usuarioLogin || '').toLowerCase().trim()).filter(Boolean));
     const loginsBanco = Object.keys(mapa)
-        .filter(k => k !== 'alupar')
+        .filter(k => !usuarioOcultoDoSobreaviso(k, mapa[k] && mapa[k].label))
         .sort((a, b) => {
             const locA = `${mapa[a].subestacao || ''} ${mapa[a].setor || ''}`;
             const locB = `${mapa[b].subestacao || ''} ${mapa[b].setor || ''}`;
