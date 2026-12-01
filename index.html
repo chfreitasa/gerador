@@ -4352,7 +4352,7 @@ function renderSobreaviso() {
         const ehFds = dow === 0 || dow === 6;
         const ehSex = dow === 5;
         const clsDia = nomeFer ? 'sb-day-feriado' : (ehFds ? 'sb-day-fds' : (ehSex ? 'sb-day-sex' : ''));
-        diasMeta.push({ diaPad, clsDia, nomeFer });
+        diasMeta.push({ dia: d, diaPad, clsDia, nomeFer });
         thDias += `<th class="${clsDia}" title="${escapeHtml(nomeFer || DIAS_SEMANA[dow])}">${diaPad}</th>`;
         thSem += `<th class="${clsDia}" title="${escapeHtml(nomeFer || DIAS_SEMANA[dow])}">${nomeFer ? 'FR' : diasCurtos[dow]}</th>`;
     }
@@ -4725,7 +4725,10 @@ function embaralharListaSb(arr) {
 }
 
 function colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaNum) {
-    const dtDia = new Date(ano, mesIdx, diaNum).getTime();
+    const aNum = Number(ano), mNum = Number(mesIdx), dNum = Number(diaNum);
+    if (!Number.isInteger(aNum) || !Number.isInteger(mNum) || !Number.isInteger(dNum) || dNum < 1) return false;
+    const dtDia = new Date(aNum, mNum, dNum).getTime();
+    if (!Number.isFinite(dtDia)) return false;
     const loginLinha = String((linha && linha.usuarioLogin) || '').toLowerCase().trim();
     const nomeLinha = normalizarTextoComparacaoSb(linha && linha.colaborador);
     return (dbCache.ferias || []).some(f => {
