@@ -1451,9 +1451,9 @@
                 <div class="sb-action-group">
                     <button type="button" id="btnSbExportarCsv" class="sb-btn" style="display:none; background:#009E0F;" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
                     <button type="button" id="btnSbExportarPdf" class="sb-btn" style="display:none; background:#b91c1c;" onclick="exportarSobreavisoPDF()" title="Baixar a escala deste mês em PDF (1 página)">📄 Exportar PDF</button>
-                    <button type="button" id="btnSbModoRapido" class="sb-btn" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ FDS 1-Clique: OFF</button>
-                    <button type="button" id="btnSbAleatorio" class="sb-btn" style="display:none; background:#7c3aed;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">🎲 Gerar Escala Aleatória</button>
-                    <button type="button" id="btnSbArranjo" class="sb-btn" style="display:none; background:#0284c7;" onclick="abrirModalArranjoSobreaviso()" title="Alocar colaborador de outra subestação como arranjo temporário">🔀 Arranjo (Outra SE)</button>
+                    <button type="button" id="btnSbModoRapido" class="sb-btn" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ Inserir FDS</button>
+                    <button type="button" id="btnSbAleatorio" class="sb-btn" style="display:none; background:#7c3aed;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">🎲 Gerar escala</button>
+                    <button type="button" id="btnSbArranjo" class="sb-btn" style="display:none; background:#0284c7;" onclick="abrirModalArranjoSobreaviso()" title="Alocar colaborador de outra subestação como arranjo temporário">🔀 Arranjo</button>
                     <button type="button" id="btnSbDuplicar" class="sb-btn" style="display:none; background:#6366f1;" onclick="duplicarMesAnteriorSobreaviso()">📋 Duplicar Mês Anterior</button>
                 </div>
                 <div class="sb-action-group">
@@ -3174,6 +3174,147 @@ function obterFeriadosNacionaisBrasil(ano) {
     return mapa;
 }
 
+const FERIADOS_ESTADUAIS_UF = {
+    BA: [
+        ['07-02', 'Independência da Bahia (02/07 - Estadual BA)']
+    ],
+    RN: [
+        ['10-03', 'Mártires de Cunhaú e Uruaçu (03/10 - Estadual RN)']
+    ]
+};
+
+const FERIADOS_POR_SUBESTACAO = {
+    JZT: {
+        municipio: 'Juazeiro - BA',
+        uf: 'BA',
+        municipais: [
+            ['07-15', 'Emancipação Política de Juazeiro (15/07 - Municipal)'],
+            ['09-08', 'Nossa Senhora das Grotas (08/09 - Municipal Juazeiro)']
+        ]
+    },
+    BJD: {
+        municipio: 'Bom Jesus da Lapa - BA',
+        uf: 'BA',
+        municipais: [
+            ['08-06', 'Festa do Senhor Bom Jesus da Lapa (06/08 - Municipal)'],
+            ['08-31', 'Emancipação Política de Bom Jesus da Lapa (31/08 - Municipal)'],
+            ['09-15', 'Nossa Senhora da Soledade (15/09 - Municipal Bom Jesus da Lapa)']
+        ]
+    },
+    GOR: {
+        municipio: 'Gentio do Ouro - BA',
+        uf: 'BA',
+        municipais: [
+            ['06-24', 'São João Batista (24/06 - Municipal Gentio do Ouro)'],
+            ['07-09', 'Emancipação Política de Gentio do Ouro (09/07 - Municipal)'],
+            ['08-14', 'Aniversário de Gentio do Ouro (14/08 - Municipal)'],
+            ['10-25', 'Nossa Senhora do Rosário (25/10 - Municipal Gentio do Ouro)']
+        ]
+    },
+    OUR: {
+        municipio: 'Ourolândia - BA',
+        uf: 'BA',
+        municipais: [
+            ['06-13', 'Aniversário de Ourolândia (13/06 - Municipal)'],
+            ['07-16', 'Nossa Senhora do Carmo (16/07 - Municipal Ourolândia)']
+        ]
+    },
+    SDS: {
+        municipio: 'Oliveira dos Brejinhos - BA',
+        uf: 'BA',
+        municipais: [
+            ['05-03', 'Dia de Santa Cruz (03/05 - Municipal Oliveira dos Brejinhos)'],
+            ['09-08', 'Nossa Senhora da Oliveira (08/09 - Municipal Oliveira dos Brejinhos)'],
+            ['09-10', 'Emancipação Política de Oliveira dos Brejinhos (10/09 - Municipal)'],
+            ['11-18', 'Dia do Evangélico (18/11 - Municipal Oliveira dos Brejinhos)']
+        ]
+    },
+    JCT: {
+        municipio: 'João Câmara - RN',
+        uf: 'RN',
+        municipais: [
+            ['10-29', 'Emancipação Política de João Câmara (29/10 - Municipal)']
+        ]
+    },
+    JCD: {
+        municipio: 'João Câmara - RN',
+        uf: 'RN',
+        municipais: [
+            ['10-29', 'Emancipação Política de João Câmara (29/10 - Municipal)']
+        ]
+    },
+    BRA: {
+        municipio: 'Barreiras - BA',
+        uf: 'BA',
+        municipais: [
+            ['05-26', 'Aniversário de Barreiras (26/05 - Municipal)'],
+            ['06-24', 'São João (24/06 - Municipal Barreiras)'],
+            ['08-02', 'Dia do Evangélico (02/08 - Municipal Barreiras)']
+        ]
+    },
+    BRD: {
+        municipio: 'Barreiras - BA',
+        uf: 'BA',
+        municipais: [
+            ['05-26', 'Aniversário de Barreiras (26/05 - Municipal)'],
+            ['06-24', 'São João (24/06 - Municipal Barreiras)'],
+            ['08-02', 'Dia do Evangélico (02/08 - Municipal Barreiras)']
+        ]
+    },
+    RGD: {
+        municipio: 'São Desidério - BA',
+        uf: 'BA',
+        municipais: [
+            ['02-22', 'Aniversário de São Desidério (22/02 - Municipal)'],
+            ['08-02', 'Dia do Evangélico (02/08 - Municipal São Desidério)'],
+            ['09-20', 'Festa do Divino Espírito Santo (20/09 - Municipal São Desidério)']
+        ]
+    },
+    RDE: {
+        municipio: 'Correntina - BA',
+        uf: 'BA',
+        municipais: [
+            ['03-30', 'Emancipação Política de Correntina (30/03 - Municipal)'],
+            ['06-24', 'São João (24/06 - Municipal Correntina)'],
+            ['08-15', 'Nossa Senhora do Rosário (15/08 - Municipal Correntina)'],
+            ['09-01', 'Feriado Municipal de Correntina (01/09 - Municipal)']
+        ]
+    }
+};
+
+function normalizarCodigoSubestacaoSb(localStr) {
+    const txt = String(localStr || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!txt) return '';
+    for (const cod of Object.keys(FERIADOS_POR_SUBESTACAO)) {
+        if (new RegExp(`\\b${cod}\\b`).test(txt)) return cod;
+    }
+    if (txt.includes('JUAZEIRO')) return 'JZT';
+    if (txt.includes('BOM JESUS DA LAPA') || txt.includes('BJL')) return 'BJD';
+    if (txt.includes('GENTIO DO OURO')) return 'GOR';
+    if (txt.includes('OUROLANDIA')) return 'OUR';
+    if (txt.includes('SOL DO SERTAO') || txt.includes('OLIVEIRA DOS BREJINHOS')) return 'SDS';
+    if (txt.includes('JOAO CAMARA')) return 'JCT';
+    if (txt.includes('BARREIRAS')) return 'BRA';
+    if (txt.includes('RIO GRANDE') || txt.includes('SAO DESIDERIO')) return 'RGD';
+    if (txt.includes('RIO DAS EGUAS') || txt.includes('CORRENTINA')) return 'RDE';
+    return '';
+}
+
+function obterFeriadosSubestacao(ano, localStr) {
+    const mapa = obterFeriadosNacionaisBrasil(ano);
+    const cod = normalizarCodigoSubestacaoSb(localStr);
+    const info = cod ? FERIADOS_POR_SUBESTACAO[cod] : null;
+    if (!info) return mapa;
+    const estaduais = FERIADOS_ESTADUAIS_UF[info.uf] || [];
+    estaduais.forEach(([chave, nome]) => {
+        if (!mapa.has(chave)) mapa.set(chave, nome);
+    });
+    (info.municipais || []).forEach(([chave, nome]) => {
+        if (!mapa.has(chave)) mapa.set(chave, nome);
+    });
+    return mapa;
+}
+
 function verificarRegrasCLTFerias(novoReg, lista) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String((novoReg && novoReg.inicioIso) || ''));
     if (!m) return null;
@@ -4566,6 +4707,10 @@ function renderSobreaviso() {
     const tabela = document.getElementById('sbTabelaEscala');
     if (!tabela) return;
 
+    const feriadosCabecalho = (locFiltro !== 'TODOS')
+        ? obterFeriadosSubestacao(ano, locFiltro)
+        : feriados;
+
     // Cabeçalho dos dias
     let thDias = '';
     let thSem = '';
@@ -4576,11 +4721,11 @@ function renderSobreaviso() {
         const dt = new Date(Date.UTC(ano, mesIdx, d));
         const dow = dt.getUTCDay();
         const chaveFer = `${mesStr}-${diaPad}`;
-        const nomeFer = feriados.get(chaveFer) || '';
+        const nomeFer = feriadosCabecalho.get(chaveFer) || '';
         const ehFds = dow === 0 || dow === 6;
         const ehSex = dow === 5;
         const clsDia = nomeFer ? 'sb-day-feriado' : (ehFds ? 'sb-day-fds' : (ehSex ? 'sb-day-sex' : ''));
-        diasMeta.push({ dia: d, diaPad, clsDia, nomeFer });
+        diasMeta.push({ dia: d, diaPad, clsDia, nomeFer, chaveFer });
         thDias += `<th class="${clsDia}" title="${escapeHtml(nomeFer || DIAS_SEMANA[dow])}">${diaPad}</th>`;
         thSem += `<th class="${clsDia}" title="${escapeHtml(nomeFer || DIAS_SEMANA[dow])}">${nomeFer ? 'FR' : diasCurtos[dow]}</th>`;
     }
@@ -4636,6 +4781,7 @@ function renderSobreaviso() {
             }
             const ehEu = ehMinhaLinhaSobreaviso(l);
             const diasObj = (l.dias && typeof l.dias === 'object') ? l.dias : {};
+            const feriadosLinha = obterFeriadosSubestacao(ano, l.local);
             let totalColab = 0;
             let tdsDias = '';
 
@@ -4643,7 +4789,8 @@ function renderSobreaviso() {
                 const emFeriasBanco = colaboradorEmFeriasNoDiaSb(l, ano, mesIdx, dm.dia);
                 const rawVal = diasObj[dm.diaPad];
                 const strVal = rawVal !== undefined && rawVal !== null ? String(rawVal).trim().toUpperCase() : '';
-                let clsVal = dm.clsDia;
+                const nomeFerLinha = feriadosLinha.get(dm.chaveFer) || '';
+                let clsVal = nomeFerLinha ? 'sb-day-feriado' : dm.clsDia;
                 let textoCelula = '';
                 if (emFeriasBanco) {
                     clsVal = 'sb-val-ferias';
@@ -4669,8 +4816,8 @@ function renderSobreaviso() {
                     : (temPendCelula
                         ? `${textoCelula ? textoCelula + 'h • ' : ''}Solicitação de mudança PENDENTE`
                         : (!adminAtivo && ehEu && textoCelula
-                            ? `${textoCelula}h — Clique para solicitar mudança`
-                            : textoCelula));
+                            ? `${textoCelula}h${nomeFerLinha ? ' • ' + nomeFerLinha : ''} — Clique para solicitar mudança`
+                            : (nomeFerLinha ? `${textoCelula ? textoCelula + 'h • ' : ''}${nomeFerLinha}` : textoCelula)));
                 const estiloPend = temPendCelula ? 'box-shadow: inset 0 0 0 2px #d97706;' : '';
                 let editAttrs;
                 if (adminAtivo && emFeriasBanco) {
@@ -4728,7 +4875,7 @@ function alternarModoRapidoSobreaviso() {
     sbModoRapidoFds = !sbModoRapidoFds;
     const btn = document.getElementById('btnSbModoRapido');
     if (btn) {
-        btn.innerText = sbModoRapidoFds ? '⚡ FDS 1-Clique: ON' : '⚡ FDS 1-Clique: OFF';
+        btn.innerText = sbModoRapidoFds ? '⚡ Inserir FDS: ON' : '⚡ Inserir FDS';
         btn.style.background = sbModoRapidoFds ? '#d97706' : '#64748b';
     }
 }
@@ -5006,16 +5153,16 @@ function colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaNum) {
     });
 }
 
-function obterBlocosSobreavisoMes(ano, mesIdx) {
+function obterBlocosSobreavisoMes(ano, mesIdx, localSubestacao = '') {
     const qtdDias = new Date(ano, mesIdx + 1, 0).getDate();
-    const feriadosMes = obterFeriadosNacionaisBrasil(ano);
-    const feriadosProxAno = obterFeriadosNacionaisBrasil(ano + 1);
+    const feriadosMes = obterFeriadosSubestacao(ano, localSubestacao);
+    const feriadosProxAno = obterFeriadosSubestacao(ano + 1, localSubestacao);
 
     const ehFeriadoData = (dtUtc) => {
         const y = dtUtc.getUTCFullYear();
         const m = String(dtUtc.getUTCMonth() + 1).padStart(2, '0');
         const d = String(dtUtc.getUTCDate()).padStart(2, '0');
-        const mapa = y === ano ? feriadosMes : (y === ano + 1 ? feriadosProxAno : obterFeriadosNacionaisBrasil(y));
+        const mapa = y === ano ? feriadosMes : (y === ano + 1 ? feriadosProxAno : obterFeriadosSubestacao(y, localSubestacao));
         return mapa.has(`${m}-${d}`);
     };
 
@@ -5079,7 +5226,6 @@ function gerarEscalaAleatoriaSobreaviso() {
     }
     registrarSnapshotSobreaviso(mesKey);
 
-    const blocos = obterBlocosSobreavisoMes(ano, mesIdx);
     const mapa = obterMapaUsuarios();
 
     // Limpa dias antes da geração aleatória (as férias vêm diretamente da Gestão de Férias)
@@ -5100,7 +5246,8 @@ function gerarEscalaAleatoriaSobreaviso() {
         porSubestacao.get(se).push(l);
     });
 
-    porSubestacao.forEach((grupoSE) => {
+    porSubestacao.forEach((grupoSE, seLocal) => {
+        const blocos = obterBlocosSobreavisoMes(ano, mesIdx, seLocal);
         const contagem = new Map(grupoSE.map(l => [l.id, 0]));
         const ultimoBloco = new Map(grupoSE.map(l => [l.id, -2]));
 
@@ -5756,12 +5903,13 @@ function exportarSobreavisoPDF() {
     const anoNum = Number(anoStr);
     const mesIdx = Number(mesStr) - 1;
     const qtdDias = new Date(anoNum, mesIdx + 1, 0).getDate();
-    const feriados = obterFeriadosNacionaisBrasil(anoNum);
-
     const linhasMes = obterLinhasSobreavisoMes(mesKey);
     const busca = normalizarTextoComparacaoSb(document.getElementById('sbBusca')?.value || '');
     const empFiltro = (document.getElementById('sbFiltroEmpresa')?.value || 'TODAS').toUpperCase();
     const locFiltro = document.getElementById('sbFiltroLocal')?.value || 'TODOS';
+    const feriados = (locFiltro !== 'TODOS')
+        ? obterFeriadosSubestacao(anoNum, locFiltro)
+        : obterFeriadosNacionaisBrasil(anoNum);
     const filtradas = linhasMes.filter(l => {
         if (empFiltro !== 'TODAS' && String(l.empresa || '').toUpperCase() !== empFiltro) return false;
         if (locFiltro !== 'TODOS' && String(l.local || '').trim() !== locFiltro) return false;
