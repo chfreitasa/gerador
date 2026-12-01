@@ -1267,6 +1267,11 @@
     <div class="app-container" style="max-width: 99vw; padding-left: 10px; padding-right: 10px;">
         <!-- LEMBRETE DO MÊS ATUAL PARA O USUÁRIO LOGADO -->
         <div id="sbAlertaUsuario" class="portal-alerta-sb"></div>
+        <!-- FLAG DE SOLICITAÇÕES PENDENTES (ADMIN) -->
+        <div id="sbAlertaPendentesAdmin" class="pending-requests-banner" style="display:none; margin-bottom:14px;">
+            <span id="sbTextoPendentesAdmin">🔔 Há solicitações de mudança de sobreaviso pendentes.</span>
+            <button type="button" onclick="abrirModalAnalisarMudancasSb()">Analisar Solicitações</button>
+        </div>
 
         <!-- CONTROLES DO MÊS, FILTROS E AÇÕES ADMIN -->
         <div class="container-box sb-toolbar" style="padding:14px 16px;">
@@ -1319,16 +1324,17 @@
                 </div>
             </div>
 
-            <div class="sb-actions-bar">
+            <div id="sbActionsBar" class="sb-actions-bar" style="display:none;">
                 <div class="sb-action-group">
-                    <button type="button" class="sb-btn" style="background:#009E0F;" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
-                    <button type="button" class="sb-btn" style="background:#b91c1c;" onclick="exportarSobreavisoPDF()" title="Baixar a escala deste mês em PDF (1 página)">📄 Exportar PDF</button>
+                    <button type="button" id="btnSbExportarCsv" class="sb-btn" style="display:none; background:#009E0F;" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
+                    <button type="button" id="btnSbExportarPdf" class="sb-btn" style="display:none; background:#b91c1c;" onclick="exportarSobreavisoPDF()" title="Baixar a escala deste mês em PDF (1 página)">📄 Exportar PDF</button>
                     <button type="button" id="btnSbModoRapido" class="sb-btn" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ FDS 1-Clique: OFF</button>
                     <button type="button" id="btnSbAleatorio" class="sb-btn" style="display:none; background:#7c3aed;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">🎲 Gerar Escala Aleatória</button>
                     <button type="button" id="btnSbArranjo" class="sb-btn" style="display:none; background:#0284c7;" onclick="abrirModalArranjoSobreaviso()" title="Alocar colaborador de outra subestação como arranjo temporário">🔀 Arranjo (Outra SE)</button>
                     <button type="button" id="btnSbDuplicar" class="sb-btn" style="display:none; background:#6366f1;" onclick="duplicarMesAnteriorSobreaviso()">📋 Duplicar Mês Anterior</button>
                 </div>
                 <div class="sb-action-group">
+                    <button type="button" id="btnSbSolicitacoes" class="sb-btn" style="display:none; background:#d97706;" onclick="abrirModalAnalisarMudancasSb()" title="Analisar solicitações de mudança enviadas pelos colaboradores">🔔 Solicitações (0)</button>
                     <button type="button" id="btnSbDesfazer" class="sb-btn" style="display:none; background:#475569;" onclick="desfazerSobreaviso()" title="Desfazer a última alteração na escala (Ctrl+Z)">↩️ Desfazer</button>
                     <button type="button" id="btnSbLimpar" class="sb-btn" style="display:none; background:#dc2626;" onclick="limparEscalaSobreavisoMes()" title="Limpar todos os lançamentos deste mês">🗑️ Limpar Escala</button>
                     <button type="button" id="btnSbSalvar" class="sb-btn" style="display:none; background:#009E0F;" onclick="salvarEscalaSobreavisoMes()">💾 Salvar Escala do Mês</button>
@@ -1391,6 +1397,47 @@
             </div>
             <button type="button" class="main-btn" onclick="confirmarArranjoSobreaviso()">Confirmar Arranjo na Escala</button>
         </div>
+    </div>
+</div>
+
+<!-- MODAL SOLICITAÇÃO DE MUDANÇA NO SOBREAVISO (COLABORADOR) -->
+<div class="modal-overlay" id="modalSolicitarMudancaSb" onclick="if(event.target===this) fecharModalSolicitacaoMudancaSb()">
+    <div class="modal-card" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3>🔄 Solicitar Mudança de Sobreaviso</h3>
+            <button class="btn-close-modal" onclick="fecharModalSolicitacaoMudancaSb()">✖</button>
+        </div>
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+            <div id="sbSolResumo" style="background:#eef4ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px; font-size:0.88em; color:#1e3a8a; line-height:1.45;"></div>
+            <div class="form-group" style="margin:0;">
+                <label>Tipo de solicitação</label>
+                <select id="sbSolTipo">
+                    <option value="remover">Solicitar dispensa / remoção deste dia</option>
+                    <option value="trocar_colaborador">Trocar com outro colaborador</option>
+                    <option value="trocar_dia">Alterar para outra data</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label>Sugestão de troca / nova data (opcional)</label>
+                <input type="text" id="sbSolDetalhe" placeholder="Ex.: Trocar com João Silva ou passar para dia 19">
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label>Justificativa (obrigatória) *</label>
+                <textarea id="sbSolJustificativa" rows="3" maxlength="400" placeholder="Descreva o motivo da solicitação de mudança..." style="width:100%; padding:10px; border:1.5px solid #cbd5e1; border-radius:9px; font-family:inherit; font-size:0.9em; resize:vertical;"></textarea>
+            </div>
+            <button type="button" class="main-btn" onclick="enviarSolicitacaoMudancaSb()">Enviar Solicitação ao Administrador</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ANÁLISE DE SOLICITAÇÕES DE MUDANÇA NO SOBREAVISO (ADMIN) -->
+<div class="modal-overlay" id="modalAnalisarMudancasSb" onclick="if(event.target===this) fecharModalAnalisarMudancasSb()">
+    <div class="modal-card" style="max-width: 760px;">
+        <div class="modal-header">
+            <h3>🔔 Solicitações de Mudança no Sobreaviso</h3>
+            <button class="btn-close-modal" onclick="fecharModalAnalisarMudancasSb()">✖</button>
+        </div>
+        <div class="modal-body" id="sbListaAnaliseMudancas" style="max-height:70vh; overflow-y:auto; display:flex; flex-direction:column; gap:12px;"></div>
     </div>
 </div>
 
@@ -4307,10 +4354,32 @@ function renderSobreaviso() {
     const feriados = obterFeriadosNacionaisBrasil(ano);
 
     // Visibilidade dos controles de Admin
-    ['btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido', 'btnSbAleatorio', 'btnSbDesfazer', 'btnSbLimpar', 'btnSbArranjo'].forEach(id => {
+    const sbActionsBar = document.getElementById('sbActionsBar');
+    if (sbActionsBar) sbActionsBar.style.display = adminAtivo ? 'flex' : 'none';
+    ['btnSbExportarCsv', 'btnSbExportarPdf', 'btnSbDuplicar', 'btnSbSalvar', 'btnSbModoRapido', 'btnSbAleatorio', 'btnSbSolicitacoes', 'btnSbDesfazer', 'btnSbLimpar', 'btnSbArranjo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = adminAtivo ? 'inline-flex' : 'none';
     });
+
+    const todasSolicSb = Array.isArray(dbCache.sobreavisoSolicitacoes) ? dbCache.sobreavisoSolicitacoes : [];
+    const pendentesSb = todasSolicSb.filter(s => s && s.status === 'pendente');
+    const btnSolicSb = document.getElementById('btnSbSolicitacoes');
+    if (btnSolicSb && adminAtivo) {
+        btnSolicSb.innerText = `🔔 Solicitações (${pendentesSb.length})`;
+        btnSolicSb.style.background = pendentesSb.length > 0 ? '#d97706' : '#64748b';
+    }
+    const alertaAdminSb = document.getElementById('sbAlertaPendentesAdmin');
+    const textoAdminSb = document.getElementById('sbTextoPendentesAdmin');
+    if (alertaAdminSb) {
+        if (adminAtivo && pendentesSb.length > 0) {
+            alertaAdminSb.style.display = 'flex';
+            if (textoAdminSb) {
+                textoAdminSb.innerText = `🔔 Há ${pendentesSb.length} solicitação(ões) de mudança de sobreaviso pendente(s) para análise.`;
+            }
+        } else {
+            alertaAdminSb.style.display = 'none';
+        }
+    }
     const btnDesfazer = document.getElementById('btnSbDesfazer');
     if (btnDesfazer) {
         const temHistorico = sbHistoricoDesfazer.length > 0;
@@ -4323,9 +4392,10 @@ function renderSobreaviso() {
     }
     const statusEl = document.getElementById('sbStatusEdicao');
     if (statusEl) {
+        statusEl.style.display = adminAtivo ? '' : 'none';
         statusEl.innerText = adminAtivo
             ? (sbAlteracoesPendentes ? '⚠️ Alterações pendentes — clique em "Salvar Escala do Mês"' : '✏️ Modo Admin: clique em qualquer dia para lançar horas')
-            : '👁️ Modo Visualização (somente Administradores editam)';
+            : '';
         statusEl.style.color = (adminAtivo && sbAlteracoesPendentes) ? '#b45309' : '#475569';
     }
 
@@ -4453,16 +4523,26 @@ function renderSobreaviso() {
                         else clsVal = 'sb-val-other';
                     }
                 }
+                const temPendCelula = pendentesSb.some(s =>
+                    s.mesKey === mesKey && String(s.linhaId) === String(l.id) && s.diaPad === dm.diaPad
+                );
                 const tituloCelula = emFeriasBanco
                     ? 'FÉRIAS cadastradas na Gestão de Férias — bloqueado para sobreaviso'
-                    : textoCelula;
+                    : (temPendCelula
+                        ? `${textoCelula ? textoCelula + 'h • ' : ''}Solicitação de mudança PENDENTE`
+                        : (!adminAtivo && ehEu && textoCelula
+                            ? `${textoCelula}h — Clique para solicitar mudança`
+                            : textoCelula));
+                const estiloPend = temPendCelula ? 'box-shadow: inset 0 0 0 2px #d97706;' : '';
                 let editAttrs;
                 if (adminAtivo && emFeriasBanco) {
-                    editAttrs = `class="sb-col-day ${clsVal}" style="cursor:not-allowed;" title="${escapeHtml(tituloCelula)}" onclick="alert('Não é possível lançar sobreaviso: colaborador em férias cadastradas nesta data.')"`;
+                    editAttrs = `class="sb-col-day ${clsVal}" style="cursor:not-allowed;${estiloPend}" title="${escapeHtml(tituloCelula)}" onclick="alert('Não é possível lançar sobreaviso: colaborador em férias cadastradas nesta data.')"`;
                 } else if (adminAtivo) {
-                    editAttrs = `class="sb-col-day sb-editable ${clsVal}" title="${escapeHtml(tituloCelula)}" onclick="abrirPopoverCelulaSobreaviso(event, '${escapeHtml(l.id)}', '${dm.diaPad}')"`;
+                    editAttrs = `class="sb-col-day sb-editable ${clsVal}" style="${estiloPend}" title="${escapeHtml(tituloCelula)}" onclick="abrirPopoverCelulaSobreaviso(event, '${escapeHtml(l.id)}', '${dm.diaPad}')"`;
+                } else if (ehEu && !emFeriasBanco && textoCelula !== '') {
+                    editAttrs = `class="sb-col-day sb-editable ${clsVal}" style="cursor:pointer;${estiloPend}" title="${escapeHtml(tituloCelula)}" onclick="abrirModalSolicitacaoMudancaSb('${escapeHtml(l.id)}', '${dm.diaPad}', '${escapeHtml(textoCelula)}')"`;
                 } else {
-                    editAttrs = `class="sb-col-day ${clsVal}" title="${escapeHtml(tituloCelula)}"`;
+                    editAttrs = `class="sb-col-day ${clsVal}" style="${estiloPend}" title="${escapeHtml(tituloCelula)}"`;
                 }
                 tdsDias += `<td ${editAttrs}>${escapeHtml(textoCelula)}</td>`;
             });
@@ -5055,7 +5135,203 @@ function confirmarArranjoSobreaviso() {
     renderSobreaviso();
 }
 
+let sbSolicitacaoAlvo = null;
+
+function abrirModalSolicitacaoMudancaSb(linhaId, diaPad, valorAtual) {
+    const mesKey = obterMesKeySobreaviso();
+    const linhas = obterLinhasSobreavisoMes(mesKey);
+    const linha = linhas.find(l => String(l.id) === String(linhaId));
+    if (!linha) return;
+    if (!ehMinhaLinhaSobreaviso(linha) && !isAdmin()) {
+        return alert('Você só pode solicitar mudança nos seus próprios dias de sobreaviso.');
+    }
+
+    const jaPend = (dbCache.sobreavisoSolicitacoes || []).some(s =>
+        s && s.status === 'pendente' && s.mesKey === mesKey && String(s.linhaId) === String(linhaId) && s.diaPad === diaPad
+    );
+    if (jaPend) {
+        return alert('Você já possui uma solicitação pendente para esta data. Aguarde a análise do Administrador.');
+    }
+
+    const [anoStr, mesStr] = mesKey.split('-');
+    sbSolicitacaoAlvo = { mesKey, linhaId, diaPad, valorAtual };
+    const resumo = document.getElementById('sbSolResumo');
+    if (resumo) {
+        resumo.innerHTML = `<strong>Colaborador:</strong> ${escapeHtml(linha.colaborador || '')}<br>` +
+            `<strong>Instalação:</strong> ${escapeHtml(String(linha.local || '').replace(/\n/g, ' / '))}<br>` +
+            `<strong>Data do sobreaviso:</strong> ${escapeHtml(diaPad)}/${escapeHtml(mesStr)}/${escapeHtml(anoStr)} (${escapeHtml(valorAtual)}h)`;
+    }
+    const selTipo = document.getElementById('sbSolTipo');
+    const inpDet = document.getElementById('sbSolDetalhe');
+    const txtJust = document.getElementById('sbSolJustificativa');
+    if (selTipo) selTipo.value = 'remover';
+    if (inpDet) inpDet.value = '';
+    if (txtJust) txtJust.value = '';
+    document.getElementById('modalSolicitarMudancaSb').classList.add('open');
+}
+
+function fecharModalSolicitacaoMudancaSb() {
+    document.getElementById('modalSolicitarMudancaSb').classList.remove('open');
+    sbSolicitacaoAlvo = null;
+}
+
+async function enviarSolicitacaoMudancaSb() {
+    if (!sbSolicitacaoAlvo) return;
+    const tipoMudanca = document.getElementById('sbSolTipo')?.value || 'remover';
+    const detalheMudanca = (document.getElementById('sbSolDetalhe')?.value || '').trim();
+    const justificativa = (document.getElementById('sbSolJustificativa')?.value || '').trim();
+    if (justificativa.length < 3) {
+        return alert('Por favor, informe a justificativa para a mudança (mínimo 3 caracteres).');
+    }
+
+    desabilitarBotoes(true);
+    try {
+        const r = await apiFetch('/api/sobreaviso/solicitar-mudanca', {
+            metodo: 'POST',
+            corpo: {
+                mesKey: sbSolicitacaoAlvo.mesKey,
+                linhaId: sbSolicitacaoAlvo.linhaId,
+                diaPad: sbSolicitacaoAlvo.diaPad,
+                tipoMudanca,
+                detalheMudanca,
+                justificativa
+            }
+        });
+        if (r.status === 401) {
+            encerrarSessao('Sessão expirada. Faça login novamente.');
+            return;
+        }
+        if (!r.ok) {
+            alert((r.dados && r.dados.erro) ? r.dados.erro : 'Não foi possível enviar a solicitação.');
+            return;
+        }
+        if (r.dados && Array.isArray(r.dados.sobreavisoSolicitacoes)) {
+            dbCache.sobreavisoSolicitacoes = r.dados.sobreavisoSolicitacoes;
+        }
+        if (r.dados && Array.isArray(r.dados.logs)) {
+            dbCache.logs = r.dados.logs;
+        }
+        fecharModalSolicitacaoMudancaSb();
+        renderSobreaviso();
+        alert('Solicitação enviada ao Administrador para análise!');
+    } catch (e) {
+        console.error('Erro ao enviar solicitação de sobreaviso:', e);
+        alert('Erro de conexão ao enviar solicitação.');
+    } finally {
+        desabilitarBotoes(false);
+    }
+}
+
+function abrirModalAnalisarMudancasSb() {
+    if (!isAdmin()) return;
+    renderizarListaAnaliseMudancasSb();
+    document.getElementById('modalAnalisarMudancasSb').classList.add('open');
+}
+
+function fecharModalAnalisarMudancasSb() {
+    document.getElementById('modalAnalisarMudancasSb').classList.remove('open');
+}
+
+function renderizarListaAnaliseMudancasSb() {
+    const cont = document.getElementById('sbListaAnaliseMudancas');
+    if (!cont) return;
+    const lista = Array.isArray(dbCache.sobreavisoSolicitacoes) ? dbCache.sobreavisoSolicitacoes : [];
+    const pendentes = lista.filter(s => s && s.status === 'pendente');
+    const historico = lista.filter(s => s && s.status !== 'pendente').slice(0, 15);
+    const rotuloTipo = {
+        remover: 'Dispensa / remoção do dia',
+        trocar_colaborador: 'Troca com outro colaborador',
+        trocar_dia: 'Alteração de data'
+    };
+
+    let html = '';
+    if (!pendentes.length) {
+        html += '<div style="padding:18px; text-align:center; color:#64748b; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">✅ Nenhuma solicitação pendente no momento.</div>';
+    } else {
+        pendentes.forEach(s => {
+            const [anoS, mesS] = String(s.mesKey || '').split('-');
+            const dataFmt = `${s.diaPad}/${mesS}/${anoS}`;
+            html += `
+                <div style="background:#fffbeb; border:1.5px solid #fcd34d; border-left:5px solid #d97706; border-radius:10px; padding:12px 14px;">
+                    <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+                        <strong style="color:#92400e; font-size:0.96em;">👤 ${escapeHtml(s.solicitanteNome || s.solicitanteLogin)} • ${escapeHtml(s.local || '')}</strong>
+                        <span style="font-size:0.8em; color:#78350f; font-weight:700;">📅 ${escapeHtml(dataFmt)} (${escapeHtml(s.valorAtual)}h) • Enviada em ${escapeHtml(s.criadoEm || '')}</span>
+                    </div>
+                    <div style="font-size:0.86em; color:#334155; margin-bottom:4px;"><strong>Tipo:</strong> ${escapeHtml(rotuloTipo[s.tipoMudanca] || s.tipoMudanca)}</div>
+                    ${s.detalheMudanca ? `<div style="font-size:0.86em; color:#334155; margin-bottom:4px;"><strong>Sugestão:</strong> ${escapeHtml(s.detalheMudanca)}</div>` : ''}
+                    <div style="font-size:0.88em; color:#0f172a; background:#fff; border:1px solid #fde68a; border-radius:6px; padding:8px 10px; margin:6px 0 10px;">
+                        <strong>Justificativa:</strong> ${escapeHtml(s.justificativa || '')}
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <input type="text" id="sbObs_${escapeHtml(s.id)}" placeholder="Observação do Admin (opcional)" style="flex:1; min-width:180px; height:34px; padding:0 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.84em;">
+                        <button type="button" class="btn-approve" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'aprovada', true)">✅ Aprovar e Remover Dia</button>
+                        <button type="button" class="btn-approve" style="background:#0284c7;" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'aprovada', false)">✅ Aprovar (Manter p/ Ajuste)</button>
+                        <button type="button" class="btn-reject" onclick="analisarSolicitacaoMudancaSb('${escapeHtml(s.id)}', 'recusada', false)">❌ Recusar</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    if (historico.length) {
+        html += '<div style="margin-top:8px; font-size:0.82em; font-weight:700; color:#475569;">Histórico recente:</div>';
+        historico.forEach(s => {
+            const [anoS, mesS] = String(s.mesKey || '').split('-');
+            const cor = s.status === 'aprovada' ? '#166534' : '#991b1b';
+            const bg = s.status === 'aprovada' ? '#f0fdf4' : '#fef2f2';
+            html += `
+                <div style="background:${bg}; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; font-size:0.82em; color:#334155;">
+                    <strong style="color:${cor};">[${s.status.toUpperCase()}]</strong> ${escapeHtml(s.solicitanteNome)} — ${escapeHtml(s.diaPad)}/${escapeHtml(mesS)}/${escapeHtml(anoS)} (${escapeHtml(s.valorAtual)}h)
+                    • <em>${escapeHtml(s.justificativa)}</em>
+                    ${s.analisadoPor ? `<div style="color:#64748b; margin-top:2px;">Analisado por ${escapeHtml(s.analisadoPor)} em ${escapeHtml(s.analisadoEm || '')}${s.observacaoAdmin ? ' • Obs: ' + escapeHtml(s.observacaoAdmin) : ''}</div>` : ''}
+                </div>
+            `;
+        });
+    }
+
+    cont.innerHTML = html;
+}
+
+async function analisarSolicitacaoMudancaSb(id, decisao, removerDia) {
+    if (!isAdmin()) return;
+    const obsEl = document.getElementById(`sbObs_${id}`);
+    const observacaoAdmin = obsEl ? obsEl.value.trim() : '';
+
+    desabilitarBotoes(true);
+    try {
+        const r = await apiFetch('/api/sobreaviso/analisar-solicitacao', {
+            metodo: 'POST',
+            corpo: { id, decisao, removerDia, observacaoAdmin }
+        });
+        if (r.status === 401) {
+            encerrarSessao('Sessão expirada. Faça login novamente.');
+            return;
+        }
+        if (!r.ok) {
+            alert((r.dados && r.dados.erro) ? r.dados.erro : 'Não foi possível registrar a análise.');
+            return;
+        }
+        if (r.dados && Array.isArray(r.dados.sobreavisoSolicitacoes)) {
+            dbCache.sobreavisoSolicitacoes = r.dados.sobreavisoSolicitacoes;
+        }
+        if (r.dados && r.dados.sobreaviso) {
+            dbCache.sobreaviso = r.dados.sobreaviso;
+        }
+        if (r.dados && Array.isArray(r.dados.logs)) {
+            dbCache.logs = r.dados.logs;
+        }
+        renderizarListaAnaliseMudancasSb();
+        renderSobreaviso();
+    } catch (e) {
+        console.error('Erro ao analisar solicitação:', e);
+        alert('Erro de conexão ao analisar solicitação.');
+    } finally {
+        desabilitarBotoes(false);
+    }
+}
+
 function exportarSobreavisoCSV() {
+    if (!isAdmin()) return alert('Apenas administradores podem exportar a escala.');
     const mesKey = obterMesKeySobreaviso();
     const [anoStr, mesStr] = mesKey.split('-');
     const anoNum = Number(anoStr);
@@ -5150,6 +5426,7 @@ function gerarPdfUnicaPaginaDeCanvas(canvas) {
 }
 
 function exportarSobreavisoPDF() {
+    if (!isAdmin()) return alert('Apenas administradores podem exportar a escala.');
     const mesKey = obterMesKeySobreaviso();
     const [anoStr, mesStr] = mesKey.split('-');
     const anoNum = Number(anoStr);
