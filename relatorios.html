@@ -3451,18 +3451,61 @@
             if (!driveConfigurado() || !doc || (salvarNoEspelho && !doc.id)) return 0;
             const mapa = mapaFotosDoDoc(doc);
             const alvos = [];
-            let slotsVaziosSemDrive = 0;
+            const slotsVaziosSemDrive = [];
             cadaSlotDeFoto(doc, (chave, slot) => {
                 const reg = mapa[chave];
                 if (reg && reg.id && !(slot && slot.imageUrl)) {
                     alvos.push({ chave, slot, reg });
                 } else if (!(slot && slot.imageUrl) && !(reg && reg.id)) {
-                    slotsVaziosSemDrive++;
+                    slotsVaziosSemDrive.push({ chave, slot });
                 }
             });
+
+            // Fallback: se há quadros de foto vazios mas o banco não tem drive.fotos (ex.: salvo sem o mapa),
+            // consulta a pasta do documento no Drive e associa os arquivos foto_* encontrados.
+            if (!alvos.length && slotsVaziosSemDrive.length > 0 && nomePastaDrive(doc)) {
+                try {
+                    const resLista = await driveChamar({
+                        acao: 'listarFotosPasta',
+                        categoria: categoriaPastaDrive(doc),
+                        pasta: nomePastaDrive(doc)
+                    });
+                    const arquivos = (resLista && Array.isArray(resLista.arquivos)) ? resLista.arquivos : [];
+                    if (arquivos.length > 0) {
+                        const porNome = new Map(arquivos.map(a => [String(a.nome || ''), a]));
+                        const usados = new Set();
+                        if (!doc.drive || typeof doc.drive !== 'object') doc.drive = {};
+                        if (!doc.drive.fotos || typeof doc.drive.fotos !== 'object') doc.drive.fotos = {};
+
+                        // 1ª passada: correspondência exata pelo nome do arquivo (foto_<chave>.jpg)
+                        slotsVaziosSemDrive.forEach((sv) => {
+                            const arq = porNome.get(nomeArquivoFoto(sv.chave));
+                            if (arq && arq.id) {
+                                usados.add(arq.id);
+                                doc.drive.fotos[sv.chave] = { id: arq.id };
+                                alvos.push({ chave: sv.chave, slot: sv.slot, reg: { id: arq.id } });
+                            }
+                        });
+                        // 2ª passada: se sobraram slots e arquivos na pasta, associa pela ordem
+                        const sobraArqs = arquivos.filter(a => a && a.id && !usados.has(a.id));
+                        let idxSobra = 0;
+                        slotsVaziosSemDrive.forEach((sv) => {
+                            if (doc.drive.fotos[sv.chave]) return;
+                            const arq = sobraArqs[idxSobra++];
+                            if (arq && arq.id) {
+                                doc.drive.fotos[sv.chave] = { id: arq.id };
+                                alvos.push({ chave: sv.chave, slot: sv.slot, reg: { id: arq.id } });
+                            }
+                        });
+                    }
+                } catch (errLista) {
+                    console.warn('Não foi possível listar fotos da pasta no Drive:', errLista);
+                }
+            }
+
             if (!alvos.length) {
-                if (salvarNoEspelho && slotsVaziosSemDrive > 0) {
-                    showToast('Este relatório possui quadros de foto sem registro no Google Drive (o autor precisa reenviar ao salvar).', 'warning');
+                if (salvarNoEspelho && slotsVaziosSemDrive.length > 0) {
+                    showToast('Este relatório possui quadros de foto sem registro no Google Drive.', 'warning');
                 }
                 return 0;
             }
@@ -4561,6 +4604,9 @@
 
                 // 3) Carimbo de autoria (o banco também carimba no servidor)
                 payload.id = currentReport.id;
+                if (payload.drive) {
+                    currentReport.drive = JSON.parse(JSON.stringify(payload.drive));
+                }
                 payload.createdAt = (docOficialServidor && docOficialServidor.createdAt)
                     || (currentReport.createdAt && currentReport.createdAt.seconds ? currentReport.createdAt : { seconds: Math.floor(Date.now() / 1000) });
                 payload.updatedAt = (docOficialServidor && docOficialServidor.updatedAt) || { seconds: Math.floor(Date.now() / 1000) };
