@@ -5414,7 +5414,13 @@ function renderizarListaAnaliseMudancasSb() {
     }
 
     if (historico.length) {
-        html += '<div style="margin-top:8px; font-size:0.82em; font-weight:700; color:#475569;">Histórico recente:</div>';
+        const btnLimparHist = isMaster()
+            ? `<button type="button" class="btn-reject" style="padding:4px 10px; font-size:0.78em;" onclick="limparHistoricoSolicitacoesSb()">🗑️ Limpar Histórico</button>`
+            : '';
+        html += `<div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.82em; font-weight:700; color:#475569;">Histórico recente:</span>
+            ${btnLimparHist}
+        </div>`;
         historico.forEach(s => {
             const [anoS, mesS] = String(s.mesKey || '').split('-');
             const cor = s.status === 'aprovada' ? '#166534' : '#991b1b';
@@ -5472,6 +5478,36 @@ async function analisarSolicitacaoMudancaSb(id, decisao, removerDia) {
     } catch (e) {
         console.error('Erro ao analisar solicitação:', e);
         alert('Erro de conexão ao analisar solicitação.');
+    } finally {
+        desabilitarBotoes(false);
+    }
+}
+
+async function limparHistoricoSolicitacoesSb() {
+    if (!isMaster()) return;
+    if (!confirm('Deseja limpar todo o histórico de solicitações de sobreaviso já analisadas (aprovadas e recusadas)? As solicitações pendentes serão mantidas.')) {
+        return;
+    }
+
+    desabilitarBotoes(true);
+    try {
+        const r = await apiFetch('/api/sobreaviso/limpar-historico-solicitacoes', { metodo: 'POST' });
+        if (r.status === 401) {
+            encerrarSessao('Sessão expirada. Faça login novamente.');
+            return;
+        }
+        if (!r.ok) {
+            alert((r.dados && r.dados.erro) ? r.dados.erro : 'Não foi possível limpar o histórico.');
+            return;
+        }
+        if (r.dados && Array.isArray(r.dados.sobreavisoSolicitacoes)) {
+            dbCache.sobreavisoSolicitacoes = r.dados.sobreavisoSolicitacoes;
+        }
+        renderizarListaAnaliseMudancasSb();
+        renderSobreaviso();
+    } catch (e) {
+        console.error('Erro ao limpar histórico de sobreaviso:', e);
+        alert('Erro de conexão ao limpar histórico.');
     } finally {
         desabilitarBotoes(false);
     }
