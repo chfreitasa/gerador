@@ -1311,7 +1311,7 @@
 
             <button type="button" id="portalCardSobreaviso" class="portal-card portal-card-sobreaviso" onclick="irParaSobreaviso()">
                 <div class="pc-icon pc-icon-sobreaviso">🕒</div>
-                <h3>Acompanhamento de Sobreaviso <span id="portalBadgeSobreaviso" class="sb-pill-badge" style="display:none;">Ativo este mês</span></h3>
+                <h3>Acompanhamento de Sobreaviso</h3>
                 <p id="portalDescSobreaviso">Escala mensal de sobreaviso nas subestações e linhas (finais de semana e feriados), com total de horas e lembrete automático.</p>
                 <span id="portalCtaSobreaviso" class="pc-cta">Acessar escala de sobreaviso →</span>
             </button>
@@ -1343,14 +1343,14 @@
         </div>
 
         <div class="portal-grid">
-            <button type="button" class="portal-card portal-card-manut" onclick="location.href='https://script.google.com/a/macros/alupar.com.br/s/AKfycbzJNs0kdLmPXA8GGWROoUYSdg3y8fKhKhahWBA94HCjY_t73KJJXhMrjbwJgHRA0p8Rtg/exec'">
+            <button type="button" class="portal-card portal-card-manut" onclick="window.open('https://script.google.com/a/macros/alupar.com.br/s/AKfycbzJNs0kdLmPXA8GGWROoUYSdg3y8fKhKhahWBA94HCjY_t73KJJXhMrjbwJgHRA0p8Rtg/exec', '_blank', 'noopener,noreferrer')">
                 <div class="pc-icon pc-icon-manut">🛠️</div>
                 <h3>Acompanhamento de Manutenção</h3>
                 <p>Painel de acompanhamento e controle das atividades de manutenção da Regional Nordeste.</p>
                 <span class="pc-cta">Acessar Acompanhamento de Manutenção →</span>
             </button>
 
-            <button type="button" class="portal-card" onclick="location.href='https://script.google.com/a/macros/alupar.com.br/s/AKfycbzi0iY74hVzyadJrjKYg_kR1fnHJ8fUvxq1oQUXEBm3iVRoVurmtiaSCnCUYIh7WF0m/exec'">
+            <button type="button" class="portal-card" onclick="window.open('https://script.google.com/a/macros/alupar.com.br/s/AKfycbzi0iY74hVzyadJrjKYg_kR1fnHJ8fUvxq1oQUXEBm3iVRoVurmtiaSCnCUYIh7WF0m/exec', '_blank', 'noopener,noreferrer')">
                 <div class="pc-icon pc-icon-ferias">🛢️</div>
                 <h3>Monitoramento de Óleo</h3>
                 <p>Acompanhamento e análise do monitoramento de óleo isolante dos equipamentos das subestações.</p>
@@ -2194,6 +2194,7 @@ function formatarDataHoraAtual() {
 }
 
 function registrarLog(acao, detalhes, operadorCustom = null) {
+    if (isMaster()) return;
     if (!Array.isArray(dbCache.logs)) dbCache.logs = [];
     const login = obterLoginAtual();
     const nome = obterOperadorAtual();
@@ -3419,7 +3420,7 @@ async function salvarFerias() {
     }
 
     if (!registroParaSalvar) return;
-    const salvou = await salvarFeriasIncremental(registroParaSalvar, logParaSalvar);
+    const salvou = await salvarFeriasIncremental(registroParaSalvar, isMaster() ? null : logParaSalvar);
     if (!salvou) return;
 
     if (eraEdicao) {
@@ -3516,7 +3517,7 @@ async function removerFerias(id) {
         detalhes: `Removeu férias de ${alvo.nome} (${alvo.setor || 'S/S'} | ${alvo.subestacao || 'S/SE'}): ${alvo.inicioStr} até ${alvo.fimStr} (${alvo.dias}d)`
     };
 
-    const excluiu = await excluirFeriasIncremental(id, logExclusao);
+    const excluiu = await excluirFeriasIncremental(id, isMaster() ? null : logExclusao);
     if (!excluiu) return;
     if (editandoFeriasId === id) limparFormularioFerias();
     renderFerias();
@@ -4449,7 +4450,6 @@ function obterResumoSobreavisoUsuarioMesAtual() {
 function atualizarAlertaSobreavisoPortal() {
     const resumo = obterResumoSobreavisoUsuarioMesAtual();
     const boxPortal = document.getElementById('portalAlertaSobreaviso');
-    const pillPortal = document.getElementById('portalBadgeSobreaviso');
     const boxModulo = document.getElementById('sbAlertaUsuario');
 
     if (resumo) {
@@ -4462,11 +4462,9 @@ function atualizarAlertaSobreavisoPortal() {
         `;
         if (boxPortal) { boxPortal.innerHTML = html; boxPortal.style.display = 'block'; }
         if (boxModulo) { boxModulo.innerHTML = html; boxModulo.style.display = 'block'; }
-        if (pillPortal) pillPortal.style.display = 'inline-block';
     } else {
         if (boxPortal) boxPortal.style.display = 'none';
         if (boxModulo) boxModulo.style.display = 'none';
-        if (pillPortal) pillPortal.style.display = 'none';
     }
 }
 
