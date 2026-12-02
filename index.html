@@ -4611,6 +4611,14 @@ function atualizarAlertaSobreavisoPortal() {
     }
 }
 
+function obterTituloGrupoSobreaviso(localStr) {
+    const limpo = String(localStr || 'SEM INSTALAÇÃO').replace(/\n/g, ' / ').trim() || 'SEM INSTALAÇÃO';
+    const upper = limpo.toUpperCase();
+    if (upper === 'SE JCT' || upper === 'SE JCD') return 'SE JCT e SE JCD';
+    if (upper === 'SE BRA' || upper === 'SE BRD') return 'SE BRA e SE BRD';
+    return limpo;
+}
+
 function renderSobreaviso() {
     inicializarSeletorSobreaviso();
     const adminAtivo = isAdmin();
@@ -4686,9 +4694,9 @@ function renderSobreaviso() {
     const selLocal = document.getElementById('sbFiltroLocal');
     if (selLocal) {
         const atualLocal = selLocal.value || 'TODOS';
-        const locaisUnicos = [...new Set(linhasMes.map(l => (l.local || '').trim()).filter(Boolean))];
+        const locaisUnicos = [...new Set(linhasMes.map(l => obterTituloGrupoSobreaviso(l.local)).filter(Boolean))];
         selLocal.innerHTML = '<option value="TODOS">Todas as Instalações</option>' +
-            locaisUnicos.map(loc => `<option value="${escapeHtml(loc)}">${escapeHtml(loc.replace(/\n/g, ' / '))}</option>`).join('');
+            locaisUnicos.map(loc => `<option value="${escapeHtml(loc)}">${escapeHtml(loc)}</option>`).join('');
         if ([...selLocal.options].some(o => o.value === atualLocal)) selLocal.value = atualLocal;
     }
 
@@ -4698,7 +4706,7 @@ function renderSobreaviso() {
 
     const filtradas = linhasMes.filter(l => {
         if (empFiltro !== 'TODAS' && String(l.empresa || '').toUpperCase() !== empFiltro) return false;
-        if (locFiltro !== 'TODOS' && String(l.local || '').trim() !== locFiltro) return false;
+        if (locFiltro !== 'TODOS' && obterTituloGrupoSobreaviso(l.local) !== locFiltro) return false;
         if (busca) {
             const hay = normalizarTextoComparacaoSb(`${l.local || ''} ${l.colaborador || ''} ${l.empresa || ''}`);
             if (!hay.includes(busca)) return false;
@@ -4759,26 +4767,26 @@ function renderSobreaviso() {
         html += `<tr><td colspan="${totalCols}" style="padding:24px; color:#64748b; font-weight:600;">Nenhum registro encontrado para ${MESES[mesIdx]}/${ano}.${adminAtivo ? ' Use "Duplicar Mês Anterior" ou aprove usuários no painel administrativo.' : ''}</td></tr>`;
     } else {
         const ordenadas = filtradas.slice().sort((a, b) => {
-            const la = String(a.local || '').trim();
-            const lb = String(b.local || '').trim();
+            const la = obterTituloGrupoSobreaviso(a.local);
+            const lb = obterTituloGrupoSobreaviso(b.local);
             return la.localeCompare(lb, 'pt-BR') || String(a.colaborador || '').localeCompare(String(b.colaborador || ''), 'pt-BR');
         });
 
         const contagemPorLocal = new Map();
         ordenadas.forEach(item => {
-            const k = String(item.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO';
+            const k = obterTituloGrupoSobreaviso(item.local);
             contagemPorLocal.set(k, (contagemPorLocal.get(k) || 0) + 1);
         });
 
         let ultimoLocal = null;
         ordenadas.forEach(l => {
-            const localAtual = String(l.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO';
+            const localAtual = obterTituloGrupoSobreaviso(l.local);
             if (localAtual !== ultimoLocal) {
                 if (ultimoLocal !== null) {
                     html += `<tr class="sb-group-spacer"><td colspan="${totalCols}"></td></tr>`;
                 }
                 const qtdColabs = contagemPorLocal.get(localAtual) || 1;
-                html += `<tr class="sb-group-row"><td colspan="${totalCols}">📍 ${escapeHtml(localAtual.replace(/\n/g, ' / '))} <span style="font-weight:600; color:#3b82f6; font-size:0.88em; margin-left:6px;">(${qtdColabs} ${qtdColabs === 1 ? 'colaborador' : 'colaboradores'})</span></td></tr>`;
+                html += `<tr class="sb-group-row"><td colspan="${totalCols}">📍 ${escapeHtml(localAtual)} <span style="font-weight:600; color:#3b82f6; font-size:0.88em; margin-left:6px;">(${qtdColabs} ${qtdColabs === 1 ? 'colaborador' : 'colaboradores'})</span></td></tr>`;
                 ultimoLocal = localAtual;
             }
             const ehEu = ehMinhaLinhaSobreaviso(l);
@@ -5243,7 +5251,7 @@ function gerarEscalaAleatoriaSobreaviso() {
     // Agrupa por Subestação (local)
     const porSubestacao = new Map();
     linhas.forEach(l => {
-        const se = String(l.local || 'SEM SUBESTAÇÃO').trim() || 'SEM SUBESTAÇÃO';
+        const se = obterTituloGrupoSobreaviso(l.local);
         if (!porSubestacao.has(se)) porSubestacao.set(se, []);
         porSubestacao.get(se).push(l);
     });
@@ -5914,7 +5922,7 @@ function exportarSobreavisoPDF() {
         : obterFeriadosNacionaisBrasil(anoNum);
     const filtradas = linhasMes.filter(l => {
         if (empFiltro !== 'TODAS' && String(l.empresa || '').toUpperCase() !== empFiltro) return false;
-        if (locFiltro !== 'TODOS' && String(l.local || '').trim() !== locFiltro) return false;
+        if (locFiltro !== 'TODOS' && obterTituloGrupoSobreaviso(l.local) !== locFiltro) return false;
         if (busca) {
             const hay = normalizarTextoComparacaoSb(`${l.local || ''} ${l.colaborador || ''} ${l.empresa || ''}`);
             if (!hay.includes(busca)) return false;
@@ -5924,12 +5932,12 @@ function exportarSobreavisoPDF() {
     if (!filtradas.length) return alert('Não há registros para exportar em PDF neste filtro/mês.');
 
     const ordenadas = filtradas.slice().sort((a, b) => {
-        const la = String(a.local || '').trim();
-        const lb = String(b.local || '').trim();
+        const la = obterTituloGrupoSobreaviso(a.local);
+        const lb = obterTituloGrupoSobreaviso(b.local);
         return la.localeCompare(lb, 'pt-BR') || String(a.colaborador || '').localeCompare(String(b.colaborador || ''), 'pt-BR');
     });
 
-    const gruposSet = new Set(ordenadas.map(l => String(l.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO'));
+    const gruposSet = new Set(ordenadas.map(l => obterTituloGrupoSobreaviso(l.local)));
     const numGrupos = gruposSet.size;
 
     const W = 2480;
@@ -6087,9 +6095,9 @@ function exportarSobreavisoPDF() {
     // Linhas agrupadas por Subestação
     let ultimoLocal = null;
     ordenadas.forEach(l => {
-        const localAtual = String(l.local || 'SEM INSTALAÇÃO').trim() || 'SEM INSTALAÇÃO';
+        const localAtual = obterTituloGrupoSobreaviso(l.local);
         if (localAtual !== ultimoLocal) {
-            drawCell(M, curY, availW, groupRowH, `📍 ${localAtual.replace(/\n/g, ' / ')}`, {
+            drawCell(M, curY, availW, groupRowH, `📍 ${localAtual}`, {
                 bg: '#dbeafe',
                 fg: '#142864',
                 bold: true,
