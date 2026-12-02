@@ -311,7 +311,7 @@
         .sb-col-day.sb-editable:hover { outline: 2px solid var(--alupar-blue); outline-offset: -2px; }
         .sb-day-fds { background: #fef3c7 !important; color: #92400e !important; }
         .sb-day-feriado { background: #fef3c7 !important; color: #92400e !important; }
-        .sb-day-sex { background: #e0f2fe !important; color: #075985 !important; }
+        .sb-day-sex { background: #fef3c7 !important; color: #92400e !important; }
         .sb-val-5 { background: #dbeafe; color: #1e40af; }
         .sb-val-24 { background: #dcfce7; color: #166534; }
         .sb-val-19 { background: #e0e7ff; color: #3730a3; }
@@ -3774,6 +3774,31 @@ function renderFerias() {
 }
 
 function gerarAno(ano, ferias, container) {
+    const coresSobreposicao = ['var(--alupar-green)', '#2563eb', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#4f46e5', '#0284c7'];
+
+    // Atribui uma cor fixa para cada período de férias usando coloração por intervalo:
+    // quem inicia com uma cor mantém a mesma cor do início ao fim, mesmo após o término das férias de outro colega.
+    const mapaCoresPeriodo = new Map();
+    const ordenadasCor = (ferias || []).slice().sort((a, b) => (a.inicioTimestamp - b.inicioTimestamp) || ((a.id || 0) - (b.id || 0)));
+    ordenadasCor.forEach((f, idxAtual) => {
+        const coresEmUso = new Set();
+        for (let j = 0; j < idxAtual; j++) {
+            const outro = ordenadasCor[j];
+            if (outro.inicioTimestamp <= f.fimTimestamp && outro.fimTimestamp >= f.inicioTimestamp) {
+                const cOutro = mapaCoresPeriodo.get(outro);
+                if (cOutro !== undefined) coresEmUso.add(cOutro);
+            }
+        }
+        let corIdx = 0;
+        while (coresEmUso.has(corIdx) && corIdx < coresSobreposicao.length - 1) {
+            corIdx++;
+        }
+        if (coresEmUso.has(corIdx)) {
+            corIdx = idxAtual % coresSobreposicao.length;
+        }
+        mapaCoresPeriodo.set(f, corIdx);
+    });
+
     for (let m = 0; m < 12; m++) {
         let box = document.createElement('div');
         box.className = 'calendar-box';
@@ -3785,7 +3810,6 @@ function gerarAno(ano, ferias, container) {
         let pds = new Date(ano, m, 1).getDay();
         for (let i = 0; i < pds; i++) g.innerHTML += '<div class="day-cell"></div>';
 
-        const coresSobreposicao = ['var(--alupar-green)', '#2563eb', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#4f46e5', '#0284c7'];
         let qtd = new Date(ano, m + 1, 0).getDate();
         for (let d = 1; d <= qtd; d++) {
             let dt = new Date(ano, m, d).getTime(),
@@ -3795,7 +3819,8 @@ function gerarAno(ano, ferias, container) {
             if (ef.length > 0) cc += ef.length > 1 ? ' overlap' : ' has-vacation';
             let th = ef.map((f, idx) => {
                 const infoTooltip = `${f.nome} | ${f.setor || 'S/S'} | ${f.subestacao || 'S/SE'}`;
-                const corTag = ef.length > 1 ? coresSobreposicao[idx % coresSobreposicao.length] : 'var(--alupar-green)';
+                const corIdx = mapaCoresPeriodo.has(f) ? mapaCoresPeriodo.get(f) : idx;
+                const corTag = coresSobreposicao[corIdx % coresSobreposicao.length];
                 return `<div class="vacation-tag" style="background: ${corTag};" title="${escapeHtml(infoTooltip)}">${escapeHtml(f.nome.split(' ')[0])}</div>`;
             }).join('');
             g.innerHTML += `<div class="${cc}"><div class="day-num">${d}</div>${th}</div>`;
@@ -6078,9 +6103,9 @@ function exportarSobreavisoPDF() {
         const nomeFer = feriados.get(`${mesStr}-${diaPad}`) || '';
         const ehFds = dow === 0 || dow === 6;
         const ehSex = dow === 5;
-        const bgSub = (nomeFer || ehFds) ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#eef4ff');
-        const fgSub = (nomeFer || ehFds) ? '#92400e' : (ehSex ? '#075985' : '#1e3a8a');
-        const bgTop = (nomeFer || ehFds) ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#183482');
+        const bgSub = (nomeFer || ehFds || ehSex) ? '#fef3c7' : '#eef4ff';
+        const fgSub = (nomeFer || ehFds || ehSex) ? '#92400e' : '#1e3a8a';
+        const bgTop = (nomeFer || ehFds || ehSex) ? '#fef3c7' : '#183482';
         const fgTop = (nomeFer || ehFds || ehSex) ? fgSub : '#ffffff';
 
         drawCell(curX, curY, wDia, headRowH, diaPad, { bg: bgTop, fg: fgTop, bold: true, font: `bold ${smallFontPx}px "Segoe UI", Arial, sans-serif` });
