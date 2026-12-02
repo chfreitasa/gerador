@@ -1548,14 +1548,27 @@
             atualizarNotificacoesRevisao();
         }
 
+        function normalizarTextoComparacaoRel(txt) {
+            return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+        }
+
         function ehRevisorDoRelatorio(rep) {
             if (!rep || !rep.reviewer) return false;
             const meuLogin = loginAtual();
+            const meuNomeNorm = normalizarTextoComparacaoRel(nomeOperadorLogado());
+            const revNomeNorm = normalizarTextoComparacaoRel(rep.reviewer);
             const revLogin = String(rep.reviewerLogin || '').toLowerCase().trim();
-            if (revLogin && meuLogin) return revLogin === meuLogin;
-            const meuNome = nomeOperadorLogado().toLowerCase().trim();
-            const revNome = String(rep.reviewer || '').toLowerCase().trim();
-            return !!meuNome && revNome === meuNome;
+
+            if (revLogin && meuLogin && revLogin === meuLogin) return true;
+            if (meuNomeNorm && revNomeNorm) {
+                if (revNomeNorm === meuNomeNorm) return true;
+                const pMeu = meuNomeNorm.split(' ').filter(Boolean);
+                const pRev = revNomeNorm.split(' ').filter(Boolean);
+                if (pMeu.length >= 2 && pRev.length >= 2 && pMeu[0] === pRev[0] && pMeu[pMeu.length - 1] === pRev[pRev.length - 1]) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         function ehMinhaRevisaoPendente(rep) {
@@ -2291,7 +2304,21 @@
         };
 
         window.updateReportField = function (field, value) {
+            const anterior = currentReport[field];
             currentReport[field] = value;
+            if (field === 'reviewer') {
+                const alvoNorm = normalizarTextoComparacaoRel(value);
+                const achado = alvoNorm
+                    ? listaUsuariosSistema.find(u => normalizarTextoComparacaoRel(u.label) === alvoNorm || normalizarTextoComparacaoRel(u.login) === alvoNorm)
+                    : null;
+                currentReport.reviewerLogin = achado ? String(achado.login || '').toLowerCase().trim() : '';
+                if (normalizarTextoComparacaoRel(anterior) !== alvoNorm) {
+                    currentReport.reviewStatus = value ? 'pendente' : '';
+                    currentReport.reviewedAt = '';
+                    currentReport.reviewedBy = '';
+                }
+                atualizarNotificacoesRevisao();
+            }
             if (field === 'title') {
                 syncCodeDisplaysOnly();
                 updateEditingModeBanner();
@@ -4624,6 +4651,14 @@
                 if (docOficialServidor) {
                     payload.officialCode = docOficialServidor.officialCode || officialCode;
                     payload.officialName = docOficialServidor.officialName || officialFullName;
+                    payload.reviewerLogin = docOficialServidor.reviewerLogin || '';
+                    payload.reviewStatus = docOficialServidor.reviewStatus || '';
+                    payload.reviewedAt = docOficialServidor.reviewedAt || '';
+                    payload.reviewedBy = docOficialServidor.reviewedBy || '';
+                    currentReport.reviewerLogin = payload.reviewerLogin;
+                    currentReport.reviewStatus = payload.reviewStatus;
+                    currentReport.reviewedAt = payload.reviewedAt;
+                    currentReport.reviewedBy = payload.reviewedBy;
                 }
 
                 // 4) Espelho local: mantém o documento (COM fotos) neste navegador;
