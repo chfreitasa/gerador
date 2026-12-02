@@ -310,18 +310,18 @@
         .sb-col-day.sb-editable { cursor: pointer; }
         .sb-col-day.sb-editable:hover { outline: 2px solid var(--alupar-blue); outline-offset: -2px; }
         .sb-day-fds { background: #fef3c7 !important; color: #92400e !important; }
-        .sb-day-feriado { background: #fee2e2 !important; color: #991b1b !important; }
+        .sb-day-feriado { background: #fef3c7 !important; color: #92400e !important; }
         .sb-day-sex { background: #e0f2fe !important; color: #075985 !important; }
         .sb-val-5 { background: #dbeafe; color: #1e40af; }
         .sb-val-24 { background: #dcfce7; color: #166534; }
         .sb-val-19 { background: #e0e7ff; color: #3730a3; }
         .sb-val-other { background: #f3e8ff; color: #6b21a8; }
-        .sb-val-ferias { background: #ccfbf1; color: #0f766e; font-size: 0.72em; }
+        .sb-val-ferias { background: #fee2e2; color: #b91c1c; font-size: 0.72em; }
         .sb-row-me td { background-color: #eef2ff; }
         .sb-row-me td.sb-val-5 { background: #bfdbfe; }
         .sb-row-me td.sb-val-24 { background: #bbf7d0; }
         .sb-row-me td.sb-val-19 { background: #c7d2fe; }
-        .sb-row-me td.sb-val-ferias { background: #99f6e4; }
+        .sb-row-me td.sb-val-ferias { background: #fecaca; }
         .sb-col-total { min-width: 42px; font-weight: 800; background: #f1f5f9; color: var(--alupar-blue); padding: 4px 3px !important; }
         @media (max-width: 1023px) {
             .sb-table { width: max-content; min-width: 100%; font-size: 0.76em; }
@@ -6078,9 +6078,9 @@ function exportarSobreavisoPDF() {
         const nomeFer = feriados.get(`${mesStr}-${diaPad}`) || '';
         const ehFds = dow === 0 || dow === 6;
         const ehSex = dow === 5;
-        const bgSub = nomeFer ? '#fee2e2' : (ehFds ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#eef4ff'));
-        const fgSub = nomeFer ? '#991b1b' : (ehFds ? '#92400e' : (ehSex ? '#075985' : '#1e3a8a'));
-        const bgTop = nomeFer ? '#fee2e2' : (ehFds ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#183482'));
+        const bgSub = (nomeFer || ehFds) ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#eef4ff');
+        const fgSub = (nomeFer || ehFds) ? '#92400e' : (ehSex ? '#075985' : '#1e3a8a');
+        const bgTop = (nomeFer || ehFds) ? '#fef3c7' : (ehSex ? '#e0f2fe' : '#183482');
         const fgTop = (nomeFer || ehFds || ehSex) ? fgSub : '#ffffff';
 
         drawCell(curX, curY, wDia, headRowH, diaPad, { bg: bgTop, fg: fgTop, bold: true, font: `bold ${smallFontPx}px "Segoe UI", Arial, sans-serif` });
