@@ -486,7 +486,7 @@
                             <!-- Filtro rápido de subestação -->
                             <div class="relative">
                                 <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-                                <input type="text" id="input-substation-filter" oninput="filterSubstationOptions(this.value)" placeholder="Filtrar subestação por nome ou sigla (ex: OUR, JCD, BRA, RDE)..." class="w-full pl-7 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-800 focus:bg-white focus:border-blue-500 outline-none">
+                                <input type="text" id="input-substation-filter" oninput="filterSubstationOptions(this.value)" placeholder="Filtrar subestação ou LT por nome ou sigla (ex: OUR, JCD, BRA, RDE, LT)..." class="w-full pl-7 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-800 focus:bg-white focus:border-blue-500 outline-none">
                             </div>
 
                             <!-- Seletor Agrupado por Empresa -->
@@ -497,19 +497,24 @@
                                     <option value="Juazeiro III - JZT">Juazeiro III - JZT (ETB)</option>
                                     <option value="Sol do Sertão - SDS">Sol do Sertão - SDS (ETB)</option>
                                     <option value="Bom Jesus da Lapa II - BJD">Bom Jesus da Lapa II - BJD (ETB)</option>
+                                    <option value="LT 500 kV Juazeiro III - Ourolândia II (JZT-OUR)">LT 500 kV Juazeiro III - Ourolândia II (JZT-OUR) (ETB)</option>
+                                    <option value="LT 500 kV Bom Jesus da Lapa II - Gentio do Ouro II (BJD-GOR)">LT 500 kV Bom Jesus da Lapa II - Gentio do Ouro II (BJD-GOR) (ETB)</option>
                                 </optgroup>
                                 <optgroup label="ETAP — Empresa Transmissora Agreste Potiguar S.A.">
                                     <option value="João Câmara III - JCT">João Câmara III - JCT (ETAP)</option>
                                     <option value="João Câmara II - JCD">João Câmara II - JCD (ETAP)</option>
+                                    <option value="LT 230 kV João Câmara II - João Câmara III (C1/C2 - JCD-JCT)">LT 230 kV João Câmara II - João Câmara III (C1/C2 - JCD-JCT) (ETAP)</option>
                                 </optgroup>
                                 <optgroup label="TBO — Transmissora Barreiras Oeste S.A.">
                                     <option value="Rio Grande II - RGD">Rio Grande II - RGD (TBO)</option>
                                     <option value="Barreiras - BRA">Barreiras - BRA (TBO)</option>
                                     <option value="Barreiras II - BRD">Barreiras II - BRD (TBO)</option>
                                     <option value="Rio das Éguas - RDE">Rio das Éguas - RDE (TBO)</option>
+                                    <option value="LT 230 kV Rio das Éguas - Rio Grande II (RDE-RGD)">LT 230 kV Rio das Éguas - Rio Grande II (RDE-RGD) (TBO)</option>
+                                    <option value="LT 230 kV Barreiras II - Barreiras (BRD-BRA)">LT 230 kV Barreiras II - Barreiras (BRD-BRA) (TBO)</option>
                                 </optgroup>
                                 <optgroup label="Personalizado">
-                                    <option value="CUSTOM">Outra Subestação (Manual)...</option>
+                                    <option value="CUSTOM">Outra Subestação / LT (Manual)...</option>
                                 </optgroup>
                             </select>
 
@@ -767,6 +772,7 @@
                     <option value="TELECOM">Telecom</option>
                     <option value="SPCS">SPCS</option>
                     <option value="EAT">EAT</option>
+                    <option value="LT">LT</option>
                     <option value="OPERAÇÃO">Operação</option>
                 </select>
                 <button type="button" id="btn-sync-locais" onclick="sincronizarDocumentosLocais()" class="hidden px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition" title="Enviar ao banco os documentos salvos apenas neste navegador">
@@ -866,7 +872,9 @@
                     'Gentio do Ouro II - GOR',
                     'Juazeiro III - JZT',
                     'Sol do Sertão - SDS',
-                    'Bom Jesus da Lapa II - BJD'
+                    'Bom Jesus da Lapa II - BJD',
+                    'LT 500 kV Juazeiro III - Ourolândia II (JZT-OUR)',
+                    'LT 500 kV Bom Jesus da Lapa II - Gentio do Ouro II (BJD-GOR)'
                 ]
             },
             ETAP: {
@@ -874,7 +882,8 @@
                 fullName: 'Empresa Transmissora Agreste Potiguar S.A.',
                 substations: [
                     'João Câmara III - JCT',
-                    'João Câmara II - JCD'
+                    'João Câmara II - JCD',
+                    'LT 230 kV João Câmara II - João Câmara III (C1/C2 - JCD-JCT)'
                 ]
             },
             TBO: {
@@ -884,7 +893,9 @@
                     'Rio Grande II - RGD',
                     'Barreiras - BRA',
                     'Barreiras II - BRD',
-                    'Rio das Éguas - RDE'
+                    'Rio das Éguas - RDE',
+                    'LT 230 kV Rio das Éguas - Rio Grande II (RDE-RGD)',
+                    'LT 230 kV Barreiras II - Barreiras (BRD-BRA)'
                 ]
             }
         };
