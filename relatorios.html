@@ -1843,13 +1843,6 @@
             box.classList.remove('hidden');
 
             const pendentes = comentarios.filter(c => !c.resolved).length;
-            const secoes = obterSecoesDisponiveisComentario();
-            const secaoAtualEl = document.getElementById('review-comment-section');
-            const trechoAtualEl = document.getElementById('review-comment-excerpt');
-            const textoAtualEl = document.getElementById('review-comment-text');
-            const valSecao = secaoAtualEl ? secaoAtualEl.value : secoes[0];
-            const valTrecho = trechoAtualEl ? trechoAtualEl.value : '';
-            const valTexto = textoAtualEl ? textoAtualEl.value : '';
 
             const listaHtml = comentarios.length
                 ? comentarios.map((c) => {
@@ -1864,7 +1857,7 @@
                         <div class="rounded-lg border p-2.5 space-y-1.5 ${clsCard}">
                             <div class="flex flex-wrap items-center justify-between gap-1.5">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">${escapeHtml(c.section || 'Geral')}</span>
+                                    <button type="button" onclick="irParaEdicaoPorSecao('${escapeHtml(c.section || 'Geral')}')" class="px-2 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-[10px] font-extrabold transition" title="Ir para esta seção">${escapeHtml(c.section || 'Geral')}</button>
                                     ${badgeStatus}
                                 </div>
                                 <span class="text-[10px] text-slate-500">${escapeHtml(c.author || '')}${c.createdAt ? ' • ' + escapeHtml(c.createdAt) : ''}</span>
@@ -1878,80 +1871,21 @@
                         </div>
                     `;
                 }).join('')
-                : '<p class="text-[11px] text-slate-500 italic">Nenhum comentário de revisão ainda. Use o formulário abaixo ou clique no ícone 💬 em qualquer parágrafo.</p>';
-
-            const formHtml = podeComentar ? `
-                <div class="bg-white rounded-lg border border-indigo-200 p-2.5 space-y-2">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Seção do relatório</label>
-                            <select id="review-comment-section" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] font-semibold text-slate-800 bg-white outline-none focus:border-indigo-500">
-                                ${secoes.map(s => `<option value="${escapeHtml(s)}" ${s === valSecao ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Trecho citado (opcional)</label>
-                            <input type="text" id="review-comment-excerpt" maxlength="240" value="${escapeHtml(valTrecho)}" placeholder="Cole ou clique em 💬 no bloco de texto..." class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] text-slate-800 outline-none focus:border-indigo-500">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Comentário / Ajuste solicitado ao autor *</label>
-                        <textarea id="review-comment-text" rows="2" maxlength="500" placeholder="Descreva o que precisa ser ajustado neste trecho..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 resize-y">${escapeHtml(valTexto)}</textarea>
-                    </div>
-                    <div class="flex justify-end">
-                        <button type="button" onclick="adicionarComentarioRevisao()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-comment-dots"></i>
-                            <span>Enviar Comentário ao Autor</span>
-                        </button>
-                    </div>
-                </div>
-            ` : '';
+                : '<p class="text-[11px] text-slate-600 italic">Nenhum comentário de revisão ainda. Selecione qualquer trecho diretamente no corpo do relatório à direita para comentar.</p>';
 
             box.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-comments text-indigo-700"></i>
-                        <h3 class="text-xs font-extrabold text-indigo-950">Comentários de Revisão</h3>
+                        <h3 class="text-xs font-extrabold text-indigo-950">Acompanhamento de Comentários</h3>
                     </div>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${pendentes > 0 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}">
                         ${pendentes > 0 ? `${pendentes} ajuste(s) pendente(s)` : `${comentarios.length} comentário(s)`}
                     </span>
                 </div>
                 <div class="space-y-2 max-h-60 overflow-y-auto pr-0.5">${listaHtml}</div>
-                ${formHtml}
             `;
         }
-
-        window.comentarTrechoBloco = function (targetKey, blockId) {
-            if (!podeComentarRevisaoAtual(currentReport)) {
-                showToast('Salve o relatório e selecione um revisor para comentar trechos.', 'warning');
-                return;
-            }
-            const arr = getTargetBlocksArray(targetKey);
-            const blk = arr ? arr.find(b => b.id === blockId) : null;
-            let secaoLabel = '1. Capa / Informações Gerais';
-            if (targetKey === 'resumo') secaoLabel = '2. Resumo';
-            else if (targetKey === 'conclusao') secaoLabel = `${(currentReport.extraTopics || []).length + 3}. Conclusão e Recomendações`;
-            else {
-                const idxT = (currentReport.extraTopics || []).findIndex(t => t.id === targetKey);
-                if (idxT >= 0) {
-                    const t = currentReport.extraTopics[idxT];
-                    secaoLabel = `${idxT + 3}. ${t.title || 'Tópico Extra'}`;
-                }
-            }
-            const trecho = blk && blk.text ? String(blk.text).replace(/\s+/g, ' ').trim().slice(0, 180) : '';
-            switchEditorTab('dados');
-            renderReviewCommentsBox();
-            const secEl = document.getElementById('review-comment-section');
-            const excEl = document.getElementById('review-comment-excerpt');
-            const txtEl = document.getElementById('review-comment-text');
-            if (secEl) secEl.value = secaoLabel;
-            if (excEl) excEl.value = trecho;
-            if (txtEl) {
-                txtEl.focus();
-                txtEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        };
 
         async function enviarAcaoComentarioRevisao(corpoPayload) {
             if (!(isCloudConnected && apiConfigurada())) {
@@ -1970,30 +1904,6 @@
             if (dados.rel) sincronizarRelatorioAtualizadoComentarios(dados.rel);
             return dados.rel;
         }
-
-        window.adicionarComentarioRevisao = async function () {
-            if (!currentReport || !currentReport.id) return;
-            const section = document.getElementById('review-comment-section')?.value || 'Geral';
-            const excerpt = (document.getElementById('review-comment-excerpt')?.value || '').trim();
-            const comment = (document.getElementById('review-comment-text')?.value || '').trim();
-            if (comment.length < 2) {
-                showToast('Escreva um comentário descrevendo o ajuste necessário.', 'warning');
-                document.getElementById('review-comment-text')?.focus();
-                return;
-            }
-            try {
-                await enviarAcaoComentarioRevisao({ id: currentReport.id, acao: 'adicionar', section, excerpt, comment });
-                const excEl = document.getElementById('review-comment-excerpt');
-                const txtEl = document.getElementById('review-comment-text');
-                if (excEl) excEl.value = '';
-                if (txtEl) txtEl.value = '';
-                renderReviewCommentsBox();
-                renderA4Document();
-                showToast('Comentário de revisão enviado ao autor!', 'success');
-            } catch (err) {
-                showToast(err && err.message ? err.message : 'Erro ao enviar comentário.', 'error');
-            }
-        };
 
         window.alternarResolucaoComentario = async function (commentId, resolved) {
             if (!currentReport || !currentReport.id || !commentId) return;
@@ -3634,12 +3544,8 @@
                     <i class="fa-solid fa-grip-vertical text-xs"></i>
                 </span>
             `;
-            const btnComentarTrecho = (typeof podeComentarRevisaoAtual === 'function' && podeComentarRevisaoAtual(currentReport) && blk.type === 'paragraph')
-                ? `<button type="button" onclick="comentarTrechoBloco('${targetKey}', '${blk.id}')" class="w-6 h-6 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-[10px] flex items-center justify-center" title="Comentar este trecho para o autor"><i class="fa-solid fa-comment-dots"></i></button>`
-                : '';
             const moveControls = `
                 <div class="flex items-center gap-1">
-                    ${btnComentarTrecho}
                     <button type="button" onclick="moveBlock('${targetKey}', '${blk.id}', -1)" ${index === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-slate-600 text-[10px] flex items-center justify-center" title="Mover para cima">
                         <i class="fa-solid fa-chevron-up"></i>
                     </button>
