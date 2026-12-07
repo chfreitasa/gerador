@@ -375,6 +375,9 @@
                         </button>
                     </div>
 
+                    <!-- Painel de Comentários de Revisão (visível para revisor/autor/admin quando salvo ou com comentários) -->
+                    <div id="editor-review-comments-box" class="hidden rounded-xl p-3.5 bg-indigo-50/70 border border-indigo-200 space-y-3 shadow-2xs"></div>
+
                     <!-- Card: Tipo de Documento & Numeração Sequencial Única -->
                     <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/90 border-t-4 border-t-[#009E0F] space-y-3 shadow-2xs">
                         <div class="flex items-center justify-between border-b border-slate-200 pb-2">
@@ -1156,6 +1159,9 @@
             const autor = String(rep.author || '').toLowerCase().trim();
             return !!meuNome && autor === meuNome;
         }
+        function podeEditarRelatorio(rep) {
+            return podeEditarOuExcluirRelatorio(rep) || ehRevisorDoRelatorio(rep);
+        }
         function popularSelectUsuariosRelatorios() {
             const base = listaUsuariosSistema.length
                 ? listaUsuariosSistema
@@ -1286,7 +1292,7 @@
 
         function salvarRascunhoLocalAgora() {
             if (!rascunhoAlterado) return;
-            if (currentReport && currentReport.id && typeof podeEditarOuExcluirRelatorio === 'function' && !podeEditarOuExcluirRelatorio(currentReport)) {
+            if (currentReport && currentReport.id && typeof podeEditarRelatorio === 'function' && !podeEditarRelatorio(currentReport)) {
                 return;
             }
             if (!documentoTemConteudoParaRascunho(currentReport)) {
@@ -1313,7 +1319,7 @@
 
         function agendarAutoSaveRascunho() {
             if (suprimirAutoSaveRascunho) return;
-            if (currentReport && currentReport.id && typeof podeEditarOuExcluirRelatorio === 'function' && !podeEditarOuExcluirRelatorio(currentReport)) {
+            if (currentReport && currentReport.id && typeof podeEditarRelatorio === 'function' && !podeEditarRelatorio(currentReport)) {
                 return;
             }
             rascunhoAlterado = true;
@@ -1612,6 +1618,9 @@
                 const mostrarBanner = !!(currentReport && currentReport.id && ehMinhaRevisaoPendente(currentReport));
                 banner.classList.toggle('hidden', !mostrarBanner);
             }
+            if (typeof renderReviewCommentsBox === 'function') {
+                renderReviewCommentsBox();
+            }
         }
 
         function renderReviewNotificationsModal() {
@@ -1717,6 +1726,232 @@
                 showToast(err && err.message ? err.message : 'Não foi possível marcar como revisado.', 'error');
             } finally {
                 if (btnBanner) btnBanner.disabled = false;
+            }
+        };
+
+        function podeComentarRevisaoAtual(rep = currentReport) {
+            if (!rep || !rep.id) return false;
+            const papel = papelAtual();
+            return papel === 'admin' || papel === 'master' || ehRevisorDoRelatorio(rep);
+        }
+
+        function obterSecoesDisponiveisComentario() {
+            const secoes = ['1. Capa / Informações Gerais', '2. Resumo'];
+            (currentReport.extraTopics || []).forEach((t, idx) => {
+                secoes.push(`${idx + 3}. ${(t && t.title) ? t.title : 'Tópico Extra'}`);
+            });
+            const conclNum = (currentReport.extraTopics || []).length + 3;
+            secoes.push(`${conclNum}. Conclusão e Recomendações`);
+            return secoes;
+        }
+
+        function sincronizarRelatorioAtualizadoComentarios(atualizado) {
+            if (!atualizado || !atualizado.id) return;
+            const idxS = listaServidor.findIndex(x => String(x.id) === String(atualizado.id));
+            if (idxS >= 0) listaServidor[idxS] = atualizado;
+            salvarCacheServidor();
+            const idxL = lojaLocal.findIndex(x => String(x.id) === String(atualizado.id));
+            if (idxL >= 0) {
+                lojaLocal[idxL].reviewComments = Array.isArray(atualizado.reviewComments) ? atualizado.reviewComments : [];
+                lojaLocal[idxL].reviewStatus = atualizado.reviewStatus || '';
+                salvarLojaLocal();
+            }
+            if (currentReport && String(currentReport.id) === String(atualizado.id)) {
+                currentReport.reviewComments = Array.isArray(atualizado.reviewComments) ? atualizado.reviewComments : [];
+                currentReport.reviewStatus = atualizado.reviewStatus || '';
+            }
+            remontarRepositorio();
+            renderRepositoryList();
+            atualizarNotificacoesRevisao();
+        }
+
+        function renderReviewCommentsBox() {
+            const box = document.getElementById('editor-review-comments-box');
+            if (!box) return;
+            const comentarios = Array.isArray(currentReport && currentReport.reviewComments) ? currentReport.reviewComments : [];
+            const podeComentar = podeComentarRevisaoAtual(currentReport);
+            const podeResolver = !!(currentReport && currentReport.id && (podeEditarRelatorio(currentReport) || podeComentar));
+            const ehAutorOuAdmin = !!(currentReport && currentReport.id && podeEditarOuExcluirRelatorio(currentReport));
+
+            if (!currentReport || !currentReport.id || (!podeComentar && comentarios.length === 0)) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+
+            const pendentes = comentarios.filter(c => !c.resolved).length;
+            const secoes = obterSecoesDisponiveisComentario();
+            const secaoAtualEl = document.getElementById('review-comment-section');
+            const trechoAtualEl = document.getElementById('review-comment-excerpt');
+            const textoAtualEl = document.getElementById('review-comment-text');
+            const valSecao = secaoAtualEl ? secaoAtualEl.value : secoes[0];
+            const valTrecho = trechoAtualEl ? trechoAtualEl.value : '';
+            const valTexto = textoAtualEl ? textoAtualEl.value : '';
+
+            const listaHtml = comentarios.length
+                ? comentarios.map((c) => {
+                    const podeExcluir = ehAutorOuAdmin || (c.authorLogin && c.authorLogin === loginAtual());
+                    const clsCard = c.resolved
+                        ? 'bg-emerald-50/80 border-emerald-200'
+                        : 'bg-white border-amber-300 border-l-4 border-l-amber-500';
+                    const badgeStatus = c.resolved
+                        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✅ Resolvido${c.resolvedBy ? ' por ' + escapeHtml(c.resolvedBy) : ''}</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">⏳ Ajuste solicitado</span>`;
+                    return `
+                        <div class="rounded-lg border p-2.5 space-y-1.5 ${clsCard}">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">${escapeHtml(c.section || 'Geral')}</span>
+                                    ${badgeStatus}
+                                </div>
+                                <span class="text-[10px] text-slate-500">${escapeHtml(c.author || '')}${c.createdAt ? ' • ' + escapeHtml(c.createdAt) : ''}</span>
+                            </div>
+                            ${c.excerpt ? `<div class="text-[11px] text-slate-600 italic bg-slate-50 border border-slate-200 rounded px-2 py-1">“${escapeHtml(c.excerpt)}”</div>` : ''}
+                            <p class="text-xs text-slate-900 font-medium whitespace-pre-wrap">${escapeHtml(c.comment || '')}</p>
+                            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                ${podeResolver ? `<button type="button" onclick="alternarResolucaoComentario('${escapeHtml(c.id)}', ${!c.resolved})" class="px-2 py-1 rounded text-[10px] font-bold ${c.resolved ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} transition">${c.resolved ? '↩️ Reabrir' : '✅ Marcar como resolvido'}</button>` : ''}
+                                ${podeExcluir ? `<button type="button" onclick="excluirComentarioRevisao('${escapeHtml(c.id)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold transition" title="Excluir comentário">🗑️</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('')
+                : '<p class="text-[11px] text-slate-500 italic">Nenhum comentário de revisão ainda. Use o formulário abaixo ou clique no ícone 💬 em qualquer parágrafo.</p>';
+
+            const formHtml = podeComentar ? `
+                <div class="bg-white rounded-lg border border-indigo-200 p-2.5 space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Seção do relatório</label>
+                            <select id="review-comment-section" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] font-semibold text-slate-800 bg-white outline-none focus:border-indigo-500">
+                                ${secoes.map(s => `<option value="${escapeHtml(s)}" ${s === valSecao ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Trecho citado (opcional)</label>
+                            <input type="text" id="review-comment-excerpt" maxlength="240" value="${escapeHtml(valTrecho)}" placeholder="Cole ou clique em 💬 no bloco de texto..." class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] text-slate-800 outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Comentário / Ajuste solicitado ao autor *</label>
+                        <textarea id="review-comment-text" rows="2" maxlength="500" placeholder="Descreva o que precisa ser ajustado neste trecho..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 resize-y">${escapeHtml(valTexto)}</textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="adicionarComentarioRevisao()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-comment-dots"></i>
+                            <span>Enviar Comentário ao Autor</span>
+                        </button>
+                    </div>
+                </div>
+            ` : '';
+
+            box.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-comments text-indigo-700"></i>
+                        <h3 class="text-xs font-extrabold text-indigo-950">Comentários de Revisão</h3>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${pendentes > 0 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}">
+                        ${pendentes > 0 ? `${pendentes} ajuste(s) pendente(s)` : `${comentarios.length} comentário(s)`}
+                    </span>
+                </div>
+                <div class="space-y-2 max-h-60 overflow-y-auto pr-0.5">${listaHtml}</div>
+                ${formHtml}
+            `;
+        }
+
+        window.comentarTrechoBloco = function (targetKey, blockId) {
+            if (!podeComentarRevisaoAtual(currentReport)) {
+                showToast('Salve o relatório e selecione um revisor para comentar trechos.', 'warning');
+                return;
+            }
+            const arr = getTargetBlocksArray(targetKey);
+            const blk = arr ? arr.find(b => b.id === blockId) : null;
+            let secaoLabel = '1. Capa / Informações Gerais';
+            if (targetKey === 'resumo') secaoLabel = '2. Resumo';
+            else if (targetKey === 'conclusao') secaoLabel = `${(currentReport.extraTopics || []).length + 3}. Conclusão e Recomendações`;
+            else {
+                const idxT = (currentReport.extraTopics || []).findIndex(t => t.id === targetKey);
+                if (idxT >= 0) {
+                    const t = currentReport.extraTopics[idxT];
+                    secaoLabel = `${idxT + 3}. ${t.title || 'Tópico Extra'}`;
+                }
+            }
+            const trecho = blk && blk.text ? String(blk.text).replace(/\s+/g, ' ').trim().slice(0, 180) : '';
+            switchEditorTab('dados');
+            renderReviewCommentsBox();
+            const secEl = document.getElementById('review-comment-section');
+            const excEl = document.getElementById('review-comment-excerpt');
+            const txtEl = document.getElementById('review-comment-text');
+            if (secEl) secEl.value = secaoLabel;
+            if (excEl) excEl.value = trecho;
+            if (txtEl) {
+                txtEl.focus();
+                txtEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        };
+
+        async function enviarAcaoComentarioRevisao(corpoPayload) {
+            if (!(isCloudConnected && apiConfigurada())) {
+                showToast('Banco indisponível — conecte-se para registrar comentários.', 'warning');
+                return null;
+            }
+            const resp = await fetch(API_URL + '/api/relatorios/comentar', {
+                method: 'POST',
+                headers: cabecalhosAuth(),
+                body: JSON.stringify(corpoPayload)
+            });
+            const dados = await resp.json().catch(() => ({}));
+            if (!resp.ok || !dados || !dados.ok) {
+                throw new Error((dados && dados.erro) || ('HTTP ' + resp.status));
+            }
+            if (dados.rel) sincronizarRelatorioAtualizadoComentarios(dados.rel);
+            return dados.rel;
+        }
+
+        window.adicionarComentarioRevisao = async function () {
+            if (!currentReport || !currentReport.id) return;
+            const section = document.getElementById('review-comment-section')?.value || 'Geral';
+            const excerpt = (document.getElementById('review-comment-excerpt')?.value || '').trim();
+            const comment = (document.getElementById('review-comment-text')?.value || '').trim();
+            if (comment.length < 2) {
+                showToast('Escreva um comentário descrevendo o ajuste necessário.', 'warning');
+                document.getElementById('review-comment-text')?.focus();
+                return;
+            }
+            try {
+                await enviarAcaoComentarioRevisao({ id: currentReport.id, acao: 'adicionar', section, excerpt, comment });
+                const excEl = document.getElementById('review-comment-excerpt');
+                const txtEl = document.getElementById('review-comment-text');
+                if (excEl) excEl.value = '';
+                if (txtEl) txtEl.value = '';
+                renderReviewCommentsBox();
+                showToast('Comentário de revisão enviado ao autor!', 'success');
+            } catch (err) {
+                showToast(err && err.message ? err.message : 'Erro ao enviar comentário.', 'error');
+            }
+        };
+
+        window.alternarResolucaoComentario = async function (commentId, resolved) {
+            if (!currentReport || !currentReport.id || !commentId) return;
+            try {
+                await enviarAcaoComentarioRevisao({ id: currentReport.id, acao: 'resolver', commentId, resolved });
+                renderReviewCommentsBox();
+                showToast(resolved ? 'Comentário marcado como resolvido!' : 'Comentário reaberto.', 'success');
+            } catch (err) {
+                showToast(err && err.message ? err.message : 'Erro ao atualizar comentário.', 'error');
+            }
+        };
+
+        window.excluirComentarioRevisao = async function (commentId) {
+            if (!currentReport || !currentReport.id || !commentId) return;
+            if (!confirm('Remover este comentário de revisão?')) return;
+            try {
+                await enviarAcaoComentarioRevisao({ id: currentReport.id, acao: 'excluir', commentId });
+                renderReviewCommentsBox();
+                showToast('Comentário removido.', 'success');
+            } catch (err) {
+                showToast(err && err.message ? err.message : 'Erro ao excluir comentário.', 'error');
             }
         };
 
@@ -3098,8 +3333,12 @@
                     <i class="fa-solid fa-grip-vertical text-xs"></i>
                 </span>
             `;
+            const btnComentarTrecho = (typeof podeComentarRevisaoAtual === 'function' && podeComentarRevisaoAtual(currentReport) && blk.type === 'paragraph')
+                ? `<button type="button" onclick="comentarTrechoBloco('${targetKey}', '${blk.id}')" class="w-6 h-6 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-[10px] flex items-center justify-center" title="Comentar este trecho para o autor"><i class="fa-solid fa-comment-dots"></i></button>`
+                : '';
             const moveControls = `
                 <div class="flex items-center gap-1">
+                    ${btnComentarTrecho}
                     <button type="button" onclick="moveBlock('${targetKey}', '${blk.id}', -1)" ${index === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-slate-600 text-[10px] flex items-center justify-center" title="Mover para cima">
                         <i class="fa-solid fa-chevron-up"></i>
                     </button>
@@ -4435,12 +4674,16 @@
 
             const btnSave = document.getElementById('btn-save-ni');
             const btnSaveLabel = document.getElementById('btn-save-ni-label');
-            const somenteVisualizacao = !!(currentReport.id && !podeEditarOuExcluirRelatorio(currentReport));
+            const podeEditar = !currentReport.id || podeEditarRelatorio(currentReport);
+            const somenteVisualizacao = !!(currentReport.id && !podeEditar);
+            const editandoComoRevisor = !!(currentReport.id && !podeEditarOuExcluirRelatorio(currentReport) && ehRevisorDoRelatorio(currentReport));
 
             if (currentReport.id) {
-                if (titleEl) titleEl.textContent = somenteVisualizacao ? `Visualizando ${typeLabel}: ${code}` : `Editando ${typeLabel}: ${code}`;
+                if (titleEl) titleEl.textContent = somenteVisualizacao
+                    ? `Visualizando ${typeLabel}: ${code}`
+                    : (editandoComoRevisor ? `Revisando / Editando ${typeLabel}: ${code}` : `Editando ${typeLabel}: ${code}`);
                 if (subEl) subEl.textContent = somenteVisualizacao
-                    ? 'Modo visualização (apenas administradores ou o elaborador podem editar)'
+                    ? 'Modo visualização (apenas elaborador, revisor designado ou administradores podem editar)'
                     : ((currentReport.title || '').trim() || 'Documento carregado do repositório');
             } else {
                 if (titleEl) titleEl.textContent = `Novo ${typeLabel} • Sequência Automática (${code})`;
@@ -4522,8 +4765,8 @@
                 switchEditorTab('dados');
                 return;
             }
-            if (currentReport.id && !podeEditarOuExcluirRelatorio(currentReport)) {
-                showToast('Permissão negada: apenas administradores ou quem elaborou pode editar este relatório.', 'error');
+            if (currentReport.id && !podeEditarRelatorio(currentReport)) {
+                showToast('Permissão negada: apenas o elaborador, o revisor designado ou administradores podem editar este relatório.', 'error');
                 return;
             }
             if (!currentReport.id) {
@@ -4672,6 +4915,8 @@
                     currentReport.reviewStatus = payload.reviewStatus;
                     currentReport.reviewedAt = payload.reviewedAt;
                     currentReport.reviewedBy = payload.reviewedBy;
+                    payload.reviewComments = Array.isArray(docOficialServidor.reviewComments) ? docOficialServidor.reviewComments : (payload.reviewComments || []);
+                    currentReport.reviewComments = payload.reviewComments;
                 }
 
                 // 4) Espelho local: mantém o documento (COM fotos) neste navegador;
@@ -4801,6 +5046,8 @@
                     : 'bg-[#DCE6F7] text-alupar-navy border-blue-300';
 
                 const podeAlterar = podeEditarOuExcluirRelatorio(rep);
+                const podeEditar = podeEditarRelatorio(rep);
+                const qtdAjustesPend = Array.isArray(rep.reviewComments) ? rep.reviewComments.filter(c => c && !c.resolved).length : 0;
                 return `
                     <div class="bg-white rounded-xl border border-slate-200 hover:border-blue-300 p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
                         <div class="min-w-0 space-y-1">
@@ -4817,13 +5064,14 @@
                             ${rep.reviewer ? (rep.reviewStatus === 'revisado'
                                 ? `<p class="text-[10px] font-semibold text-emerald-700"><i class="fa-solid fa-check-double"></i> Revisado por ${escapeHtml(rep.reviewer)}</p>`
                                 : `<p class="text-[10px] font-semibold text-amber-700"><i class="fa-solid fa-clock"></i> Aguardando revisão: ${escapeHtml(rep.reviewer)}</p>`) : ''}
+                            ${qtdAjustesPend > 0 ? `<p class="text-[10px] font-semibold text-indigo-700"><i class="fa-solid fa-comment-dots"></i> ${qtdAjustesPend} ajuste(s) comentado(s) pelo revisor</p>` : ''}
                             ${(rep.editadoPor || rep.criadoPor) ? `<p class="text-[10px] text-slate-400">Gravado no banco por: ${escapeHtml(rep.editadoPor || rep.criadoPor || '')}</p>` : ''}
                             ${driveInfoDoDoc(rep) ? `<p class="text-[10px] font-semibold text-emerald-700"><i class="fa-brands fa-google-drive"></i> ${escapeHtml(driveInfoDoDoc(rep))}</p>` : ''}
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="loadReportFromRepo('${rep.id}')" class="px-3 py-1.5 rounded-lg ${podeAlterar ? 'bg-[#1B3888] hover:bg-[#142864] text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'} text-[11px] font-bold flex items-center gap-1.5 transition">
-                                <i class="fa-solid ${podeAlterar ? 'fa-pen-to-square' : 'fa-eye'}"></i>
-                                <span>${podeAlterar ? 'Abrir / Editar' : 'Visualizar'}</span>
+                            <button type="button" onclick="loadReportFromRepo('${rep.id}')" class="px-3 py-1.5 rounded-lg ${podeEditar ? 'bg-[#1B3888] hover:bg-[#142864] text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'} text-[11px] font-bold flex items-center gap-1.5 transition">
+                                <i class="fa-solid ${podeEditar ? 'fa-pen-to-square' : 'fa-eye'}"></i>
+                                <span>${podeEditar ? 'Abrir / Editar' : 'Visualizar'}</span>
                             </button>
                             <button type="button" onclick="duplicateReportFromRepo('${rep.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold flex items-center gap-1.5 transition" title="Criar um novo relatório a partir deste">
                                 <i class="fa-solid fa-copy"></i>
@@ -4884,8 +5132,8 @@
             closeRepositoryModal();
 
             const code = formatDocumentCode(currentReport.docType, currentReport.year, currentReport.seqNumber);
-            if (!podeEditarOuExcluirRelatorio(currentReport)) {
-                showToast(`Documento ${code} aberto em modo visualização (apenas o elaborador ou administradores podem salvá-lo).`, 'warning');
+            if (!podeEditarRelatorio(currentReport)) {
+                showToast(`Documento ${code} aberto em modo visualização (apenas o elaborador, revisor ou administradores podem salvá-lo).`, 'warning');
             } else {
                 showToast(`Documento ${code} carregado para edição.`, 'success');
             }
@@ -4916,6 +5164,11 @@
             delete cloned.somenteLocal;
             delete cloned.officialCode;
             delete cloned.officialName;
+            delete cloned.reviewComments;
+            delete cloned.reviewStatus;
+            delete cloned.reviewedAt;
+            delete cloned.reviewedBy;
+            delete cloned.reviewerLogin;
 
             currentReport = {
                 ...base,
