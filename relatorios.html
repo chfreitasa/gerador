@@ -196,8 +196,34 @@
             cursor: nwse-resize;
         }
 
+        /* Review Highlight Marks inside A4 Preview (hidden in PDF/Print) */
+        .review-highlight-mark {
+            background: #fef08a;
+            color: #0f172a;
+            border-bottom: 2px solid #d97706;
+            border-radius: 3px;
+            padding: 0 2px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .review-highlight-mark:hover {
+            background: #fde047;
+        }
+        body.exporting-pdf .review-highlight-mark {
+            background: transparent !important;
+            border-bottom: none !important;
+            padding: 0 !important;
+            color: inherit !important;
+        }
+
         /* Print / Export Cleanup */
         @media print {
+            .review-highlight-mark {
+                background: transparent !important;
+                border-bottom: none !important;
+                padding: 0 !important;
+                color: inherit !important;
+            }
             html, body {
                 height: auto !important;
                 overflow: visible !important;
@@ -851,6 +877,42 @@
             </div>
             <div id="review-notifications-list" class="p-4 overflow-y-auto space-y-2.5 bg-slate-50 flex-1">
                 <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- BALÃO FLUTUANTE AO PASSAR O MOUSE NO TEXTO MARCADO PARA REVISÃO -->
+    <div id="review-hover-balloon" class="no-print hidden fixed z-50 w-72 sm:w-80 bg-white rounded-xl shadow-2xl border-2 border-amber-400 p-3 space-y-2 text-left" style="pointer-events:auto;">
+        <div class="flex items-center justify-between gap-2 border-b border-amber-100 pb-1.5">
+            <span id="rhb-section" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-extrabold truncate max-w-[170px]"></span>
+            <span id="rhb-author" class="text-[10px] text-slate-500 font-semibold truncate"></span>
+        </div>
+        <p id="rhb-comment" class="text-xs text-slate-900 font-medium whitespace-pre-wrap leading-relaxed"></p>
+        <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-100">
+            <button type="button" id="rhb-btn-edit" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold transition">✏️ Ir para edição</button>
+            <button type="button" id="rhb-btn-resolve" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">✅ Resolvido</button>
+        </div>
+    </div>
+
+    <!-- POPOVER FLUTUANTE AO SELECIONAR TRECHO DIRETO NO CORPO DO RELATÓRIO -->
+    <div id="review-selection-popover" class="no-print hidden fixed z-50 bg-white rounded-xl shadow-2xl border-2 border-indigo-400 p-2.5 space-y-2 w-72 sm:w-80">
+        <button type="button" id="rsp-trigger-btn" onclick="abrirFormSelecaoComentario()" class="w-full px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-comment-dots"></i>
+            <span>Comentar trecho selecionado</span>
+        </button>
+        <div id="rsp-form-wrap" class="hidden space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <span id="rsp-section-badge" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-extrabold truncate"></span>
+                <button type="button" onclick="fecharPopoverSelecaoComentario()" class="text-slate-400 hover:text-slate-700 text-xs px-1" title="Fechar">✖</button>
+            </div>
+            <div id="rsp-excerpt-preview" class="text-[11px] italic text-slate-600 bg-amber-50 border border-amber-200 rounded px-2 py-1 max-h-16 overflow-y-auto"></div>
+            <textarea id="rsp-comment-input" rows="2" maxlength="500" placeholder="Descreva o ajuste necessário neste trecho..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 resize-y"></textarea>
+            <div class="flex justify-end gap-1.5">
+                <button type="button" onclick="fecharPopoverSelecaoComentario()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">Cancelar</button>
+                <button type="button" onclick="enviarComentarioSelecaoDireta()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 transition">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Enviar</span>
+                </button>
             </div>
         </div>
     </div>
@@ -1926,6 +1988,7 @@
                 if (excEl) excEl.value = '';
                 if (txtEl) txtEl.value = '';
                 renderReviewCommentsBox();
+                renderA4Document();
                 showToast('Comentário de revisão enviado ao autor!', 'success');
             } catch (err) {
                 showToast(err && err.message ? err.message : 'Erro ao enviar comentário.', 'error');
@@ -1937,6 +2000,8 @@
             try {
                 await enviarAcaoComentarioRevisao({ id: currentReport.id, acao: 'resolver', commentId, resolved });
                 renderReviewCommentsBox();
+                renderA4Document();
+                esconderBalaoRevisao(true);
                 showToast(resolved ? 'Comentário marcado como resolvido!' : 'Comentário reaberto.', 'success');
             } catch (err) {
                 showToast(err && err.message ? err.message : 'Erro ao atualizar comentário.', 'error');
@@ -1949,11 +2014,247 @@
             try {
                 await enviarAcaoComentarioRevisao({ id: currentReport.id, acao: 'excluir', commentId });
                 renderReviewCommentsBox();
+                renderA4Document();
+                esconderBalaoRevisao(true);
                 showToast('Comentário removido.', 'success');
             } catch (err) {
                 showToast(err && err.message ? err.message : 'Erro ao excluir comentário.', 'error');
             }
         };
+
+        function irParaEdicaoPorSecao(secLabel) {
+            const s = String(secLabel || '').toLowerCase();
+            if (s.includes('resumo')) {
+                switchEditorTab('resumo');
+            } else if (s.includes('conclus')) {
+                switchEditorTab('conclusao');
+            } else {
+                const extra = (currentReport && Array.isArray(currentReport.extraTopics)) ? currentReport.extraTopics : [];
+                const achado = extra.find((t, idx) => {
+                    const tit = String((t && t.title) || '').toLowerCase();
+                    return (tit && s.includes(tit)) || s.startsWith(`${idx + 3}.`);
+                });
+                switchEditorTab(achado ? achado.id : 'dados');
+            }
+            esconderBalaoRevisao(true);
+        }
+
+        function aplicarDestaquesComentariosNoPreview(container) {
+            if (!container || !currentReport || !Array.isArray(currentReport.reviewComments)) return;
+            const pendentes = currentReport.reviewComments.filter(c => c && !c.resolved && String(c.excerpt || '').trim().length >= 3);
+            if (!pendentes.length) return;
+
+            const paragrafos = Array.from(container.querySelectorAll('.doc-paragraph, .doc-section-title, td'));
+            pendentes.forEach((c) => {
+                const alvoRaw = String(c.excerpt || '').replace(/\s+/g, ' ').trim();
+                const alvoLower = alvoRaw.toLowerCase();
+                if (!alvoLower) return;
+
+                let marcado = false;
+                for (const el of paragrafos) {
+                    if (marcado) break;
+                    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+                        acceptNode: (node) => {
+                            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+                            if (node.parentElement && node.parentElement.closest('.review-highlight-mark')) return NodeFilter.FILTER_REJECT;
+                            return NodeFilter.FILTER_ACCEPT;
+                        }
+                    });
+                    const textNodes = [];
+                    let n;
+                    while ((n = walker.nextNode())) textNodes.push(n);
+
+                    for (const tn of textNodes) {
+                        const val = tn.nodeValue;
+                        const idx = val.toLowerCase().indexOf(alvoLower);
+                        if (idx !== -1) {
+                            const before = val.slice(0, idx);
+                            const match = val.slice(idx, idx + alvoRaw.length);
+                            const after = val.slice(idx + alvoRaw.length);
+                            const frag = document.createDocumentFragment();
+                            if (before) frag.appendChild(document.createTextNode(before));
+                            const mark = document.createElement('mark');
+                            mark.className = 'review-highlight-mark';
+                            mark.dataset.commentId = c.id;
+                            mark.textContent = match;
+                            frag.appendChild(mark);
+                            if (after) frag.appendChild(document.createTextNode(after));
+                            tn.parentNode.replaceChild(frag, tn);
+                            marcado = true;
+                            break;
+                        }
+                    }
+                }
+            });
+        }
+
+        let _rhbTimer = null;
+        function mostrarBalaoRevisao(markEl) {
+            if (!markEl) return;
+            const cid = markEl.dataset.commentId;
+            const comentarios = (currentReport && Array.isArray(currentReport.reviewComments)) ? currentReport.reviewComments : [];
+            const c = comentarios.find(x => x && x.id === cid && !x.resolved);
+            if (!c) return;
+
+            clearTimeout(_rhbTimer);
+            const balloon = document.getElementById('review-hover-balloon');
+            if (!balloon) return;
+            document.getElementById('rhb-section').textContent = c.section || 'Geral';
+            document.getElementById('rhb-author').textContent = c.author ? `Por ${c.author}` : '';
+            document.getElementById('rhb-comment').textContent = c.comment || '';
+
+            const btnEdit = document.getElementById('rhb-btn-edit');
+            if (btnEdit) btnEdit.onclick = () => irParaEdicaoPorSecao(c.section);
+            const btnRes = document.getElementById('rhb-btn-resolve');
+            if (btnRes) {
+                const podeRes = !!(currentReport && currentReport.id && (podeEditarRelatorio(currentReport) || podeComentarRevisaoAtual(currentReport)));
+                btnRes.classList.toggle('hidden', !podeRes);
+                btnRes.onclick = () => alternarResolucaoComentario(c.id, true);
+            }
+
+            balloon.classList.remove('hidden');
+            const rect = markEl.getBoundingClientRect();
+            const bW = balloon.offsetWidth || 300;
+            const bH = balloon.offsetHeight || 130;
+            let left = Math.min(Math.max(12, rect.left), window.innerWidth - bW - 12);
+            let top = rect.bottom + 8;
+            if (top + bH > window.innerHeight - 12) {
+                top = Math.max(12, rect.top - bH - 8);
+            }
+            balloon.style.left = `${left}px`;
+            balloon.style.top = `${top}px`;
+        }
+
+        function esconderBalaoRevisao(imediato = false) {
+            clearTimeout(_rhbTimer);
+            const balloon = document.getElementById('review-hover-balloon');
+            if (!balloon) return;
+            if (imediato) {
+                balloon.classList.add('hidden');
+            } else {
+                _rhbTimer = setTimeout(() => balloon.classList.add('hidden'), 200);
+            }
+        }
+
+        let _selecaoDiretaAtual = { section: '1. Capa / Informações Gerais', excerpt: '' };
+
+        function detectarSecaoPorElementoPreview(node) {
+            let el = node && node.nodeType === 3 ? node.parentElement : node;
+            if (!el) return '1. Capa / Informações Gerais';
+            const sheetBody = el.closest('.sheet-body');
+            if (!sheetBody) return '1. Capa / Informações Gerais';
+            const titulos = Array.from(sheetBody.querySelectorAll('.doc-section-title'));
+            let ultimoTitulo = '';
+            for (const t of titulos) {
+                if (t.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                    ultimoTitulo = (t.textContent || '').trim();
+                }
+            }
+            if (!ultimoTitulo) return '1. Capa / Informações Gerais';
+            const secoes = obterSecoesDisponiveisComentario();
+            const match = secoes.find(s => s.toLowerCase().includes(ultimoTitulo.toLowerCase()) || ultimoTitulo.toLowerCase().includes(s.toLowerCase()));
+            return match || ultimoTitulo;
+        }
+
+        window.abrirFormSelecaoComentario = function () {
+            document.getElementById('rsp-trigger-btn')?.classList.add('hidden');
+            document.getElementById('rsp-form-wrap')?.classList.remove('hidden');
+            document.getElementById('rsp-section-badge').textContent = _selecaoDiretaAtual.section;
+            document.getElementById('rsp-excerpt-preview').textContent = `“${_selecaoDiretaAtual.excerpt}”`;
+            const inp = document.getElementById('rsp-comment-input');
+            if (inp) {
+                inp.value = '';
+                inp.focus();
+            }
+        };
+
+        window.fecharPopoverSelecaoComentario = function () {
+            const pop = document.getElementById('review-selection-popover');
+            if (pop) pop.classList.add('hidden');
+            document.getElementById('rsp-trigger-btn')?.classList.remove('hidden');
+            document.getElementById('rsp-form-wrap')?.classList.add('hidden');
+        };
+
+        window.enviarComentarioSelecaoDireta = async function () {
+            if (!currentReport || !currentReport.id) return;
+            const comment = (document.getElementById('rsp-comment-input')?.value || '').trim();
+            if (comment.length < 2) {
+                showToast('Escreva um comentário para o autor.', 'warning');
+                document.getElementById('rsp-comment-input')?.focus();
+                return;
+            }
+            try {
+                await enviarAcaoComentarioRevisao({
+                    id: currentReport.id,
+                    acao: 'adicionar',
+                    section: _selecaoDiretaAtual.section,
+                    excerpt: _selecaoDiretaAtual.excerpt,
+                    comment
+                });
+                fecharPopoverSelecaoComentario();
+                window.getSelection()?.removeAllRanges();
+                renderReviewCommentsBox();
+                renderA4Document();
+                showToast('Trecho destacado e comentário enviado ao autor!', 'success');
+            } catch (err) {
+                showToast(err && err.message ? err.message : 'Erro ao enviar comentário.', 'error');
+            }
+        };
+
+        function inicializarInteracoesComentariosPreview() {
+            const pagesCont = document.getElementById('a4-pages-container');
+            const balloon = document.getElementById('review-hover-balloon');
+            if (pagesCont) {
+                pagesCont.addEventListener('mouseover', (e) => {
+                    const mark = e.target && e.target.closest ? e.target.closest('.review-highlight-mark') : null;
+                    if (mark) mostrarBalaoRevisao(mark);
+                });
+                pagesCont.addEventListener('mouseout', (e) => {
+                    const mark = e.target && e.target.closest ? e.target.closest('.review-highlight-mark') : null;
+                    if (mark) esconderBalaoRevisao(false);
+                });
+                pagesCont.addEventListener('mouseup', () => {
+                    if (!podeComentarRevisaoAtual(currentReport)) return;
+                    const sel = window.getSelection();
+                    if (!sel || sel.isCollapsed) return;
+                    const texto = sel.toString().replace(/\s+/g, ' ').trim();
+                    if (texto.length < 3) return;
+                    const range = sel.getRangeAt(0);
+                    if (!pagesCont.contains(range.commonAncestorContainer)) return;
+
+                    _selecaoDiretaAtual = {
+                        section: detectarSecaoPorElementoPreview(range.startContainer),
+                        excerpt: texto.slice(0, 240)
+                    };
+                    const pop = document.getElementById('review-selection-popover');
+                    if (!pop) return;
+                    document.getElementById('rsp-trigger-btn')?.classList.remove('hidden');
+                    document.getElementById('rsp-form-wrap')?.classList.add('hidden');
+                    pop.classList.remove('hidden');
+
+                    const rect = range.getBoundingClientRect();
+                    const pW = pop.offsetWidth || 288;
+                    const left = Math.min(Math.max(12, rect.left), window.innerWidth - pW - 12);
+                    const top = Math.max(12, rect.top - 48);
+                    pop.style.left = `${left}px`;
+                    pop.style.top = `${top}px`;
+                });
+            }
+            if (balloon) {
+                balloon.addEventListener('mouseenter', () => clearTimeout(_rhbTimer));
+                balloon.addEventListener('mouseleave', () => esconderBalaoRevisao(false));
+            }
+            document.addEventListener('mousedown', (e) => {
+                const pop = document.getElementById('review-selection-popover');
+                if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target)) {
+                    const pagesEl = document.getElementById('a4-pages-container');
+                    if (!pagesEl || !pagesEl.contains(e.target)) {
+                        fecharPopoverSelecaoComentario();
+                    }
+                }
+            });
+        }
+        inicializarInteracoesComentariosPreview();
 
         async function iniciarRepositorio() {
             carregarLojaLocal();
@@ -4533,6 +4834,9 @@
             ].join('');
 
             container.innerHTML = sheetsHTML;
+            if (typeof aplicarDestaquesComentariosNoPreview === 'function') {
+                aplicarDestaquesComentariosNoPreview(container);
+            }
 
             const pageBadge = document.getElementById('page-count-badge');
             if (pageBadge) {
@@ -5445,6 +5749,7 @@
             const handles = Array.from(pagesContainer.querySelectorAll('.inspection-box-handle'));
 
             try {
+                document.body.classList.add('exporting-pdf');
                 pagesContainer.style.transform = 'scale(1)';
                 pagesContainer.style.marginBottom = '0px';
                 handles.forEach((h) => { h.style.display = 'none'; });
@@ -5480,6 +5785,7 @@
                 const base64Pdf = dataUri.substring(dataUri.indexOf(',') + 1);
                 return { pdf, base64Pdf };
             } finally {
+                document.body.classList.remove('exporting-pdf');
                 if (typeof restoreImages === 'function') restoreImages();
                 if (typeof restoreSVGs === 'function') restoreSVGs();
                 handles.forEach((h) => { h.style.display = ''; });
