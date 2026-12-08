@@ -1899,7 +1899,10 @@
                 <h2 style="margin:0; font-size:1.25em; color:var(--alupar-blue);">👥 Gerenciamento de Usuários e Aprovações</h2>
                 <p style="margin:4px 0 0; font-size:0.86em; color:#64748b;">Cadastre, edite, aprove solicitações e consulte os logs de auditoria do sistema (exclusivo Administradores).</p>
             </div>
-            <button id="btnAbrirAuditoria" class="btn-export audit" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalAuditoria()">📜 Trilha de Auditoria (<span id="countLogs">0</span>)</button>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn-export users" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalNovoUsuario()">➕ Adicionar Usuário</button>
+                <button id="btnAbrirAuditoria" class="btn-export audit" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalAuditoria()">📜 Trilha de Auditoria (<span id="countLogs">0</span>)</button>
+            </div>
         </div>
 
         <div class="container-box">
@@ -1909,8 +1912,55 @@
                 <div id="listaSolicitacoesPendentes"></div>
             </div>
 
-            <!-- CRIAÇÃO DIRETA PELO ADMIN COM DEFINIÇÃO DE LOTAÇÃO -->
-            <div class="user-form-grid">
+            <!-- FILTROS DE BUSCA DA LISTA DE USUÁRIOS -->
+            <div class="user-filter-bar">
+                <div>
+                    <label>🔍 Buscar por Nome ou Login</label>
+                    <input type="text" id="filtroUsuarioBusca" placeholder="Digite nome, sobrenome ou login..." oninput="renderListaUsuariosModal()">
+                </div>
+                <div>
+                    <label>🏷️ Equipe / Setor</label>
+                    <select id="filtroUsuarioSetor" onchange="renderListaUsuariosModal()">
+                        <option value="TODOS">Todos os Setores</option>
+                        <option value="TELECOM">TELECOM</option>
+                        <option value="SPCS">SPCS</option>
+                        <option value="OPERAÇÃO">OPERAÇÃO</option>
+                        <option value="EAT">EAT</option>
+                        <option value="LT">LT</option>
+                    </select>
+                </div>
+                <div>
+                    <label>🏢 Projeto</label>
+                    <select id="filtroUsuarioProjeto" onchange="renderListaUsuariosModal()">
+                        <option value="TODOS">Todos os Projetos</option>
+                        <option value="ETB">ETB</option>
+                        <option value="TBO">TBO</option>
+                        <option value="ETAP">ETAP</option>
+                        <option value="SEM">Sem Projeto</option>
+                    </select>
+                </div>
+                <div style="justify-content:flex-end;">
+                    <span id="contadorUsuariosFiltrados" style="font-size:0.8em; font-weight:700; color:#475569; white-space:nowrap; padding:0 4px 8px;">0 usuário(s)</span>
+                </div>
+            </div>
+
+            <div id="listaUsuariosSistema"></div>
+            <div class="log-footer" style="margin-top:14px; border-radius:8px;">
+                <small style="color:#64748b;" id="rodapeInfoPermissao">Clique no nome de qualquer usuário para abrir a caixa de configuração e edição.</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE CADASTRO DE NOVO USUÁRIO (ADMIN) -->
+<div class="modal-overlay" id="modalNovoUsuario" onclick="if(event.target===this) fecharModalNovoUsuario()">
+    <div class="modal-card" style="max-width: 620px;">
+        <div class="modal-header">
+            <h3>➕ Adicionar Novo Usuário</h3>
+            <button class="btn-close-modal" onclick="fecharModalNovoUsuario()">✖</button>
+        </div>
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="user-edit-modal-grid">
                 <div>
                     <label>Usuário (Login)</label>
                     <input type="text" id="novoUserLogin" placeholder="Ex: rsilva" autocomplete="off">
@@ -1957,55 +2007,19 @@
                     <label>Celular</label>
                     <input type="text" id="novoUserCelular" placeholder="(74) 9 9999-9999" autocomplete="off">
                 </div>
-                <div>
+                <div style="grid-column: 1 / -1;">
                     <label>Senha Inicial</label>
                     <input type="text" id="novoUserSenha" placeholder="Mínimo 8 caracteres" autocomplete="off">
                 </div>
-                <button class="main-btn" style="margin:0; height:40px; padding:0 16px;" onclick="criarNovoUsuario()">➕ Criar</button>
-                
-                <!-- Opção exclusiva para o usuário Master (alupar) -->
-                <label class="master-role-check" id="boxMasterRoleCheck">
-                    <input type="checkbox" id="novoUserAdminCheck">
-                    Definir este novo usuário como Administrador (Exclusivo Master Alupar)
-                </label>
             </div>
-            <div class="error-msg" id="msgErroUsuario" style="margin-top:0; margin-bottom:10px;"></div>
-
-            <!-- FILTROS DE BUSCA DA LISTA DE USUÁRIOS -->
-            <div class="user-filter-bar">
-                <div>
-                    <label>🔍 Buscar por Nome ou Login</label>
-                    <input type="text" id="filtroUsuarioBusca" placeholder="Digite nome, sobrenome ou login..." oninput="renderListaUsuariosModal()">
-                </div>
-                <div>
-                    <label>🏷️ Equipe / Setor</label>
-                    <select id="filtroUsuarioSetor" onchange="renderListaUsuariosModal()">
-                        <option value="TODOS">Todos os Setores</option>
-                        <option value="TELECOM">TELECOM</option>
-                        <option value="SPCS">SPCS</option>
-                        <option value="OPERAÇÃO">OPERAÇÃO</option>
-                        <option value="EAT">EAT</option>
-                        <option value="LT">LT</option>
-                    </select>
-                </div>
-                <div>
-                    <label>🏢 Projeto</label>
-                    <select id="filtroUsuarioProjeto" onchange="renderListaUsuariosModal()">
-                        <option value="TODOS">Todos os Projetos</option>
-                        <option value="ETB">ETB</option>
-                        <option value="TBO">TBO</option>
-                        <option value="ETAP">ETAP</option>
-                        <option value="SEM">Sem Projeto</option>
-                    </select>
-                </div>
-                <div style="justify-content:flex-end;">
-                    <span id="contadorUsuariosFiltrados" style="font-size:0.8em; font-weight:700; color:#475569; white-space:nowrap; padding:0 4px 8px;">0 usuário(s)</span>
-                </div>
-            </div>
-
-            <div id="listaUsuariosSistema"></div>
-            <div class="log-footer" style="margin-top:14px; border-radius:8px;">
-                <small style="color:#64748b;" id="rodapeInfoPermissao">Clique no nome de qualquer usuário para abrir a caixa de configuração e edição.</small>
+            <label class="master-role-check" id="boxMasterRoleCheck" style="padding-top:0;">
+                <input type="checkbox" id="novoUserAdminCheck">
+                Definir este novo usuário como Administrador (Exclusivo Master Alupar)
+            </label>
+            <div class="error-msg" id="msgErroUsuario" style="margin:0;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding-top:4px;">
+                <button type="button" class="btn-cancel" style="width:auto; margin:0; padding:0 16px;" onclick="fecharModalNovoUsuario()">Cancelar</button>
+                <button type="button" class="main-btn" style="width:auto; margin:0; padding:0 20px;" onclick="criarNovoUsuario()">➕ Criar Usuário</button>
             </div>
         </div>
     </div>
@@ -4367,9 +4381,34 @@ async function criarNovoUsuario() {
     document.getElementById('novoUserAdminCheck').checked = false;
 
     await saveDB();
+    fecharModalNovoUsuario();
     aplicarLotacaoUsuarioNoFormulario();
     renderListaUsuariosModal();
     renderFerias();
+}
+
+function abrirModalNovoUsuario() {
+    if (!isAdmin()) return;
+    const loginInp = document.getElementById('novoUserLogin');
+    const nomeInp = document.getElementById('novoUserNome');
+    const celInp = document.getElementById('novoUserCelular');
+    const senhaInp = document.getElementById('novoUserSenha');
+    const checkAdmin = document.getElementById('novoUserAdminCheck');
+    const boxMaster = document.getElementById('boxMasterRoleCheck');
+    const errEl = document.getElementById('msgErroUsuario');
+    if (loginInp) loginInp.value = '';
+    if (nomeInp) nomeInp.value = '';
+    if (celInp) celInp.value = '';
+    if (senhaInp) senhaInp.value = '';
+    if (checkAdmin) checkAdmin.checked = false;
+    if (boxMaster) boxMaster.style.display = isMaster() ? 'flex' : 'none';
+    if (errEl) errEl.style.display = 'none';
+    document.getElementById('modalNovoUsuario')?.classList.add('open');
+    if (loginInp) loginInp.focus();
+}
+
+function fecharModalNovoUsuario() {
+    document.getElementById('modalNovoUsuario')?.classList.remove('open');
 }
 
 async function salvarDadosUsuario(loginAlvo) {
