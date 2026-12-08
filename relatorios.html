@@ -2197,7 +2197,11 @@
             try {
                 const resp = await fetch(API_URL + '/api/relatorios', { headers: cabecalhosAuth() });
                 const dados = await resp.json().catch(() => ({}));
-                if (!resp.ok) throw new Error(dados.erro || ('HTTP ' + resp.status));
+                if (!resp.ok) {
+                const e = new Error(dados.erro || ('HTTP ' + resp.status));
+                e.status = resp.status;
+                throw e;
+            }
                 const dadosRel = (dados.relatorios && typeof dados.relatorios === 'object') ? dados.relatorios : {};
                 listaServidor = (Array.isArray(dadosRel.lista) ? dadosRel.lista : []).slice();
                 yearCountersMap = Object.assign({}, (dadosRel.contadores && typeof dadosRel.contadores === 'object') ? dadosRel.contadores : {});
@@ -2321,7 +2325,11 @@
                 e.duplicado = true;
                 throw e;
             }
-            if (!resp.ok) throw new Error(dados.erro || ('HTTP ' + resp.status));
+            if (!resp.ok) {
+                const e = new Error(dados.erro || ('HTTP ' + resp.status));
+                e.status = resp.status;
+                throw e;
+            }
 
             const docServidor = dados.rel || docParaEnviar;
             if (dados.contadores && typeof dados.contadores === 'object') {
@@ -5045,61 +5053,81 @@
                 delete payload.id;
 
                 // 1) Identificador estável do documento (mantido entre navegador e banco)
+                const eraNovoDoc = !currentReport.id;
                 if (!currentReport.id) currentReport.id = gerarIdDocumento();
 
-                // 1.5) GOOGLE DRIVE — envia as fotos novas/alteradas para a pasta do
-                //      documento e anexa ao documento o mapa de IDs dos arquivos.
-                try {
-                    const resDrive = await subirFotosAoDrive(payload, (feitas, total) => {
-                        if (label) label.textContent = `Enviando foto ${feitas}/${total} ao Google Drive...`;
-                    });
-                    if (resDrive) {
-                        payload.drive = Object.assign({}, payload.drive || {}, {
-                            pasta: resDrive.pasta,
-                            fotos: resDrive.fotos,
-                            atualizadoEm: new Date().toISOString()
-                        });
-                        if (resDrive.enviadas > 0) {
-                            showToast(`${resDrive.enviadas} foto(s) arquivada(s) na pasta ${resDrive.pasta} do Google Drive.`, 'success');
-                        }
-                    }
-                    if (driveConfigurado() && window.html2canvas && window.jspdf?.jsPDF) {
-                        if (label) label.textContent = 'Gerando PDF para o Google Drive...';
-                        const { base64Pdf } = await gerarPdfDocumento({ scale: 2.2 });
-                        const rev = revisaoAtualDoc(payload);
-                        const eraSubstituicao = !!idPdfAnteriorDaRevisao(payload);
-                        if (label) label.textContent = 'Arquivando PDF no Google Drive...';
-                        const rPdf = await subirPdfAoDrive(base64Pdf, payload);
-                        if (rPdf && rPdf.id) {
-                            registrarPdfNoDocDrive(payload, rPdf);
-                            showToast(
-                                eraSubstituicao
-                                    ? `PDF Rev ${rev} atualizado no Google Drive.`
-                                    : `Nova revisão (Rev ${rev}) gerada no Google Drive.`,
-                                'success'
-                            );
-                        }
-                    }
-                } catch (errDrive) {
-                    console.warn('Drive indisponível; arquivos permanecem apenas neste navegador:', errDrive);
-                    showToast('Não foi possível arquivar no Drive — os dados continuam salvos neste navegador.', 'warning');
-                }
-
-                // 2) Gravação no BANCO DE DADOS da equipe (JSONBin via Worker)
+                // 1.5) BANCO PRIMEIRO — garante permissão, código único e espaço no banco
+                //      antes de enviar qualquer foto/PDF para o Google Drive.
                 let docOficialServidor = null;
+                let bancoAceitou = false;
                 if (isCloudConnected && apiConfigurada()) {
                     try {
+                        if (label) label.textContent = 'Validando e gravando no banco...';
                         docOficialServidor = await salvarNoBanco(Object.assign({}, payload, { id: currentReport.id }));
+                        bancoAceitou = !!docOficialServidor;
                     } catch (errBanco) {
+                        if (eraNovoDoc) currentReport.id = null;
                         if (errBanco && errBanco.duplicado) {
                             throw new Error(`DUPLICATE_CODE:${officialCode}`);
                         }
+                        if (errBanco && (errBanco.status === 400 || errBanco.status === 401 || errBanco.status === 403 || errBanco.status === 413)) {
+                            showToast(errBanco.message || 'O servidor recusou o salvamento do relatório.', 'error');
+                            return;
+                        }
                         console.warn('Falha ao gravar no banco; mantendo apenas neste navegador:', errBanco);
                         definirStatusBanco(false, 'banco indisponível — documento salvo localmente');
-                        showToast('Banco indisponível: o documento foi salvo apenas neste navegador.', 'warning');
+                        showToast('Banco indisponível: o documento foi salvo apenas neste navegador (não enviado ao Drive).', 'warning');
                     }
                 } else if (isSequenceNumberTaken(docType, yr, seqToUse, currentReport.id)) {
+                    if (eraNovoDoc) currentReport.id = null;
                     throw new Error(`DUPLICATE_CODE:${officialCode}`);
+                }
+
+                // 2) GOOGLE DRIVE — só envia fotos e PDF depois que o banco confirmou o registro
+                if (bancoAceitou) {
+                    let houveAlteracaoDrive = false;
+                    try {
+                        const resDrive = await subirFotosAoDrive(payload, (feitas, total) => {
+                            if (label) label.textContent = `Enviando foto ${feitas}/${total} ao Google Drive...`;
+                        });
+                        if (resDrive) {
+                            payload.drive = Object.assign({}, payload.drive || {}, {
+                                pasta: resDrive.pasta,
+                                fotos: resDrive.fotos,
+                                atualizadoEm: new Date().toISOString()
+                            });
+                            if (resDrive.enviadas > 0) {
+                                houveAlteracaoDrive = true;
+                                showToast(`${resDrive.enviadas} foto(s) arquivada(s) na pasta ${resDrive.pasta} do Google Drive.`, 'success');
+                            }
+                        }
+                        if (driveConfigurado() && window.html2canvas && window.jspdf?.jsPDF) {
+                            if (label) label.textContent = 'Gerando PDF para o Google Drive...';
+                            const { base64Pdf } = await gerarPdfDocumento({ scale: 2.2 });
+                            const rev = revisaoAtualDoc(payload);
+                            const eraSubstituicao = !!idPdfAnteriorDaRevisao(payload);
+                            if (label) label.textContent = 'Arquivando PDF no Google Drive...';
+                            const rPdf = await subirPdfAoDrive(base64Pdf, payload);
+                            if (rPdf && rPdf.id) {
+                                registrarPdfNoDocDrive(payload, rPdf);
+                                houveAlteracaoDrive = true;
+                                showToast(
+                                    eraSubstituicao
+                                        ? `PDF Rev ${rev} atualizado no Google Drive.`
+                                        : `Nova revisão (Rev ${rev}) gerada no Google Drive.`,
+                                    'success'
+                                );
+                            }
+                        }
+                        if (houveAlteracaoDrive) {
+                            if (label) label.textContent = 'Vinculando arquivos do Drive ao banco...';
+                            const atualizadoDrive = await salvarNoBanco(Object.assign({}, payload, { id: currentReport.id }));
+                            if (atualizadoDrive) docOficialServidor = atualizadoDrive;
+                        }
+                    } catch (errDrive) {
+                        console.warn('Drive indisponível; documento já salvo no banco e fotos neste navegador:', errDrive);
+                        showToast('Documento salvo no banco, mas não foi possível arquivar no Drive agora.', 'warning');
+                    }
                 }
 
                 // 3) Carimbo de autoria (o banco também carimba no servidor)
