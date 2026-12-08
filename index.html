@@ -1275,6 +1275,9 @@
             </div>
             <div class="user-session-box">
                 <span class="operator-badge" id="badgeOperadorPortal">👤 Operador</span>
+                <button type="button" class="btn-top-action" id="btnPortalGerenciarUsuarios" style="display:none;" onclick="irParaUsuarios()" title="Gerenciar usuários, aprovações e trilha de auditoria">
+                    👥 Gerenciar Usuários <span class="pill-notif" id="badgeCountPendentes" style="display:none;">0</span>
+                </button>
                 <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
             </div>
         </div>
@@ -1715,10 +1718,6 @@
 
             <!-- Barra inteira visível exclusivamente para Administradores -->
             <div class="export-toolbar" id="toolbarAdmin">
-                <button id="btnGerenciarUsuarios" class="btn-export users" onclick="abrirModalUsuarios()">
-                    👥 Gerenciar Usuários <span class="pill-notif" id="badgeCountPendentes" style="display:none;">0</span>
-                </button>
-                <button id="btnAbrirAuditoria" class="btn-export audit" onclick="abrirModalAuditoria()">📜 Trilha de Auditoria (<span id="countLogs">0</span>)</button>
                 <button id="btnExportarCSV" class="btn-export csv" onclick="exportarCSV()">📊 Exportar Excel (CSV)</button>
                 <button id="btnImprimirPDF" class="btn-export print" onclick="imprimirRelatorio()">🖨️ Imprimir / Salvar PDF</button>
                 <button id="btnToggleBloqueioFerias" class="btn-export" style="display:none; background:#475569;" onclick="alternarBloqueioFeriasMaster()">🔓 Bloquear Edição de Férias</button>
@@ -1765,14 +1764,33 @@
     </div>
 </div>
 
-<!-- MODAL DE GESTÃO DE USUÁRIOS E APROVAÇÃO DE SOLICITAÇÕES -->
-<div class="modal-overlay" id="modalUsuarios" onclick="if(event.target===this) fecharModalUsuarios()">
-    <div class="modal-card" style="max-width: 860px;">
-        <div class="modal-header">
-            <h3>👥 Gerenciamento de Usuários e Aprovações</h3>
-            <button class="btn-close-modal" onclick="fecharModalUsuarios()">✖</button>
+<!-- PÁGINA EXCLUSIVA ADMIN: GESTÃO DE USUÁRIOS, APROVAÇÕES E LOGS -->
+<div id="page-usuarios" class="page">
+    <header class="alupar-topbar">
+        <div class="topbar-content">
+            <div class="brand-group">
+                <a href="#portal" onclick="event.preventDefault(); irParaPortal();" class="alupar-logo" style="text-decoration:none; cursor:pointer;" title="Voltar ao portal de módulos">Al<span class="upar-bar">upar</span></a>
+                <div class="brand-divider"></div>
+                <h1 class="page-title">Gerenciamento de Usuários - Regional Nordeste</h1>
+            </div>
+            <div class="user-session-box">
+                <span class="operator-badge" id="badgeOperadorUsuarios">👤 Operador</span>
+                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
+                <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
+            </div>
         </div>
-        <div class="modal-body">
+    </header>
+
+    <div class="app-container" style="max-width: 1020px;">
+        <div class="container-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:16px 20px;">
+            <div>
+                <h2 style="margin:0; font-size:1.25em; color:var(--alupar-blue);">👥 Gerenciamento de Usuários e Aprovações</h2>
+                <p style="margin:4px 0 0; font-size:0.86em; color:#64748b;">Cadastre, edite, aprove solicitações e consulte os logs de auditoria do sistema (exclusivo Administradores).</p>
+            </div>
+            <button id="btnAbrirAuditoria" class="btn-export audit" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalAuditoria()">📜 Trilha de Auditoria (<span id="countLogs">0</span>)</button>
+        </div>
+
+        <div class="container-box">
             <!-- SEÇÃO DE SOLICITAÇÕES DE ACESSO PENDENTES -->
             <div class="pending-section-box" id="secaoSolicitacoesPendentes">
                 <h4 class="pending-section-title">🔔 Solicitações de Criação de Usuário Pendentes (<span id="countPendentesModal">0</span>)</h4>
@@ -1842,9 +1860,9 @@
             <div class="error-msg" id="msgErroUsuario" style="margin-top:0; margin-bottom:10px;"></div>
             
             <div id="listaUsuariosSistema"></div>
-        </div>
-        <div class="log-footer">
-            <small style="color:#64748b;" id="rodapeInfoPermissao">A Equipe e a Subestação vinculadas ao usuário ficam travadas no formulário de férias de usuários comuns.</small>
+            <div class="log-footer" style="margin-top:14px; border-radius:8px;">
+                <small style="color:#64748b;" id="rodapeInfoPermissao">A Equipe e a Subestação vinculadas ao usuário ficam travadas no formulário de férias de usuários comuns.</small>
+            </div>
         </div>
     </div>
 </div>
@@ -2342,6 +2360,31 @@ function irParaSobreaviso() {
     window.scrollTo(0, 0);
 }
 
+function irParaUsuarios() {
+    if (!isAdmin()) {
+        alert("Acesso restrito: apenas administradores podem gerenciar usuários.");
+        irParaPortal();
+        return;
+    }
+    const loginInp = document.getElementById('novoUserLogin');
+    const nomeInp = document.getElementById('novoUserNome');
+    const senhaInp = document.getElementById('novoUserSenha');
+    const checkAdmin = document.getElementById('novoUserAdminCheck');
+    const boxMaster = document.getElementById('boxMasterRoleCheck');
+    const countLogsEl = document.getElementById('countLogs');
+    if (loginInp) loginInp.value = '';
+    if (nomeInp) nomeInp.value = '';
+    if (senhaInp) senhaInp.value = '';
+    if (checkAdmin) checkAdmin.checked = false;
+    if (boxMaster) boxMaster.style.display = isMaster() ? 'flex' : 'none';
+    if (countLogsEl) countLogsEl.innerText = (dbCache.logs || []).length;
+
+    renderListaUsuariosModal();
+    mostrarPagina('page-usuarios');
+    if (location.hash !== '#usuarios') location.hash = '#usuarios';
+    window.scrollTo(0, 0);
+}
+
 async function navigate() {
     // Tela de configuração/migração (uso exclusivo do responsável; o Worker exige o Token de Configuração)
     if (location.hash === '#configuracao') {
@@ -2395,7 +2438,25 @@ async function navigate() {
 
     // Sincroniza os selos do portal com os dados oficiais da sessão
     const badgePortal = document.getElementById('badgeOperadorPortal');
-    if (badgePortal) badgePortal.innerText = badge.innerText;
+    if (badgePortal) {
+        badgePortal.innerText = badge.innerText;
+        badgePortal.classList.toggle('is-admin', isAdmin());
+    }
+    const btnPortalUsers = document.getElementById('btnPortalGerenciarUsuarios');
+    if (btnPortalUsers) btnPortalUsers.style.display = isAdmin() ? 'inline-flex' : 'none';
+    const badgeUsuarios = document.getElementById('badgeOperadorUsuarios');
+    if (badgeUsuarios) {
+        badgeUsuarios.innerText = badge.innerText;
+        badgeUsuarios.classList.toggle('is-admin', isAdmin());
+    }
+    const qtdPendNav = (dbCache.solicitacoes || []).length;
+    const badgePendNav = document.getElementById('badgeCountPendentes');
+    if (badgePendNav) {
+        badgePendNav.style.display = (isAdmin() && qtdPendNav > 0) ? 'inline-block' : 'none';
+        badgePendNav.innerText = qtdPendNav;
+    }
+    const countLogsNav = document.getElementById('countLogs');
+    if (countLogsNav) countLogsNav.innerText = (dbCache.logs || []).length;
     const badgeAtivos = document.getElementById('badgeOperadorAtivos');
     if (badgeAtivos) badgeAtivos.innerText = badge.innerText;
     const badgeSobreaviso = document.getElementById('badgeOperadorSobreaviso');
@@ -2425,6 +2486,9 @@ async function navigate() {
         irParaGestaoAtivos();
     } else if (location.hash === '#sobreaviso') {
         irParaSobreaviso();
+    } else if (location.hash === '#usuarios') {
+        if (isAdmin()) irParaUsuarios();
+        else irParaPortal();
     } else {
         irParaPortal();
     }
@@ -3979,22 +4043,13 @@ function mostrarErroUsuario(msg) {
 }
 
 function abrirModalUsuarios() {
-    if (!isAdmin()) {
-        return alert("Acesso restrito: apenas administradores podem gerenciar usuários.");
-    }
-    document.getElementById('novoUserLogin').value = '';
-    document.getElementById('novoUserNome').value = '';
-    document.getElementById('novoUserSenha').value = '';
-    document.getElementById('novoUserAdminCheck').checked = false;
-
-    document.getElementById('boxMasterRoleCheck').style.display = isMaster() ? 'flex' : 'none';
-
-    renderListaUsuariosModal();
-    document.getElementById('modalUsuarios').classList.add('open');
+    irParaUsuarios();
 }
 
 function fecharModalUsuarios() {
-    document.getElementById('modalUsuarios').classList.remove('open');
+    if (document.getElementById('page-usuarios')?.classList.contains('active')) {
+        irParaPortal();
+    }
 }
 
 async function aprovarSolicitacaoUsuario(idSolicitacao) {
@@ -6287,8 +6342,17 @@ async function sincronizarIndexEmSegundoPlano(forcar = false) {
         if (document.getElementById('page-sobreaviso')?.classList.contains('active')) {
             renderSobreaviso();
         }
-        if (document.getElementById('modalUsuarios')?.classList.contains('open')) {
-            renderListaUsuariosModal();
+        const countLogsSync = document.getElementById('countLogs');
+        if (countLogsSync) countLogsSync.innerText = (dbCache.logs || []).length;
+        const badgePendSync = document.getElementById('badgeCountPendentes');
+        const qtdPendSync = (dbCache.solicitacoes || []).length;
+        if (badgePendSync) {
+            badgePendSync.style.display = (isAdmin() && qtdPendSync > 0) ? 'inline-block' : 'none';
+            badgePendSync.innerText = qtdPendSync;
+        }
+        if (document.getElementById('page-usuarios')?.classList.contains('active')) {
+            if (isAdmin()) renderListaUsuariosModal();
+            else irParaPortal();
         }
         if (document.getElementById('modalAuditoria')?.classList.contains('open')) {
             abrirModalAuditoria();
