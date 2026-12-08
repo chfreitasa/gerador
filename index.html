@@ -2061,9 +2061,16 @@
                 </div>
             </div>
             <div class="error-msg" id="msgErroEditarUsuario" style="margin:0;"></div>
-            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding-top:4px;">
-                <button type="button" class="btn-cancel" style="width:auto; margin:0; padding:0 16px;" onclick="fecharModalEditarUsuario()">Cancelar</button>
-                <button type="button" class="main-btn" style="width:auto; margin:0; padding:0 20px;" onclick="salvarEdicaoModalUsuario()">💾 Salvar Alterações</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:6px; border-top:1px solid #e2e8f0;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" id="btnModalToggleAdmin" class="btn-role-toggle" style="display:none; height:38px; padding:0 12px;" onclick="alternarPermissaoAdminModal()">Tornar Admin</button>
+                    <button type="button" id="btnModalExcluirUsuario" class="btn-reject" style="display:none; height:38px; padding:0 12px;" onclick="excluirUsuarioModal()">🗑️ Excluir Usuário</button>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn-cancel" style="width:auto; margin:0; padding:0 16px; height:38px;" onclick="fecharModalEditarUsuario()">Fechar</button>
+                    <button type="button" id="btnModalHabilitarEdicao" class="main-btn" style="width:auto; margin:0; padding:0 18px; height:38px; background:var(--alupar-blue);" onclick="habilitarEdicaoModalUsuario()">✏️ Editar</button>
+                    <button type="button" id="btnModalSalvarEdicao" class="main-btn" style="display:none; width:auto; margin:0; padding:0 20px; height:38px;" onclick="salvarEdicaoModalUsuario()">💾 Salvar Alterações</button>
+                </div>
             </div>
         </div>
     </div>
@@ -4620,47 +4627,18 @@ function renderListaUsuariosModal() {
 
     container.innerHTML = chaves.map(loginKey => {
         const u = mapa[loginKey];
-        const roleClass = u.role === 'master' ? 'master' : (u.role === 'admin' ? 'admin' : 'user');
-        const roleLabel = u.role === 'master' ? 'MASTER' : (u.role === 'admin' ? 'ADMIN' : 'USUÁRIO');
         const nomeFormatado = u.label || loginKey;
         const nomeSeguroHtml = escapeHtml(nomeFormatado);
         const loginSeguroJs = escapeHtml(loginKey).replace(/'/g, '&#39;');
-        const setorAtual = u.setor || 'TELECOM';
-        const seAtual = u.subestacao || 'SE JZT';
-        const projetoAtual = u.projeto || '';
-        const celularAtual = u.celular || '';
-
-        const trocouSenha = u.senhaAlteradaPeloUsuario && u.hash;
-        const pillSenhaStatus = trocouSenha
-            ? '<span class="status-pass-pill ok">✓ Senha Pessoal Definida</span>'
-            : '<span class="status-pass-pill pending">⏳ Troca Pendente no 1º Acesso</span>';
-
-        let botoesHtml = `<button type="button" class="btn-role-toggle" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Configurar informações deste usuário">⚙️ Configurar</button>`;
-        if (loginKey !== 'alupar') {
-            if (masterLogado) {
-                const txtToggle = u.role === 'admin' ? 'Rebaixar p/ Usuário' : 'Tornar Admin';
-                botoesHtml += `<button class="btn-role-toggle" onclick="alternarPermissaoAdmin('${loginSeguroJs}')">${txtToggle}</button>`;
-            }
-            if (dbCache.usuarios && dbCache.usuarios[loginKey] && (masterLogado || u.role !== 'admin')) {
-                botoesHtml += `<button class="btn-icon delete" style="width:32px;height:32px;font-size:1em;" onclick="excluirUsuarioSistema('${loginSeguroJs}')" title="Excluir Usuário">✖</button>`;
-            }
-        }
 
         return `
             <div class="user-row">
                 <div class="user-row-top">
                     <div class="user-row-info">
-                        <button type="button" class="user-name-trigger" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Clique para configurar os dados deste usuário">${nomeSeguroHtml}</button>
-                        <small style="color:#64748b; font-weight:600; white-space:nowrap;">(${escapeHtml(loginKey)})</small>
-                        <span class="role-pill ${roleClass}">${roleLabel}</span>
-                        <span class="badge-meta badge-setor">${escapeHtml(setorAtual)}</span>
-                        <span class="badge-meta badge-se">${escapeHtml(seAtual)}</span>
-                        ${projetoAtual ? `<span class="badge-meta" style="background:#eef2ff;color:#3730a3;">${escapeHtml(projetoAtual)}</span>` : ''}
-                        ${celularAtual ? `<small style="color:#475569; white-space:nowrap;">📱 ${escapeHtml(celularAtual)}</small>` : ''}
-                        ${pillSenhaStatus}
+                        <button type="button" class="user-name-trigger" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Clique para ver e configurar os dados deste usuário">${nomeSeguroHtml}</button>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
-                        ${botoesHtml}
+                        <button type="button" class="btn-role-toggle" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Configurar informações deste usuário">⚙️ Configurar</button>
                     </div>
                 </div>
             </div>
@@ -4670,6 +4648,40 @@ function renderListaUsuariosModal() {
 
 let usuarioEmEdicaoLogin = null;
 
+function definirModoEdicaoModalUsuario(editando) {
+    const masterLogado = isMaster();
+    const campos = [
+        { id: 'editModalNome', podeEditar: masterLogado },
+        { id: 'editModalPass', podeEditar: masterLogado },
+        { id: 'editModalSetor', podeEditar: true },
+        { id: 'editModalSE', podeEditar: true },
+        { id: 'editModalProjeto', podeEditar: true },
+        { id: 'editModalCelular', podeEditar: true }
+    ];
+
+    campos.forEach(c => {
+        const el = document.getElementById(c.id);
+        if (!el) return;
+        const liberar = !!(editando && c.podeEditar);
+        el.disabled = !liberar;
+        el.style.background = liberar ? '#ffffff' : '#e2e8f0';
+        el.style.color = liberar ? '#0f172a' : '#64748b';
+        el.style.cursor = liberar ? '' : 'not-allowed';
+    });
+
+    const btnEditar = document.getElementById('btnModalHabilitarEdicao');
+    const btnSalvar = document.getElementById('btnModalSalvarEdicao');
+    if (btnEditar) btnEditar.style.display = editando ? 'none' : 'inline-flex';
+    if (btnSalvar) btnSalvar.style.display = editando ? 'inline-flex' : 'none';
+}
+
+function habilitarEdicaoModalUsuario() {
+    if (!usuarioEmEdicaoLogin || !isAdmin()) return;
+    definirModoEdicaoModalUsuario(true);
+    const focoEl = isMaster() ? document.getElementById('editModalNome') : document.getElementById('editModalSetor');
+    if (focoEl) focoEl.focus();
+}
+
 function abrirModalEditarUsuario(loginKey) {
     if (!isAdmin()) return;
     const mapa = obterMapaUsuarios();
@@ -4678,15 +4690,26 @@ function abrirModalEditarUsuario(loginKey) {
 
     usuarioEmEdicaoLogin = loginKey;
     const masterLogado = isMaster();
+    const roleClass = u.role === 'master' ? 'master' : (u.role === 'admin' ? 'admin' : 'user');
     const roleLabel = u.role === 'master' ? 'MASTER' : (u.role === 'admin' ? 'ADMIN' : 'USUÁRIO');
+    const trocouSenha = u.senhaAlteradaPeloUsuario && u.hash;
+    const pillSenhaStatus = trocouSenha
+        ? '<span class="status-pass-pill ok">✓ Senha Pessoal Definida</span>'
+        : '<span class="status-pass-pill pending">⏳ Troca Pendente no 1º Acesso</span>';
 
     const tituloEl = document.getElementById('tituloModalEditarUsuario');
     if (tituloEl) tituloEl.innerText = `⚙️ Configurar Usuário — ${u.label || loginKey}`;
 
     const resumoEl = document.getElementById('resumoModalEditarUsuario');
     if (resumoEl) {
-        resumoEl.innerHTML = `<strong>Login:</strong> ${escapeHtml(loginKey)} • <strong>Perfil:</strong> ${roleLabel}` +
-            (masterLogado ? ' • 🔑 <em>Senha protegida por hash PBKDF2</em>' : '');
+        resumoEl.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <span><strong>Login:</strong> ${escapeHtml(loginKey)}</span>
+                <span class="role-pill ${roleClass}">${roleLabel}</span>
+                ${pillSenhaStatus}
+            </div>
+            ${masterLogado ? '<div style="margin-top:4px; font-size:0.9em; color:#64748b;">🔑 Senha protegida por hash PBKDF2 (nunca exibida). Clique em <strong>Editar</strong> para alterar os campos.</div>' : '<div style="margin-top:4px; font-size:0.9em; color:#64748b;">Clique em <strong>Editar</strong> para liberar a alteração dos campos permitidos.</div>'}
+        `;
     }
 
     const inpNome = document.getElementById('editModalNome');
@@ -4698,11 +4721,7 @@ function abrirModalEditarUsuario(loginKey) {
     const inpCelular = document.getElementById('editModalCelular');
     const errEl = document.getElementById('msgErroEditarUsuario');
 
-    if (inpNome) {
-        inpNome.value = u.label || loginKey;
-        inpNome.disabled = !masterLogado;
-        inpNome.style.background = masterLogado ? '#fff' : '#e2e8f0';
-    }
+    if (inpNome) inpNome.value = u.label || loginKey;
     if (wrapPass) wrapPass.style.display = masterLogado ? 'flex' : 'none';
     if (inpPass) inpPass.value = '';
     if (selSetor) {
@@ -4720,7 +4739,42 @@ function abrirModalEditarUsuario(loginKey) {
     if (inpCelular) inpCelular.value = u.celular || '';
     if (errEl) errEl.style.display = 'none';
 
+    const btnToggle = document.getElementById('btnModalToggleAdmin');
+    if (btnToggle) {
+        if (loginKey !== 'alupar' && masterLogado) {
+            btnToggle.style.display = 'inline-flex';
+            btnToggle.innerText = u.role === 'admin' ? 'Rebaixar p/ Usuário' : 'Tornar Admin';
+        } else {
+            btnToggle.style.display = 'none';
+        }
+    }
+
+    const btnExcluir = document.getElementById('btnModalExcluirUsuario');
+    if (btnExcluir) {
+        const podeExcluir = loginKey !== 'alupar' && dbCache.usuarios && dbCache.usuarios[loginKey] && (masterLogado || u.role !== 'admin');
+        btnExcluir.style.display = podeExcluir ? 'inline-flex' : 'none';
+    }
+
+    definirModoEdicaoModalUsuario(false);
     document.getElementById('modalEditarUsuario')?.classList.add('open');
+}
+
+async function alternarPermissaoAdminModal() {
+    if (!usuarioEmEdicaoLogin) return;
+    const alvoLogin = usuarioEmEdicaoLogin;
+    await alternarPermissaoAdmin(alvoLogin);
+    if (document.getElementById('modalEditarUsuario')?.classList.contains('open')) {
+        abrirModalEditarUsuario(alvoLogin);
+    }
+}
+
+async function excluirUsuarioModal() {
+    if (!usuarioEmEdicaoLogin) return;
+    const alvoLogin = usuarioEmEdicaoLogin;
+    await excluirUsuarioSistema(alvoLogin);
+    if (!dbCache.usuarios || !dbCache.usuarios[alvoLogin]) {
+        fecharModalEditarUsuario();
+    }
 }
 
 function fecharModalEditarUsuario() {
