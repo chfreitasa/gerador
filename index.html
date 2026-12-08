@@ -1052,8 +1052,24 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             flex-wrap: wrap;
+        }
+        .user-row-info {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 240px;
+        }
+        .user-row-top .role-pill,
+        .user-row-top .badge-meta,
+        .user-row-top .status-pass-pill {
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+            margin: 0 !important;
         }
         .user-master-pass-bar {
             display: flex;
@@ -4594,17 +4610,17 @@ function renderListaUsuariosModal() {
         return `
             <div class="user-row">
                 <div class="user-row-top">
-                    <div>
+                    <div class="user-row-info">
                         <button type="button" class="user-name-trigger" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Clique para configurar os dados deste usuário">${nomeSeguroHtml}</button>
-                        <small style="color:#64748b; font-weight:600; margin-left:4px;">(${escapeHtml(loginKey)})</small>
-                        <span class="role-pill ${roleClass}" style="margin-left:6px;">${roleLabel}</span>
-                        <span class="badge-meta badge-setor" style="margin-left:4px;">${escapeHtml(setorAtual)}</span>
+                        <small style="color:#64748b; font-weight:600; white-space:nowrap;">(${escapeHtml(loginKey)})</small>
+                        <span class="role-pill ${roleClass}">${roleLabel}</span>
+                        <span class="badge-meta badge-setor">${escapeHtml(setorAtual)}</span>
                         <span class="badge-meta badge-se">${escapeHtml(seAtual)}</span>
                         ${projetoAtual ? `<span class="badge-meta" style="background:#eef2ff;color:#3730a3;">${escapeHtml(projetoAtual)}</span>` : ''}
-                        ${celularAtual ? `<small style="color:#475569; margin-left:6px;">📱 ${escapeHtml(celularAtual)}</small>` : ''}
+                        ${celularAtual ? `<small style="color:#475569; white-space:nowrap;">📱 ${escapeHtml(celularAtual)}</small>` : ''}
                         ${pillSenhaStatus}
                     </div>
-                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
                         ${botoesHtml}
                     </div>
                 </div>
