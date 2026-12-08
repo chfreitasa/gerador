@@ -916,17 +916,112 @@
         }
         .btn-reject:hover { background: var(--error); color: #fff; }
 
-        /* ESTILOS INTERNOS DO MODAL DE USUÁRIOS (COM LOTAÇÃO E SENHA) */
+        /* ESTILOS INTERNOS DA GESTÃO DE USUÁRIOS (COM LOTAÇÃO E SENHA) */
         .user-form-grid {
             display: grid;
-            grid-template-columns: 1fr 1.4fr 1fr 1fr 1fr auto;
-            gap: 10px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
             align-items: end;
             background: #f8fafc;
-            padding: 14px;
+            padding: 16px;
             border-radius: 10px;
             border: 1px solid #e2e8f0;
             margin-bottom: 16px;
+        }
+        .user-form-grid > div {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .user-form-grid label {
+            font-size: 0.78em;
+            font-weight: 700;
+            color: #475569;
+            margin: 0;
+        }
+        .user-form-grid input,
+        .user-form-grid select {
+            width: 100%;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 10px;
+            box-sizing: border-box;
+            margin: 0;
+        }
+        .user-filter-bar {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            background: #f1f5f9;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            margin-bottom: 14px;
+        }
+        .user-filter-bar > div {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .user-filter-bar label {
+            font-size: 0.76em;
+            font-weight: 700;
+            color: #475569;
+            margin: 0;
+        }
+        .user-filter-bar input,
+        .user-filter-bar select {
+            width: 100%;
+            height: 38px;
+            padding: 0 10px;
+            box-sizing: border-box;
+            margin: 0;
+            background: #fff;
+        }
+        .user-name-trigger {
+            background: none;
+            border: none;
+            padding: 2px 4px;
+            margin: -2px -4px;
+            border-radius: 6px;
+            color: var(--alupar-blue);
+            font-size: 1.02em;
+            font-weight: 800;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s ease;
+        }
+        .user-name-trigger:hover {
+            background: #e0e7ff;
+            text-decoration: underline;
+        }
+        .user-edit-modal-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .user-edit-modal-grid > div {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .user-edit-modal-grid label {
+            font-size: 0.8em;
+            font-weight: 700;
+            color: #475569;
+            margin: 0;
+        }
+        .user-edit-modal-grid input,
+        .user-edit-modal-grid select {
+            width: 100%;
+            height: 40px;
+            padding: 0 10px;
+            box-sizing: border-box;
+            margin: 0;
         }
         .master-role-check {
             grid-column: 1 / -1;
@@ -1077,7 +1172,8 @@
 
         @media (max-width: 950px) {
             .ferias-form-grid, .ferias-form-grid.admin-mode { grid-template-columns: 1fr 1fr; }
-            .user-form-grid { grid-template-columns: 1fr 1fr; }
+            .user-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .user-filter-bar { grid-template-columns: 1fr 1fr; }
             .filter-bar-sticky { grid-template-columns: 1fr 1fr; }
             .btn-clear-filters { margin-top: 0; grid-column: span 2; }
         }
@@ -1086,7 +1182,7 @@
             .alupar-topbar { padding: calc(12px + var(--safe-top)) 15px 12px; }
             .brand-divider { display: none; }
             .page-title { font-size: 1.05em; width: 100%; }
-            .ferias-form-grid, .ferias-form-grid.admin-mode, .user-form-grid { grid-template-columns: 1fr; }
+            .ferias-form-grid, .ferias-form-grid.admin-mode, .user-form-grid, .user-filter-bar, .user-edit-modal-grid { grid-template-columns: 1fr; }
             .filter-bar-sticky {
                 position: relative;
                 top: 0;
@@ -1849,7 +1945,7 @@
                     <label>Senha Inicial</label>
                     <input type="text" id="novoUserSenha" placeholder="Mínimo 8 caracteres" autocomplete="off">
                 </div>
-                <button class="main-btn" style="margin:0; height:46px; padding:0 16px;" onclick="criarNovoUsuario()">➕ Criar</button>
+                <button class="main-btn" style="margin:0; height:40px; padding:0 16px;" onclick="criarNovoUsuario()">➕ Criar</button>
                 
                 <!-- Opção exclusiva para o usuário Master (alupar) -->
                 <label class="master-role-check" id="boxMasterRoleCheck">
@@ -1858,10 +1954,86 @@
                 </label>
             </div>
             <div class="error-msg" id="msgErroUsuario" style="margin-top:0; margin-bottom:10px;"></div>
-            
+
+            <!-- FILTROS DE BUSCA DA LISTA DE USUÁRIOS -->
+            <div class="user-filter-bar">
+                <div>
+                    <label>🔍 Buscar por Nome ou Login</label>
+                    <input type="text" id="filtroUsuarioBusca" placeholder="Digite nome, sobrenome ou login..." oninput="renderListaUsuariosModal()">
+                </div>
+                <div>
+                    <label>🏷️ Equipe / Setor</label>
+                    <select id="filtroUsuarioSetor" onchange="renderListaUsuariosModal()">
+                        <option value="TODOS">Todos os Setores</option>
+                        <option value="TELECOM">TELECOM</option>
+                        <option value="SPCS">SPCS</option>
+                        <option value="OPERAÇÃO">OPERAÇÃO</option>
+                        <option value="EAT">EAT</option>
+                        <option value="LT">LT</option>
+                    </select>
+                </div>
+                <div>
+                    <label>🏢 Projeto</label>
+                    <select id="filtroUsuarioProjeto" onchange="renderListaUsuariosModal()">
+                        <option value="TODOS">Todos os Projetos</option>
+                        <option value="ETB">ETB</option>
+                        <option value="TBO">TBO</option>
+                        <option value="ETAP">ETAP</option>
+                        <option value="SEM">Sem Projeto</option>
+                    </select>
+                </div>
+                <div style="justify-content:flex-end;">
+                    <span id="contadorUsuariosFiltrados" style="font-size:0.8em; font-weight:700; color:#475569; white-space:nowrap; padding:0 4px 8px;">0 usuário(s)</span>
+                </div>
+            </div>
+
             <div id="listaUsuariosSistema"></div>
             <div class="log-footer" style="margin-top:14px; border-radius:8px;">
-                <small style="color:#64748b;" id="rodapeInfoPermissao">A Equipe e a Subestação vinculadas ao usuário ficam travadas no formulário de férias de usuários comuns.</small>
+                <small style="color:#64748b;" id="rodapeInfoPermissao">Clique no nome de qualquer usuário para abrir a caixa de configuração e edição.</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE EDIÇÃO / CONFIGURAÇÃO DE USUÁRIO ESPECÍFICO (ADMIN) -->
+<div class="modal-overlay" id="modalEditarUsuario" onclick="if(event.target===this) fecharModalEditarUsuario()">
+    <div class="modal-card" style="max-width: 620px;">
+        <div class="modal-header">
+            <h3 id="tituloModalEditarUsuario">⚙️ Configurar Usuário</h3>
+            <button class="btn-close-modal" onclick="fecharModalEditarUsuario()">✖</button>
+        </div>
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+            <div id="resumoModalEditarUsuario" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; font-size:0.85em; color:#334155;"></div>
+            <div class="user-edit-modal-grid">
+                <div>
+                    <label>Nome Completo</label>
+                    <input type="text" id="editModalNome" placeholder="Nome e Sobrenome">
+                </div>
+                <div id="wrapEditModalPass">
+                    <label>Nova Senha (opcional)</label>
+                    <input type="text" id="editModalPass" placeholder="Deixe vazio para manter a atual" autocomplete="new-password">
+                </div>
+                <div>
+                    <label>Equipe / Setor</label>
+                    <select id="editModalSetor"></select>
+                </div>
+                <div>
+                    <label>Subestação</label>
+                    <select id="editModalSE"></select>
+                </div>
+                <div>
+                    <label>Projeto</label>
+                    <select id="editModalProjeto"></select>
+                </div>
+                <div>
+                    <label>Celular</label>
+                    <input type="text" id="editModalCelular" placeholder="(74) 9 9999-9999">
+                </div>
+            </div>
+            <div class="error-msg" id="msgErroEditarUsuario" style="margin:0;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding-top:4px;">
+                <button type="button" class="btn-cancel" style="width:auto; margin:0; padding:0 16px;" onclick="fecharModalEditarUsuario()">Cancelar</button>
+                <button type="button" class="main-btn" style="width:auto; margin:0; padding:0 20px;" onclick="salvarEdicaoModalUsuario()">💾 Salvar Alterações</button>
             </div>
         </div>
     </div>
@@ -4191,10 +4363,21 @@ async function salvarDadosUsuario(loginAlvo) {
     const alvo = mapa[loginAlvo];
     if (!alvo) return;
 
-    const selectSetor = document.getElementById(`editSetor_${loginAlvo}`);
-    const selectSE = document.getElementById(`editSE_${loginAlvo}`);
-    const selectProjeto = document.getElementById(`editProjeto_${loginAlvo}`);
-    const inputCelular = document.getElementById(`editCelular_${loginAlvo}`);
+    const selectSetor = document.getElementById('editModalSetor');
+    const selectSE = document.getElementById('editModalSE');
+    const selectProjeto = document.getElementById('editModalProjeto');
+    const inputCelular = document.getElementById('editModalCelular');
+    const errModalEl = document.getElementById('msgErroEditarUsuario');
+    if (errModalEl) errModalEl.style.display = 'none';
+    const mostrarErroEdicaoModal = (msg) => {
+        if (errModalEl) {
+            errModalEl.innerText = msg;
+            errModalEl.style.display = 'block';
+        } else {
+            mostrarErroUsuario(msg);
+        }
+    };
+
     const novoSetor = selectSetor ? selectSetor.value : (alvo.setor || 'TELECOM');
     const novaSE = selectSE ? selectSE.value : (alvo.subestacao || 'SE JZT');
     const novoProjeto = selectProjeto ? selectProjeto.value : (alvo.projeto || '');
@@ -4205,18 +4388,18 @@ async function salvarDadosUsuario(loginAlvo) {
     let trocouSenha = false;
 
     if (isMaster()) {
-        const inputNome = document.getElementById(`editNome_${loginAlvo}`);
-        const inputPass = document.getElementById(`editPass_${loginAlvo}`);
+        const inputNome = document.getElementById('editModalNome');
+        const inputPass = document.getElementById('editModalPass');
         if (inputNome) {
             novoNome = inputNome.value.trim();
             if (!novoNome || novoNome.length < 3) {
-                return mostrarErroUsuario(`Informe o Nome e Sobrenome válido para "${loginAlvo}".`);
+                return mostrarErroEdicaoModal(`Informe o Nome e Sobrenome válido para "${loginAlvo}".`);
             }
         }
         if (inputPass && inputPass.value.trim()) {
             novaSenha = inputPass.value.trim();
             if (novaSenha.length < 8) {
-                return mostrarErroUsuario(`A nova senha para "${loginAlvo}" deve ter pelo menos 8 caracteres.`);
+                return mostrarErroEdicaoModal(`A nova senha para "${loginAlvo}" deve ter pelo menos 8 caracteres.`);
             }
             trocouSenha = true;
         }
@@ -4250,6 +4433,7 @@ async function salvarDadosUsuario(loginAlvo) {
 
     registrarLog('USUÁRIO', `Atualizou cadastro de "${loginAlvo}" (${novoNome} | Lotação: ${novoSetor} - ${novaSE}${trocouSenha ? ' | Senha redefinida' : ''}).`);
     await saveDB();
+    fecharModalEditarUsuario();
     aplicarLotacaoUsuarioNoFormulario();
     renderListaUsuariosModal();
     alert(`Dados de "${novoNome}" (${loginAlvo}) atualizados com sucesso!`);
@@ -4342,11 +4526,42 @@ function renderListaUsuariosModal() {
     const mapa = obterMapaUsuarios();
     const masterLogado = isMaster();
 
-    const chaves = Object.keys(mapa).sort((a, b) => {
+    const todasChaves = Object.keys(mapa).sort((a, b) => {
         if (a === 'alupar') return -1;
         if (b === 'alupar') return 1;
-        return a.localeCompare(b);
+        return (mapa[a].label || a).localeCompare((mapa[b].label || b), 'pt-BR');
     });
+
+    const buscaNorm = normalizarTextoComparacaoSb(document.getElementById('filtroUsuarioBusca')?.value || '');
+    const filtroSetor = document.getElementById('filtroUsuarioSetor')?.value || 'TODOS';
+    const filtroProjeto = document.getElementById('filtroUsuarioProjeto')?.value || 'TODOS';
+
+    const chaves = todasChaves.filter(loginKey => {
+        const u = mapa[loginKey];
+        if (!u) return false;
+        const setorU = u.setor || 'TELECOM';
+        const projU = u.projeto || '';
+        if (filtroSetor !== 'TODOS' && setorU !== filtroSetor) return false;
+        if (filtroProjeto === 'SEM' && projU !== '') return false;
+        if (filtroProjeto !== 'TODOS' && filtroProjeto !== 'SEM' && projU !== filtroProjeto) return false;
+        if (buscaNorm) {
+            const hay = normalizarTextoComparacaoSb(`${u.label || ''} ${loginKey} ${setorU} ${u.subestacao || ''} ${projU}`);
+            if (!hay.includes(buscaNorm)) return false;
+        }
+        return true;
+    });
+
+    const contEl = document.getElementById('contadorUsuariosFiltrados');
+    if (contEl) {
+        contEl.innerText = chaves.length === todasChaves.length
+            ? `${todasChaves.length} usuário(s)`
+            : `${chaves.length} de ${todasChaves.length} usuário(s)`;
+    }
+
+    if (!chaves.length) {
+        container.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:9px; border:1px dashed #cbd5e1;">Nenhum usuário encontrado para os filtros aplicados.</div>';
+        return;
+    }
 
     container.innerHTML = chaves.map(loginKey => {
         const u = mapa[loginKey];
@@ -4365,19 +4580,7 @@ function renderListaUsuariosModal() {
             ? '<span class="status-pass-pill ok">✓ Senha Pessoal Definida</span>'
             : '<span class="status-pass-pill pending">⏳ Troca Pendente no 1º Acesso</span>';
 
-        const opcoesSetorHtml = LISTA_SETORES.map(st =>
-            `<option value="${escapeHtml(st)}" ${st === setorAtual ? 'selected' : ''}>${escapeHtml(st)}</option>`
-        ).join('');
-
-        const opcoesSEHtml = LISTA_SES.map(se =>
-            `<option value="${escapeHtml(se)}" ${se === seAtual ? 'selected' : ''}>${escapeHtml(se)}</option>`
-        ).join('');
-
-        const opcoesProjetoHtml = `<option value="">Projeto...</option>` + LISTA_PROJETOS.map(pj =>
-            `<option value="${escapeHtml(pj)}" ${pj === projetoAtual ? 'selected' : ''}>${escapeHtml(pj)}</option>`
-        ).join('');
-
-        let botoesHtml = '';
+        let botoesHtml = `<button type="button" class="btn-role-toggle" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Configurar informações deste usuário">⚙️ Configurar</button>`;
         if (loginKey !== 'alupar') {
             if (masterLogado) {
                 const txtToggle = u.role === 'admin' ? 'Rebaixar p/ Usuário' : 'Tornar Admin';
@@ -4388,21 +4591,11 @@ function renderListaUsuariosModal() {
             }
         }
 
-        // Com hash PBKDF2 nenhuma senha é exibida; o Master pode apenas definir uma nova
-        const infoSenhaMaster = masterLogado
-            ? `<span class="pass-current-view">🔑 Senha protegida por hash PBKDF2 (nunca exibida)</span>`
-            : `<span class="pass-current-view">📍 Lotação vinculada ao formulário:</span>`;
-
-        const camposMasterNomeSenha = masterLogado ? `
-            <input type="text" class="inp-nome-master" id="editNome_${loginKey}" value="${nomeSeguroHtml}" placeholder="Nome e Sobrenome" title="Nome e Sobrenome">
-            <input type="text" class="inp-senha-master" id="editPass_${loginKey}" value="" placeholder="Nova senha (opcional)" title="Deixe vazio para manter a senha atual" autocomplete="new-password">
-        ` : '';
-
         return `
             <div class="user-row">
                 <div class="user-row-top">
                     <div>
-                        <strong style="color:var(--alupar-blue); font-size:1.02em;">${nomeSeguroHtml}</strong>
+                        <button type="button" class="user-name-trigger" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Clique para configurar os dados deste usuário">${nomeSeguroHtml}</button>
                         <small style="color:#64748b; font-weight:600; margin-left:4px;">(${escapeHtml(loginKey)})</small>
                         <span class="role-pill ${roleClass}" style="margin-left:6px;">${roleLabel}</span>
                         <span class="badge-meta badge-setor" style="margin-left:4px;">${escapeHtml(setorAtual)}</span>
@@ -4411,24 +4604,78 @@ function renderListaUsuariosModal() {
                         ${celularAtual ? `<small style="color:#475569; margin-left:6px;">📱 ${escapeHtml(celularAtual)}</small>` : ''}
                         ${pillSenhaStatus}
                     </div>
-                    <div style="display:flex; gap:8px; align-items:center;">
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         ${botoesHtml}
-                    </div>
-                </div>
-                <div class="user-master-pass-bar">
-                    ${infoSenhaMaster}
-                    <div class="master-pass-edit-group">
-                        ${camposMasterNomeSenha}
-                        <select class="inp-lot-master" id="editSetor_${loginKey}" title="Equipe / Setor">${opcoesSetorHtml}</select>
-                        <select class="inp-lot-master" id="editSE_${loginKey}" title="Subestação">${opcoesSEHtml}</select>
-                        <select class="inp-lot-master" id="editProjeto_${loginKey}" title="Projeto">${opcoesProjetoHtml}</select>
-                        <input type="text" class="inp-lot-master" id="editCelular_${loginKey}" value="${escapeHtml(celularAtual)}" placeholder="Celular" title="Celular" style="min-width:125px;">
-                        <button class="btn-save-pass-master" onclick="salvarDadosUsuario('${loginSeguroJs}')">💾 Salvar</button>
                     </div>
                 </div>
             </div>
         `;
     }).join('');
+}
+
+let usuarioEmEdicaoLogin = null;
+
+function abrirModalEditarUsuario(loginKey) {
+    if (!isAdmin()) return;
+    const mapa = obterMapaUsuarios();
+    const u = mapa[loginKey];
+    if (!u) return;
+
+    usuarioEmEdicaoLogin = loginKey;
+    const masterLogado = isMaster();
+    const roleLabel = u.role === 'master' ? 'MASTER' : (u.role === 'admin' ? 'ADMIN' : 'USUÁRIO');
+
+    const tituloEl = document.getElementById('tituloModalEditarUsuario');
+    if (tituloEl) tituloEl.innerText = `⚙️ Configurar Usuário — ${u.label || loginKey}`;
+
+    const resumoEl = document.getElementById('resumoModalEditarUsuario');
+    if (resumoEl) {
+        resumoEl.innerHTML = `<strong>Login:</strong> ${escapeHtml(loginKey)} • <strong>Perfil:</strong> ${roleLabel}` +
+            (masterLogado ? ' • 🔑 <em>Senha protegida por hash PBKDF2</em>' : '');
+    }
+
+    const inpNome = document.getElementById('editModalNome');
+    const wrapPass = document.getElementById('wrapEditModalPass');
+    const inpPass = document.getElementById('editModalPass');
+    const selSetor = document.getElementById('editModalSetor');
+    const selSE = document.getElementById('editModalSE');
+    const selProjeto = document.getElementById('editModalProjeto');
+    const inpCelular = document.getElementById('editModalCelular');
+    const errEl = document.getElementById('msgErroEditarUsuario');
+
+    if (inpNome) {
+        inpNome.value = u.label || loginKey;
+        inpNome.disabled = !masterLogado;
+        inpNome.style.background = masterLogado ? '#fff' : '#e2e8f0';
+    }
+    if (wrapPass) wrapPass.style.display = masterLogado ? 'flex' : 'none';
+    if (inpPass) inpPass.value = '';
+    if (selSetor) {
+        selSetor.innerHTML = LISTA_SETORES.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
+        selSetor.value = u.setor || 'TELECOM';
+    }
+    if (selSE) {
+        selSE.innerHTML = LISTA_SES.map(se => `<option value="${escapeHtml(se)}">${escapeHtml(se)}</option>`).join('');
+        selSE.value = u.subestacao || 'SE JZT';
+    }
+    if (selProjeto) {
+        selProjeto.innerHTML = `<option value="">Sem projeto</option>` + LISTA_PROJETOS.map(pj => `<option value="${escapeHtml(pj)}">${escapeHtml(pj)}</option>`).join('');
+        selProjeto.value = u.projeto || '';
+    }
+    if (inpCelular) inpCelular.value = u.celular || '';
+    if (errEl) errEl.style.display = 'none';
+
+    document.getElementById('modalEditarUsuario')?.classList.add('open');
+}
+
+function fecharModalEditarUsuario() {
+    document.getElementById('modalEditarUsuario')?.classList.remove('open');
+    usuarioEmEdicaoLogin = null;
+}
+
+async function salvarEdicaoModalUsuario() {
+    if (!usuarioEmEdicaoLogin) return;
+    await salvarDadosUsuario(usuarioEmEdicaoLogin);
 }
 
 // ==========================================
