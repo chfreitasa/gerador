@@ -317,11 +317,13 @@
         .sb-val-19 { background: #e0e7ff; color: #3730a3; }
         .sb-val-other { background: #f3e8ff; color: #6b21a8; }
         .sb-val-ferias { background: #fee2e2; color: #b91c1c; font-size: 0.72em; }
+        .sb-val-folga { background: #ffedd5; color: #c2410c; font-size: 0.72em; }
         .sb-row-me td { background-color: #eef2ff; }
         .sb-row-me td.sb-val-5 { background: #bfdbfe; }
         .sb-row-me td.sb-val-24 { background: #bbf7d0; }
         .sb-row-me td.sb-val-19 { background: #c7d2fe; }
         .sb-row-me td.sb-val-ferias { background: #fecaca; }
+        .sb-row-me td.sb-val-folga { background: #fed7aa; }
         .sb-col-total { min-width: 42px; font-weight: 800; background: #f1f5f9; color: var(--alupar-blue); padding: 4px 3px !important; }
         @media (max-width: 1023px) {
             .sb-table { width: max-content; min-width: 100%; font-size: 0.76em; }
@@ -1587,7 +1589,8 @@
                     <span class="sb-val-24" style="padding:2px 6px; border-radius:4px; font-weight:700;">24h</span> Sáb / Dom / Feriado (00h às 23:59h) •
                     <span class="sb-val-19" style="padding:2px 6px; border-radius:4px; font-weight:700;">19h</span> Último dia (00h às 19:00h) •
                     <span class="sb-day-feriado" style="padding:2px 6px; border-radius:4px; font-weight:700;">FR</span> Feriado •
-                    <span class="sb-val-ferias" style="padding:2px 6px; border-radius:4px; font-weight:700;">FÉRIAS</span>
+                    <span class="sb-val-ferias" style="padding:2px 6px; border-radius:4px; font-weight:700;">FÉRIAS</span> •
+                    <span class="sb-val-folga" style="padding:2px 6px; border-radius:4px; font-weight:700;">FOL</span> Folga
                 </div>
                 <div id="sbStatusEdicao" style="font-weight:700;"></div>
             </div>
@@ -1612,6 +1615,7 @@
     <button type="button" onclick="definirValorCelulaSobreaviso('19')">🟪 19h (00h às 19:00h)</button>
     <button type="button" onclick="definirValorCelulaSobreaviso('8')">🟪 8h (Parcial)</button>
     <button type="button" onclick="preencherFdsSobreaviso()">⚡ FDS completo (5 / 24 / 19)</button>
+    <button type="button" onclick="definirValorCelulaSobreaviso('FOLGA')">🏖️ Folga</button>
     <button type="button" onclick="definirValorCelulaSobreaviso('')">🧹 Limpar dia</button>
 </div>
 
@@ -5241,6 +5245,9 @@ function renderSobreaviso() {
                 if (emFeriasBanco) {
                     clsVal = 'sb-val-ferias';
                     textoCelula = 'FÉR';
+                } else if (strVal === 'FOLGA') {
+                    clsVal = 'sb-val-folga';
+                    textoCelula = 'FOL';
                 } else if (strVal !== '' && strVal !== 'FÉRIAS' && strVal !== 'FERIAS') {
                     const num = Number(strVal);
                     if (Number.isFinite(num) && num > 0) {
@@ -5406,14 +5413,18 @@ function definirValorCelulaSobreaviso(valor) {
     const alvo = linhas.find(l => String(l.id) === String(sbCelulaAtiva.linhaId));
     const pop = document.getElementById('sbCellPopover');
     if (alvo) {
-        if (valor !== '' && valor !== 'FÉRIAS' && colaboradorEmFeriasNoDiaSb(alvo, ano, mesIdx, Number(sbCelulaAtiva.diaPad))) {
-            if (pop) pop.style.display = 'none';
-            alert(`Não é possível lançar sobreaviso: ${alvo.colaborador} está de férias no dia ${sbCelulaAtiva.diaPad}/${mesStr}/${anoStr}.`);
-            return;
+        if (valor !== '' && valor !== 'FÉRIAS' && valor !== 'FOLGA') {
+            const motivoBloq = motivoBloqueioSobreavisoNoDiaSb(alvo, ano, mesIdx, Number(sbCelulaAtiva.diaPad));
+            if (motivoBloq) {
+                if (pop) pop.style.display = 'none';
+                alert(`Não é possível lançar sobreaviso no dia ${sbCelulaAtiva.diaPad}/${mesStr}/${anoStr}: ${alvo.colaborador} ${motivoBloq}.`);
+                return;
+            }
         }
         registrarSnapshotSobreaviso(mesKey);
         if (!alvo.dias || typeof alvo.dias !== 'object') alvo.dias = {};
         if (valor === '') delete alvo.dias[sbCelulaAtiva.diaPad];
+        else if (valor === 'FOLGA') alvo.dias[sbCelulaAtiva.diaPad] = 'FOLGA';
         else alvo.dias[sbCelulaAtiva.diaPad] = (valor === 'FÉRIAS') ? 'FÉRIAS' : Number(valor);
         sbAlteracoesPendentes = true;
     }
@@ -5437,10 +5448,13 @@ function preencherFdsSobreaviso() {
         const sequencia = [5, 24, 19];
         for (let k = 0; k < sequencia.length; k++) {
             const diaNum = d0 + k;
-            if (diaNum <= qtdDias && colaboradorEmFeriasNoDiaSb(alvo, ano, mesIdx, diaNum)) {
-                if (pop) pop.style.display = 'none';
-                alert(`Não é possível lançar o sobreaviso de FDS: ${alvo.colaborador} está de férias no dia ${String(diaNum).padStart(2, '0')}/${mesStr}/${anoStr}.`);
-                return;
+            if (diaNum <= qtdDias) {
+                const motivoBloq = motivoBloqueioSobreavisoNoDiaSb(alvo, ano, mesIdx, diaNum);
+                if (motivoBloq) {
+                    if (pop) pop.style.display = 'none';
+                    alert(`Não é possível lançar o sobreaviso de FDS (${String(diaNum).padStart(2, '0')}/${mesStr}/${anoStr}): ${alvo.colaborador} ${motivoBloq}.`);
+                    return;
+                }
             }
         }
         registrarSnapshotSobreaviso(mesKey);
@@ -5599,6 +5613,63 @@ function colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaNum) {
     });
 }
 
+function obterValorMarcadoDiaSb(linha, ano, mesIdx, diaNum) {
+    const dt = new Date(ano, mesIdx, diaNum);
+    const y = dt.getFullYear();
+    const mPad = String(dt.getMonth() + 1).padStart(2, '0');
+    const dPad = String(dt.getDate()).padStart(2, '0');
+    const mesKey = `${y}-${mPad}`;
+    if (y === ano && dt.getMonth() === mesIdx && linha && linha.dias) {
+        return String(linha.dias[dPad] ?? '').trim().toUpperCase();
+    }
+    const listaMes = (dbCache.sobreaviso && Array.isArray(dbCache.sobreaviso[mesKey])) ? dbCache.sobreaviso[mesKey] : [];
+    const loginLinha = String((linha && linha.usuarioLogin) || '').toLowerCase().trim();
+    const nomeLinha = normalizarTextoComparacaoSb(linha && linha.colaborador);
+    const achada = listaMes.find(item => {
+        if (!item) return false;
+        const itLogin = String(item.usuarioLogin || '').toLowerCase().trim();
+        if (loginLinha && itLogin) return loginLinha === itLogin;
+        return !!nomeLinha && normalizarTextoComparacaoSb(item.colaborador) === nomeLinha;
+    });
+    return achada && achada.dias ? String(achada.dias[dPad] ?? '').trim().toUpperCase() : '';
+}
+
+function motivoBloqueioSobreavisoNoDiaSb(linha, ano, mesIdx, diaNum) {
+    const dNum = Number(diaNum);
+    if (!Number.isInteger(dNum) || dNum < 1) return '';
+
+    if (colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, dNum)) {
+        return 'está de férias nesta data';
+    }
+    const valHoje = obterValorMarcadoDiaSb(linha, ano, mesIdx, dNum);
+    if (valHoje === 'FOLGA') {
+        return 'está de folga nesta data';
+    }
+    if (valHoje === 'FÉRIAS' || valHoje === 'FERIAS') {
+        return 'está de férias nesta data';
+    }
+
+    const dow = new Date(ano, mesIdx, dNum).getDay();
+    if (dow === 5 || dow === 6 || dow === 0) {
+        // Regra 1: quem entra de férias na segunda-feira não pode ficar de sobreaviso no final de semana imediatamente anterior
+        const offsetSegunda = dow === 5 ? 3 : (dow === 6 ? 2 : 1);
+        const diaSegunda = dNum + offsetSegunda;
+        const valSegunda = obterValorMarcadoDiaSb(linha, ano, mesIdx, diaSegunda);
+        if (colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaSegunda) || valSegunda === 'FÉRIAS' || valSegunda === 'FERIAS') {
+            return 'entra de férias na segunda-feira seguinte';
+        }
+
+        // Regra 2: quem pega folga (ou férias) na sexta-feira não pode pegar sobreaviso no final de semana
+        const offsetSexta = dow === 5 ? 0 : (dow === 6 ? -1 : -2);
+        const diaSexta = dNum + offsetSexta;
+        const valSexta = obterValorMarcadoDiaSb(linha, ano, mesIdx, diaSexta);
+        if (colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, diaSexta) || valSexta === 'FOLGA' || valSexta === 'FÉRIAS' || valSexta === 'FERIAS') {
+            return 'pegou folga na sexta-feira deste final de semana';
+        }
+    }
+    return '';
+}
+
 function obterBlocosSobreavisoMes(ano, mesIdx, localSubestacao = '') {
     const qtdDias = new Date(ano, mesIdx + 1, 0).getDate();
     const feriadosMes = obterFeriadosSubestacao(ano, localSubestacao);
@@ -5674,12 +5745,20 @@ function gerarEscalaAleatoriaSobreaviso() {
 
     const mapa = obterMapaUsuarios();
 
-    // Limpa dias antes da geração aleatória (as férias vêm diretamente da Gestão de Férias)
+    // Limpa dias antes da geração aleatória, preservando folgas marcadas (férias vêm da Gestão de Férias)
     linhas.forEach(l => {
-        l.dias = {};
+        const folgasPreservadas = {};
+        if (l.dias && typeof l.dias === 'object') {
+            Object.keys(l.dias).forEach(k => {
+                if (String(l.dias[k] ?? '').trim().toUpperCase() === 'FOLGA') {
+                    folgasPreservadas[k] = 'FOLGA';
+                }
+            });
+        }
+        l.dias = folgasPreservadas;
     });
 
-    const podeNoBloco = (linha, bloco) => bloco.every(b => !colaboradorEmFeriasNoDiaSb(linha, ano, mesIdx, b.dia));
+    const podeNoBloco = (linha, bloco) => bloco.every(b => !motivoBloqueioSobreavisoNoDiaSb(linha, ano, mesIdx, b.dia));
     const aplicarBloco = (linha, bloco) => {
         bloco.forEach(b => { linha.dias[b.diaPad] = b.horas; });
     };
@@ -6573,6 +6652,10 @@ function exportarSobreavisoPDF() {
                 bgCell = '#fee2e2';
                 fgCell = '#b91c1c';
                 txtCell = 'FÉR';
+            } else if (strVal === 'FOLGA') {
+                bgCell = '#ffedd5';
+                fgCell = '#c2410c';
+                txtCell = 'FOL';
             } else if (strVal !== '' && strVal !== 'FÉRIAS' && strVal !== 'FERIAS') {
                 const num = Number(strVal);
                 if (Number.isFinite(num) && num > 0) {
