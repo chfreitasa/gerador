@@ -1167,7 +1167,7 @@
         let pendingDeleteReportId = null;
 
         // Repositório do Gerador de Relatórios: sincronizado no BANCO DE DADOS da
-        // equipe (JSONBin via Cloudflare Worker), com espelho local para as fotos
+        // equipe (Cloudflare KV via Cloudflare Worker), com espelho local para as fotos
         // e modo local (fallback) quando o banco está indisponível.
         let isCloudConnected = false;
         const appId = 'alupar-ne-relatorios';
@@ -1272,7 +1272,7 @@
         }
 
         // =========================================================================
-        // 3. GUARDA DE SESSÃO & REPOSITÓRIO NO BANCO DE DADOS (WORKER + JSONBIN)
+        // 3. GUARDA DE SESSÃO & REPOSITÓRIO NO BANCO DE DADOS (WORKER + CLOUDFLARE KV)
         // =========================================================================
 
         // Guarda de sessão: sem token assinado e válido, volta ao login do site.
@@ -3758,9 +3758,9 @@
         // 8.1 GOOGLE DRIVE — ARQUIVAMENTO DO PDF E DAS FOTOS (via Worker)
         // =========================================================================
         // O PDF final e as fotos de cada documento são arquivados no Google Drive
-        // da equipe, e o banco (JSONBin) guarda apenas o mapa de IDs — assim
+        // da equipe, e o banco (Cloudflare KV) guarda apenas o mapa de IDs — assim
         // qualquer usuário, em qualquer navegador, abre/edita o relatório com as
-        // imagens no lugar, sem estourar o limite do JSONBin.
+        // imagens no lugar, mantendo o banco no KV compacto e rápido.
         //
         // As chamadas passam PELA SUA INSTÂNCIA DO WORKER (rota /api/drive), que é
         // quem guarda o token secreto do Apps Script. O navegador nunca fala
