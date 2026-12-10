@@ -4,7 +4,7 @@
  GESTÃO DE FÉRIAS - REGIONAL NORDESTE (ALUPAR) - VERSÃO SEGURA
  Publicação: GitHub Pages (estático) + Cloudflare Worker (backend).
  O que mudou em relação à versão anterior:
-   - A chave do JSONBin saiu do código-fonte (agora vive no Worker).
+   - Persistência centralizada no Cloudflare KV via Worker (sem segredos no cliente).
    - Senhas com hash PBKDF2-SHA256 no navegador (sem texto puro).
    - Proteção contra XSS em toda a renderização (escapeHtml).
    - Permissões revalidadas no servidor; token de sessão assinado.
@@ -2117,11 +2117,11 @@
 <script>
 // =====================================================================
 // GESTÃO DE FÉRIAS - REGIONAL NORDESTE (ALUPAR) - VERSÃO SEGURA PARA
-// PUBLICAÇÃO ESTÁTICA (GITHUB PAGES + CLOUDFLARE WORKER + JSONBIN)
+// PUBLICAÇÃO ESTÁTICA (GITHUB PAGES + CLOUDFLARE WORKER + CLOUDFLARE KV)
 // ---------------------------------------------------------------------
 // COMO PUBLICAR (resumo das etapas):
-//   1) Cloudflare Workers: crie um Worker, cole o conteúdo de worker.js e
-//      defina as variáveis JSONBIN_BIN_ID, JSONBIN_MASTER_KEY, SETUP_TOKEN,
+//   1) Cloudflare Workers: crie um Worker, vincule o namespace KV "DB_KV",
+//      cole o conteúdo de worker.js e defina as variáveis SETUP_TOKEN,
 //      TOKEN_SECRET e ALLOWED_ORIGIN (instruções no topo do worker.js).
 //   2) Neste arquivo, troque o valor de API_URL (busque "EDITE AQUI 2/2")
 //      e atualize também o domínio na meta tag Content-Security-Policy
@@ -2132,8 +2132,8 @@
 //      nunca trafegam nem ficam armazenadas em texto puro.
 // ---------------------------------------------------------------------
 // MEDIDAS DE SEGURANÇA APLICADAS:
-//   - Segredo da API (JSONBin) retirado do cliente; o navegador só fala
-//     com o Worker, que guarda a chave no servidor.
+//   - Persistência centralizada no Cloudflare KV (binding DB_KV) atrás do
+//     Worker; nenhum segredo ou credencial de banco fica no cliente.
 //   - Senhas com hash PBKDF2-SHA256 (150.000 iterações, salt aleatório
 //     por usuário). Nenhuma senha em texto puro no código-fonte ou no banco.
 //   - Toda saída dinâmica passa por escapeHtml() (proteção contra XSS).
@@ -2489,7 +2489,7 @@ function verificarTrocaSenhaObrigatoria() {
     const mapa = obterMapaUsuarios();
     const conta = mapa[login];
     if (!conta) return false;
-    return !conta.senhaAlteradaPeloUsuario || !conta.hash;
+    return !conta.senhaAlteradaPeloUsuario || (!conta.hash && !conta.temHash);
 }
 
 function feriasEstaoBloqueadas() {
@@ -2907,15 +2907,6 @@ async function salvarMinhaNovaSenha() {
         return;
     }
 
-    // Confere a senha atual comparando hashes (a senha em texto puro não é armazenada)
-    if (conta.hash) {
-        const tentativa = await derivarHash(atual, conta.hash.s, conta.hash.it || ITERACOES_PBKDF2);
-        if (tentativa !== conta.hash.k) {
-            erroEl.innerText = 'A senha atual informada está incorreta.';
-            return;
-        }
-    }
-
     if (nova.length < 8) {
         erroEl.innerText = 'A nova senha deve ter pelo menos 8 caracteres.';
         return;
@@ -2936,34 +2927,55 @@ async function salvarMinhaNovaSenha() {
         return;
     }
 
-    if (!dbCache.usuarios || typeof dbCache.usuarios !== 'object') {
-        dbCache.usuarios = {};
-    }
+    try {
+        // Busca o salt público do usuário para derivar kAtual; o servidor valida a senha atual
+        let kAtual = '';
+        if (conta.temHash || conta.hash) {
+            const rSalt = await apiFetch('/api/salt?u=' + encodeURIComponent(meuLogin), { comToken: false });
+            if (!rSalt.ok || !rSalt.dados || !rSalt.dados.s) {
+                erroEl.innerText = (rSalt.dados && rSalt.dados.erro) ? rSalt.dados.erro : 'Falha ao consultar o servidor.';
+                return;
+            }
+            kAtual = await derivarHash(atual, rSalt.dados.s, rSalt.dados.it || ITERACOES_PBKDF2);
+        }
 
-    const salt = gerarSaltHex();
-    const k = await derivarHash(nova, salt, ITERACOES_PBKDF2);
+        const salt = gerarSaltHex();
+        const k = await derivarHash(nova, salt, ITERACOES_PBKDF2);
 
-    dbCache.usuarios[meuLogin] = {
-        ...(dbCache.usuarios[meuLogin] || {}),
-        ...conta,
-        hash: { s: salt, k: k, it: ITERACOES_PBKDF2 },
-        senhaAlteradaPeloUsuario: true,
-        ultimaTrocaSenhaEm: formatarDataHoraAtual()
-    };
-    delete dbCache.usuarios[meuLogin].pass; // remove qualquer senha legada em texto puro
+        const r = await apiFetch('/api/alterar-senha', {
+            metodo: 'POST',
+            corpo: {
+                kAtual: kAtual,
+                novoHash: { s: salt, k: k, it: ITERACOES_PBKDF2 }
+            }
+        });
 
-    registrarLog('SENHA', `O usuário "${meuLogin}" (${conta.label}) definiu uma nova senha pessoal.`);
-    const ok = await saveDB();
-    if (ok) {
+        if (!r.ok) {
+            erroEl.innerText = (r.dados && r.dados.erro) ? r.dados.erro : 'Não foi possível atualizar a senha.';
+            return;
+        }
+
+        if (!dbCache.usuarios || typeof dbCache.usuarios !== 'object') {
+            dbCache.usuarios = {};
+        }
+        dbCache.usuarios[meuLogin] = {
+            ...(dbCache.usuarios[meuLogin] || {}),
+            ...conta,
+            temHash: true,
+            senhaAlteradaPeloUsuario: true,
+            ultimaTrocaSenhaEm: (r.dados && r.dados.ultimaTrocaSenhaEm) || formatarDataHoraAtual()
+        };
+        delete dbCache.usuarios[meuLogin].hash;
+        delete dbCache.usuarios[meuLogin].pass;
+
         bloqueioTrocaSenhaAtivo = false;
         sucessoEl.innerText = '✅ Senha atualizada! Acesso liberado.';
         setTimeout(() => {
             document.getElementById('modalMinhaSenha').classList.remove('open');
         }, 900);
-    } else {
-        // Reverte a alteração local para manter o cache igual ao servidor
-        await getDB();
-        renderFerias();
+    } catch (err) {
+        console.error(err);
+        erroEl.innerText = 'Falha de conexão ao alterar a senha. Tente novamente.';
     }
 }
 
@@ -3119,7 +3131,7 @@ async function carregarDadosSetup() {
                 setor: u.setor || 'TELECOM',
                 subestacao: u.subestacao || 'SE JZT',
                 pass: u.pass || '',
-                temHash: !!u.hash
+                temHash: !!(u.hash || u.temHash)
             });
         });
 
@@ -3195,14 +3207,14 @@ async function salvarSetup() {
                 };
             } else {
                 const antigo = setupBootUsuarios[login];
-                if (!antigo || !antigo.hash) {
+                if (!antigo || (!antigo.hash && !antigo.temHash)) {
                     throw new Error(`Defina uma senha para "${login}" (não há hash anterior para manter).`);
                 }
                 entrada = {
-                    hash: antigo.hash,
                     label: nome, role: role, setor: setor, subestacao: subestacao,
                     senhaAlteradaPeloUsuario: antigo.senhaAlteradaPeloUsuario !== false
                 };
+                if (antigo.hash) entrada.hash = antigo.hash;
             }
             usuarios[login] = entrada;
         }
@@ -4726,7 +4738,7 @@ function abrirModalEditarUsuario(loginKey) {
     const masterLogado = isMaster();
     const roleClass = u.role === 'master' ? 'master' : (u.role === 'admin' ? 'admin' : 'user');
     const roleLabel = u.role === 'master' ? 'MASTER' : (u.role === 'admin' ? 'ADMIN' : 'USUÁRIO');
-    const trocouSenha = u.senhaAlteradaPeloUsuario && u.hash;
+    const trocouSenha = u.senhaAlteradaPeloUsuario && (u.hash || u.temHash);
     const pillSenhaStatus = trocouSenha
         ? '<span class="status-pass-pill ok">✓ Senha Pessoal Definida</span>'
         : '<span class="status-pass-pill pending">⏳ Troca Pendente no 1º Acesso</span>';
