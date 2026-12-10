@@ -1167,7 +1167,7 @@
         let pendingDeleteReportId = null;
 
         // Repositório do Gerador de Relatórios: sincronizado no BANCO DE DADOS da
-        // equipe (Cloudflare KV via Cloudflare Worker), com espelho local para as fotos
+        // equipe (JSONBin via Cloudflare Worker), com espelho local para as fotos
         // e modo local (fallback) quando o banco está indisponível.
         let isCloudConnected = false;
         const appId = 'alupar-ne-relatorios';
@@ -1272,7 +1272,7 @@
         }
 
         // =========================================================================
-        // 3. GUARDA DE SESSÃO & REPOSITÓRIO NO BANCO DE DADOS (WORKER + CLOUDFLARE KV)
+        // 3. GUARDA DE SESSÃO & REPOSITÓRIO NO BANCO DE DADOS (WORKER + JSONBIN)
         // =========================================================================
 
         // Guarda de sessão: sem token assinado e válido, volta ao login do site.
@@ -3758,9 +3758,9 @@
         // 8.1 GOOGLE DRIVE — ARQUIVAMENTO DO PDF E DAS FOTOS (via Worker)
         // =========================================================================
         // O PDF final e as fotos de cada documento são arquivados no Google Drive
-        // da equipe, e o banco (Cloudflare KV) guarda apenas o mapa de IDs — assim
+        // da equipe, e o banco (JSONBin) guarda apenas o mapa de IDs — assim
         // qualquer usuário, em qualquer navegador, abre/edita o relatório com as
-        // imagens no lugar, mantendo o banco no KV compacto e rápido.
+        // imagens no lugar, sem estourar o limite do JSONBin.
         //
         // As chamadas passam PELA SUA INSTÂNCIA DO WORKER (rota /api/drive), que é
         // quem guarda o token secreto do Apps Script. O navegador nunca fala
@@ -4017,6 +4017,7 @@
 
             let baixadas = 0;
             let falhas = 0;
+            const itensFalhados = [];
             const atualizarTelaSemSujar = () => {
                 if (salvarNoEspelho && (!currentReport || currentReport.id !== doc.id)) return;
                 const jaEstavaSujo = typeof rascunhoAlterado !== 'undefined' ? rascunhoAlterado : false;
@@ -4047,10 +4048,68 @@
                         baixadas++;
                     } catch (err) {
                         falhas++;
+                        itensFalhados.push(item);
                         console.warn('Foto do Drive não carregou (' + item.chave + '):', err);
                     }
                 }));
                 if (baixadas > 0) atualizarTelaSemSujar();
+            }
+
+            // Fallback de recuperação: se algum ID salvo em drive.fotos falhou (ex.: arquivo recriado),
+            // consulta a pasta do documento no Drive e tenta re-vincular pelos arquivos presentes.
+            if (itensFalhados.length > 0 && nomePastaDrive(doc)) {
+                try {
+                    const resListaRec = await driveChamar({
+                        acao: 'listarFotosPasta',
+                        categoria: categoriaPastaDrive(doc),
+                        pasta: nomePastaDrive(doc)
+                    });
+                    const arquivosRec = (resListaRec && Array.isArray(resListaRec.arquivos)) ? resListaRec.arquivos : [];
+                    if (arquivosRec.length > 0) {
+                        const porNomeRec = new Map(arquivosRec.map(a => [String(a.nome || ''), a]));
+                        const idsJaUsados = new Set();
+                        Object.values(mapaFotosDoDoc(doc)).forEach(v => { if (v && v.id) idsJaUsados.add(v.id); });
+                        const reAlvos = [];
+                        itensFalhados.forEach((item) => {
+                            const arq = porNomeRec.get(nomeArquivoFoto(item.chave));
+                            if (arq && arq.id && arq.id !== item.reg.id) {
+                                idsJaUsados.add(arq.id);
+                                if (!doc.drive) doc.drive = {};
+                                if (!doc.drive.fotos) doc.drive.fotos = {};
+                                doc.drive.fotos[item.chave] = { id: arq.id };
+                                reAlvos.push({ chave: item.chave, slot: item.slot, reg: { id: arq.id } });
+                            }
+                        });
+                        const sobraRec = arquivosRec.filter(a => a && a.id && !idsJaUsados.has(a.id));
+                        let idxRec = 0;
+                        itensFalhados.forEach((item) => {
+                            if (reAlvos.some(r => r.chave === item.chave)) return;
+                            const arq = sobraRec[idxRec++];
+                            if (arq && arq.id) {
+                                if (!doc.drive) doc.drive = {};
+                                if (!doc.drive.fotos) doc.drive.fotos = {};
+                                doc.drive.fotos[item.chave] = { id: arq.id };
+                                reAlvos.push({ chave: item.chave, slot: item.slot, reg: { id: arq.id } });
+                            }
+                        });
+                        for (let i = 0; i < reAlvos.length; i += 2) {
+                            const lote = reAlvos.slice(i, i + 2);
+                            await Promise.all(lote.map(async (item) => {
+                                try {
+                                    const r = await baixarFotoDriveComRetry(item.reg.id, 2);
+                                    if (item.slot) {
+                                        item.slot.imageUrl = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.base64;
+                                    }
+                                    baixadas++;
+                                    falhas = Math.max(0, falhas - 1);
+                                } catch (_) { }
+                            }));
+                            if (baixadas > 0) atualizarTelaSemSujar();
+                        }
+                    }
+                } catch (errRec) {
+                    console.warn('Fallback listarFotosPasta falhou:', errRec);
+                }
             }
 
             if (baixadas && salvarNoEspelho && doc.id) {
@@ -5119,14 +5178,18 @@
                                 );
                             }
                         }
-                        if (houveAlteracaoDrive) {
+                    } catch (errDrive) {
+                        console.warn('Drive indisponível; documento já salvo no banco e fotos neste navegador:', errDrive);
+                        showToast('Documento salvo no banco, mas houve falha parcial ao arquivar no Drive.', 'warning');
+                    }
+                    if (houveAlteracaoDrive) {
+                        try {
                             if (label) label.textContent = 'Vinculando arquivos do Drive ao banco...';
                             const atualizadoDrive = await salvarNoBanco(Object.assign({}, payload, { id: currentReport.id }));
                             if (atualizadoDrive) docOficialServidor = atualizadoDrive;
+                        } catch (errLink) {
+                            console.warn('Falha ao vincular arquivos do Drive ao banco:', errLink);
                         }
-                    } catch (errDrive) {
-                        console.warn('Drive indisponível; documento já salvo no banco e fotos neste navegador:', errDrive);
-                        showToast('Documento salvo no banco, mas não foi possível arquivar no Drive agora.', 'warning');
                     }
                 }
 

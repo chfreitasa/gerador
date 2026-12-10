@@ -4,7 +4,7 @@
  GESTÃO DE FÉRIAS - REGIONAL NORDESTE (ALUPAR) - VERSÃO SEGURA
  Publicação: GitHub Pages (estático) + Cloudflare Worker (backend).
  O que mudou em relação à versão anterior:
-   - Persistência centralizada no Cloudflare KV via Worker (sem segredos no cliente).
+   - A chave do JSONBin saiu do código-fonte (agora vive no Worker).
    - Senhas com hash PBKDF2-SHA256 no navegador (sem texto puro).
    - Proteção contra XSS em toda a renderização (escapeHtml).
    - Permissões revalidadas no servidor; token de sessão assinado.
@@ -1474,6 +1474,13 @@
                 <p>Acompanhamento e análise do monitoramento de óleo isolante dos equipamentos das subestações.</p>
                 <span class="pc-cta">Acessar Monitoramento de Óleo →</span>
             </button>
+
+            <button type="button" class="portal-card portal-card-sobreaviso" onclick="window.open('https://script.google.com/a/macros/alupar.com.br/s/AKfycbz23ezii1FmyXk-TUsigyYHek6EWUTYisaHgIs2OCl65MlQc9Q80oY0Ehb-anhlQTof/exec', '_blank', 'noopener,noreferrer')">
+                <div class="pc-icon pc-icon-sobreaviso">🔋</div>
+                <h3>Análise de Baterias</h3>
+                <p>Acompanhamento e análise dos bancos de baterias e sistemas auxiliares das subestações.</p>
+                <span class="pc-cta">Acessar Análise de Baterias →</span>
+            </button>
         </div>
     </div>
 </div>
@@ -2011,7 +2018,11 @@
                     <label>Celular</label>
                     <input type="text" id="novoUserCelular" placeholder="(74) 9 9999-9999" autocomplete="off">
                 </div>
-                <div style="grid-column: 1 / -1;">
+                <div>
+                    <label>E-mail (avisos)</label>
+                    <input type="email" id="novoUserEmail" placeholder="nome@alupar.com.br" autocomplete="off">
+                </div>
+                <div>
                     <label>Senha Inicial</label>
                     <input type="text" id="novoUserSenha" placeholder="Mínimo 8 caracteres" autocomplete="off">
                 </div>
@@ -2063,6 +2074,10 @@
                     <label>Celular</label>
                     <input type="text" id="editModalCelular" placeholder="(74) 9 9999-9999">
                 </div>
+                <div style="grid-column: 1 / -1;">
+                    <label>E-mail (para avisos automáticos de sobreaviso)</label>
+                    <input type="email" id="editModalEmail" placeholder="nome@alupar.com.br">
+                </div>
             </div>
             <div class="error-msg" id="msgErroEditarUsuario" style="margin:0;"></div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:6px; border-top:1px solid #e2e8f0;">
@@ -2102,11 +2117,11 @@
 <script>
 // =====================================================================
 // GESTÃO DE FÉRIAS - REGIONAL NORDESTE (ALUPAR) - VERSÃO SEGURA PARA
-// PUBLICAÇÃO ESTÁTICA (GITHUB PAGES + CLOUDFLARE WORKER + CLOUDFLARE KV)
+// PUBLICAÇÃO ESTÁTICA (GITHUB PAGES + CLOUDFLARE WORKER + JSONBIN)
 // ---------------------------------------------------------------------
 // COMO PUBLICAR (resumo das etapas):
-//   1) Cloudflare Workers: crie um Worker, vincule o namespace KV "DB_KV",
-//      cole o conteúdo de worker.js e defina as variáveis SETUP_TOKEN,
+//   1) Cloudflare Workers: crie um Worker, cole o conteúdo de worker.js e
+//      defina as variáveis JSONBIN_BIN_ID, JSONBIN_MASTER_KEY, SETUP_TOKEN,
 //      TOKEN_SECRET e ALLOWED_ORIGIN (instruções no topo do worker.js).
 //   2) Neste arquivo, troque o valor de API_URL (busque "EDITE AQUI 2/2")
 //      e atualize também o domínio na meta tag Content-Security-Policy
@@ -2117,8 +2132,8 @@
 //      nunca trafegam nem ficam armazenadas em texto puro.
 // ---------------------------------------------------------------------
 // MEDIDAS DE SEGURANÇA APLICADAS:
-//   - Persistência centralizada no Cloudflare KV (binding DB_KV) atrás do
-//     Worker; nenhum segredo ou credencial de banco fica no cliente.
+//   - Segredo da API (JSONBin) retirado do cliente; o navegador só fala
+//     com o Worker, que guarda a chave no servidor.
 //   - Senhas com hash PBKDF2-SHA256 (150.000 iterações, salt aleatório
 //     por usuário). Nenhuma senha em texto puro no código-fonte ou no banco.
 //   - Toda saída dinâmica passa por escapeHtml() (proteção contra XSS).
@@ -2474,7 +2489,7 @@ function verificarTrocaSenhaObrigatoria() {
     const mapa = obterMapaUsuarios();
     const conta = mapa[login];
     if (!conta) return false;
-    return !conta.senhaAlteradaPeloUsuario || (!conta.hash && !conta.temHash);
+    return !conta.senhaAlteradaPeloUsuario || !conta.hash;
 }
 
 function feriasEstaoBloqueadas() {
@@ -2892,6 +2907,15 @@ async function salvarMinhaNovaSenha() {
         return;
     }
 
+    // Confere a senha atual comparando hashes (a senha em texto puro não é armazenada)
+    if (conta.hash) {
+        const tentativa = await derivarHash(atual, conta.hash.s, conta.hash.it || ITERACOES_PBKDF2);
+        if (tentativa !== conta.hash.k) {
+            erroEl.innerText = 'A senha atual informada está incorreta.';
+            return;
+        }
+    }
+
     if (nova.length < 8) {
         erroEl.innerText = 'A nova senha deve ter pelo menos 8 caracteres.';
         return;
@@ -2912,55 +2936,34 @@ async function salvarMinhaNovaSenha() {
         return;
     }
 
-    try {
-        // Busca o salt público do usuário para derivar kAtual; o servidor valida a senha atual
-        let kAtual = '';
-        if (conta.temHash || conta.hash) {
-            const rSalt = await apiFetch('/api/salt?u=' + encodeURIComponent(meuLogin), { comToken: false });
-            if (!rSalt.ok || !rSalt.dados || !rSalt.dados.s) {
-                erroEl.innerText = (rSalt.dados && rSalt.dados.erro) ? rSalt.dados.erro : 'Falha ao consultar o servidor.';
-                return;
-            }
-            kAtual = await derivarHash(atual, rSalt.dados.s, rSalt.dados.it || ITERACOES_PBKDF2);
-        }
+    if (!dbCache.usuarios || typeof dbCache.usuarios !== 'object') {
+        dbCache.usuarios = {};
+    }
 
-        const salt = gerarSaltHex();
-        const k = await derivarHash(nova, salt, ITERACOES_PBKDF2);
+    const salt = gerarSaltHex();
+    const k = await derivarHash(nova, salt, ITERACOES_PBKDF2);
 
-        const r = await apiFetch('/api/alterar-senha', {
-            metodo: 'POST',
-            corpo: {
-                kAtual: kAtual,
-                novoHash: { s: salt, k: k, it: ITERACOES_PBKDF2 }
-            }
-        });
+    dbCache.usuarios[meuLogin] = {
+        ...(dbCache.usuarios[meuLogin] || {}),
+        ...conta,
+        hash: { s: salt, k: k, it: ITERACOES_PBKDF2 },
+        senhaAlteradaPeloUsuario: true,
+        ultimaTrocaSenhaEm: formatarDataHoraAtual()
+    };
+    delete dbCache.usuarios[meuLogin].pass; // remove qualquer senha legada em texto puro
 
-        if (!r.ok) {
-            erroEl.innerText = (r.dados && r.dados.erro) ? r.dados.erro : 'Não foi possível atualizar a senha.';
-            return;
-        }
-
-        if (!dbCache.usuarios || typeof dbCache.usuarios !== 'object') {
-            dbCache.usuarios = {};
-        }
-        dbCache.usuarios[meuLogin] = {
-            ...(dbCache.usuarios[meuLogin] || {}),
-            ...conta,
-            temHash: true,
-            senhaAlteradaPeloUsuario: true,
-            ultimaTrocaSenhaEm: (r.dados && r.dados.ultimaTrocaSenhaEm) || formatarDataHoraAtual()
-        };
-        delete dbCache.usuarios[meuLogin].hash;
-        delete dbCache.usuarios[meuLogin].pass;
-
+    registrarLog('SENHA', `O usuário "${meuLogin}" (${conta.label}) definiu uma nova senha pessoal.`);
+    const ok = await saveDB();
+    if (ok) {
         bloqueioTrocaSenhaAtivo = false;
         sucessoEl.innerText = '✅ Senha atualizada! Acesso liberado.';
         setTimeout(() => {
             document.getElementById('modalMinhaSenha').classList.remove('open');
         }, 900);
-    } catch (err) {
-        console.error(err);
-        erroEl.innerText = 'Falha de conexão ao alterar a senha. Tente novamente.';
+    } else {
+        // Reverte a alteração local para manter o cache igual ao servidor
+        await getDB();
+        renderFerias();
     }
 }
 
@@ -3116,7 +3119,7 @@ async function carregarDadosSetup() {
                 setor: u.setor || 'TELECOM',
                 subestacao: u.subestacao || 'SE JZT',
                 pass: u.pass || '',
-                temHash: !!(u.hash || u.temHash)
+                temHash: !!u.hash
             });
         });
 
@@ -3192,14 +3195,14 @@ async function salvarSetup() {
                 };
             } else {
                 const antigo = setupBootUsuarios[login];
-                if (!antigo || (!antigo.hash && !antigo.temHash)) {
+                if (!antigo || !antigo.hash) {
                     throw new Error(`Defina uma senha para "${login}" (não há hash anterior para manter).`);
                 }
                 entrada = {
+                    hash: antigo.hash,
                     label: nome, role: role, setor: setor, subestacao: subestacao,
                     senhaAlteradaPeloUsuario: antigo.senhaAlteradaPeloUsuario !== false
                 };
-                if (antigo.hash) entrada.hash = antigo.hash;
             }
             usuarios[login] = entrada;
         }
@@ -4349,11 +4352,15 @@ async function criarNovoUsuario() {
     const seNova = document.getElementById('novoUserSubestacao').value;
     const projetoNovo = document.getElementById('novoUserProjeto').value;
     const celularNovo = document.getElementById('novoUserCelular').value.trim();
+    const emailNovo = (document.getElementById('novoUserEmail')?.value || '').trim().toLowerCase();
     const senhaNova = document.getElementById('novoUserSenha').value.trim();
     const definirComoAdmin = isMaster() && document.getElementById('novoUserAdminCheck').checked;
 
     if (!loginNovo || !nomeSobrenome || !setorNovo || !seNova || !projetoNovo || !senhaNova) {
         return mostrarErroUsuario("Preencha login, nome completo, equipe, subestação, projeto e senha inicial.");
+    }
+    if (emailNovo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNovo)) {
+        return mostrarErroUsuario("Informe um e-mail válido.");
     }
     if (loginNovo.length < 3) {
         return mostrarErroUsuario("O usuário (login) deve ter pelo menos 3 caracteres.");
@@ -4385,6 +4392,7 @@ async function criarNovoUsuario() {
         subestacao: seNova,
         projeto: projetoNovo,
         celular: celularNovo,
+        email: emailNovo,
         role: roleAtribuida,
         senhaAlteradaPeloUsuario: false,
         criadoPor: obterOperadorAtual(),
@@ -4400,6 +4408,7 @@ async function criarNovoUsuario() {
     document.getElementById('novoUserLogin').value = '';
     document.getElementById('novoUserNome').value = '';
     document.getElementById('novoUserCelular').value = '';
+    if (document.getElementById('novoUserEmail')) document.getElementById('novoUserEmail').value = '';
     document.getElementById('novoUserSenha').value = '';
     document.getElementById('novoUserAdminCheck').checked = false;
 
@@ -4415,6 +4424,7 @@ function abrirModalNovoUsuario() {
     const loginInp = document.getElementById('novoUserLogin');
     const nomeInp = document.getElementById('novoUserNome');
     const celInp = document.getElementById('novoUserCelular');
+    const emailInp = document.getElementById('novoUserEmail');
     const senhaInp = document.getElementById('novoUserSenha');
     const checkAdmin = document.getElementById('novoUserAdminCheck');
     const boxMaster = document.getElementById('boxMasterRoleCheck');
@@ -4422,6 +4432,7 @@ function abrirModalNovoUsuario() {
     if (loginInp) loginInp.value = '';
     if (nomeInp) nomeInp.value = '';
     if (celInp) celInp.value = '';
+    if (emailInp) emailInp.value = '';
     if (senhaInp) senhaInp.value = '';
     if (checkAdmin) checkAdmin.checked = false;
     if (boxMaster) boxMaster.style.display = isMaster() ? 'flex' : 'none';
@@ -4445,6 +4456,7 @@ async function salvarDadosUsuario(loginAlvo) {
     const selectSE = document.getElementById('editModalSE');
     const selectProjeto = document.getElementById('editModalProjeto');
     const inputCelular = document.getElementById('editModalCelular');
+    const inputEmail = document.getElementById('editModalEmail');
     const errModalEl = document.getElementById('msgErroEditarUsuario');
     if (errModalEl) errModalEl.style.display = 'none';
     const mostrarErroEdicaoModal = (msg) => {
@@ -4460,6 +4472,10 @@ async function salvarDadosUsuario(loginAlvo) {
     const novaSE = selectSE ? selectSE.value : (alvo.subestacao || 'SE JZT');
     const novoProjeto = selectProjeto ? selectProjeto.value : (alvo.projeto || '');
     const novoCelular = inputCelular ? inputCelular.value.trim() : (alvo.celular || '');
+    const novoEmail = inputEmail ? inputEmail.value.trim().toLowerCase() : (alvo.email || '');
+    if (novoEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(novoEmail)) {
+        return mostrarErroEdicaoModal(`Informe um e-mail válido para "${loginAlvo}".`);
+    }
 
     let novoNome = alvo.label;
     let novaSenha = null;
@@ -4494,7 +4510,8 @@ async function salvarDadosUsuario(loginAlvo) {
         setor: novoSetor,
         subestacao: novaSE,
         projeto: novoProjeto,
-        celular: novoCelular
+        celular: novoCelular,
+        email: novoEmail
     };
 
     if (trocouSenha) {
@@ -4672,7 +4689,8 @@ function definirModoEdicaoModalUsuario(editando) {
         { id: 'editModalSetor', podeEditar: true },
         { id: 'editModalSE', podeEditar: true },
         { id: 'editModalProjeto', podeEditar: true },
-        { id: 'editModalCelular', podeEditar: true }
+        { id: 'editModalCelular', podeEditar: true },
+        { id: 'editModalEmail', podeEditar: true }
     ];
 
     campos.forEach(c => {
@@ -4708,7 +4726,7 @@ function abrirModalEditarUsuario(loginKey) {
     const masterLogado = isMaster();
     const roleClass = u.role === 'master' ? 'master' : (u.role === 'admin' ? 'admin' : 'user');
     const roleLabel = u.role === 'master' ? 'MASTER' : (u.role === 'admin' ? 'ADMIN' : 'USUÁRIO');
-    const trocouSenha = u.senhaAlteradaPeloUsuario && (u.hash || u.temHash);
+    const trocouSenha = u.senhaAlteradaPeloUsuario && u.hash;
     const pillSenhaStatus = trocouSenha
         ? '<span class="status-pass-pill ok">✓ Senha Pessoal Definida</span>'
         : '<span class="status-pass-pill pending">⏳ Troca Pendente no 1º Acesso</span>';
@@ -4735,6 +4753,7 @@ function abrirModalEditarUsuario(loginKey) {
     const selSE = document.getElementById('editModalSE');
     const selProjeto = document.getElementById('editModalProjeto');
     const inpCelular = document.getElementById('editModalCelular');
+    const inpEmail = document.getElementById('editModalEmail');
     const errEl = document.getElementById('msgErroEditarUsuario');
 
     if (inpNome) inpNome.value = u.label || loginKey;
@@ -4753,6 +4772,7 @@ function abrirModalEditarUsuario(loginKey) {
         selProjeto.value = u.projeto || '';
     }
     if (inpCelular) inpCelular.value = u.celular || '';
+    if (inpEmail) inpEmail.value = u.email || '';
     if (errEl) errEl.style.display = 'none';
 
     const btnToggle = document.getElementById('btnModalToggleAdmin');
