@@ -337,7 +337,7 @@
                         <span id="editing-mode-title" class="text-xs font-extrabold text-alupar-navy truncate">Novo Documento • Sequência Automática</span>
                     </div>
                     <p id="editing-mode-subtitle" class="text-[11px] text-slate-600 truncate">
-                        Código único gerado automaticamente por tipo e ano (ex: OM.NI.26001 ou OM.REL.26001)
+                        Código único gerado automaticamente por tipo e ano (ex: OM.NI.26001, OM.REL.26001 ou OM.PEX.26001)
                     </p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -360,7 +360,7 @@
                 </button>
                 <button type="button" id="tab-btn-resumo" onclick="switchEditorTab('resumo')" class="editor-tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-align-left"></i>
-                    <span>2. Resumo &amp; Fotos</span>
+                    <span id="tab-label-resumo">2. Resumo &amp; Fotos</span>
                 </button>
 
                 <!-- Dynamic Extra Topic Tabs Container -->
@@ -414,26 +414,35 @@
                             <span id="badge-doc-pattern" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#1B3888] text-white">OM.NI.26001</span>
                         </div>
 
-                        <!-- Seletor NI vs REL -->
+                        <!-- Seletor NI vs REL vs PEX -->
                         <div>
                             <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Selecione o Tipo de Documento *</label>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button type="button" id="btn-type-NI" onclick="setDocumentType('NI')" class="p-2.5 rounded-xl border-2 border-[#1B3888] bg-[#EBF0FA] text-left transition flex items-start gap-2.5">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <button type="button" id="btn-type-NI" onclick="setDocumentType('NI')" class="p-2.5 rounded-xl border-2 border-[#1B3888] bg-[#EBF0FA] text-left transition flex items-start gap-2">
                                     <div class="w-7 h-7 rounded-lg bg-[#1B3888] text-white flex items-center justify-center shrink-0 mt-0.5">
                                         <i class="fa-solid fa-bolt text-xs"></i>
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="text-xs font-extrabold text-alupar-navy">Nota Informativa</div>
-                                        <div class="text-[10px] font-bold text-blue-700">Padrão OM.NI.26001</div>
+                                        <div class="text-xs font-extrabold text-alupar-navy leading-tight">Nota Informativa</div>
+                                        <div class="text-[10px] font-bold text-blue-700 mt-0.5">OM.NI.26001</div>
                                     </div>
                                 </button>
-                                <button type="button" id="btn-type-REL" onclick="setDocumentType('REL')" class="p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-2.5">
+                                <button type="button" id="btn-type-REL" onclick="setDocumentType('REL')" class="p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-2">
                                     <div class="w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
                                         <i class="fa-solid fa-file-lines text-xs"></i>
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="text-xs font-extrabold text-slate-800">Relatório Técnico</div>
-                                        <div class="text-[10px] font-bold text-slate-500">Padrão OM.REL.26001</div>
+                                        <div class="text-xs font-extrabold text-slate-800 leading-tight">Relatório Técnico</div>
+                                        <div class="text-[10px] font-bold text-slate-500 mt-0.5">OM.REL.26001</div>
+                                    </div>
+                                </button>
+                                <button type="button" id="btn-type-PEX" onclick="setDocumentType('PEX')" class="p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-2">
+                                    <div class="w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                                        <i class="fa-solid fa-clipboard-list text-xs"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-extrabold text-slate-800 leading-tight">PEX — Plan. Executivo</div>
+                                        <div class="text-[10px] font-bold text-slate-500 mt-0.5">OM.PEX.26001</div>
                                     </div>
                                 </button>
                             </div>
@@ -664,7 +673,7 @@
                 <div id="tab-resumo" class="editor-tab-panel hidden space-y-3">
                     <div class="sticky -top-4 z-20 bg-[#eef4ff] border border-blue-200 rounded-xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-xs font-extrabold text-alupar-navy">2. Resumo Técnico e Registros Fotográficos</h3>
+                            <h3 id="heading-resumo-panel" class="text-xs font-extrabold text-alupar-navy">2. Resumo Técnico e Registros Fotográficos</h3>
                             <p class="text-[11px] text-slate-600">Insira parágrafos, 1 foto grande ou 2 fotos lado a lado.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
@@ -774,7 +783,7 @@
                         <i class="fa-solid fa-database text-amber-300"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm sm:text-base font-extrabold"><span class="font-semibold">Repositório de Documentos</span> — Notas Informativas &amp; Relatórios Técnicos</h3>
+                        <h3 class="text-sm sm:text-base font-extrabold"><span class="font-semibold">Repositório de Documentos</span> — NI, Relatórios Técnicos &amp; PEX</h3>
                         <p id="repo-subtitle" class="text-[11px] text-blue-200">Conectando ao banco de dados…</p>
                     </div>
                 </div>
@@ -793,6 +802,7 @@
                     <option value="ALL">Todos os Documentos</option>
                     <option value="NI">Notas Informativas (OM.NI)</option>
                     <option value="REL">Relatórios Técnicos (OM.REL)</option>
+                    <option value="PEX">Planejamento Executivo (OM.PEX)</option>
                 </select>
                 <select id="repo-author-filter" onchange="renderRepositoryList()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none max-w-[210px]">
                     <option value="ALL">Todos os Elaboradores</option>
@@ -1114,11 +1124,59 @@
         // =========================================================================
         // 2. DOCUMENT MODEL, DEFAULT TEMPLATE & APPLICATION STATE
         // =========================================================================
+        function normalizarTipoDocumento(type) {
+            if (type === 'REL' || type === 'PEX') return type;
+            return 'NI';
+        }
+
+        const DOC_TYPE_CONFIG = {
+            NI: {
+                codePrefix: 'OM.NI.',
+                label: 'Nota Informativa',
+                coverHeading: 'NOTA INFORMATIVA',
+                driveCategory: 'NI',
+                newPrefix: 'Nova',
+                tab2Label: '2. Resumo & Fotos',
+                panel2Heading: '2. Resumo Técnico e Registros Fotográficos',
+                a4Section2Title: '2. Resumo',
+                aiSection2Name: 'Resumo Técnico',
+                titlePlaceholder: 'Ex: Falha nas fontes de alimentação dos conversores óticos dos painéis CFTV.'
+            },
+            REL: {
+                codePrefix: 'OM.REL.',
+                label: 'Relatório Técnico',
+                coverHeading: 'RELATÓRIO TÉCNICO',
+                driveCategory: 'Relatório',
+                newPrefix: 'Novo',
+                tab2Label: '2. Resumo & Fotos',
+                panel2Heading: '2. Resumo Técnico e Registros Fotográficos',
+                a4Section2Title: '2. Resumo',
+                aiSection2Name: 'Resumo Técnico',
+                titlePlaceholder: 'Ex: Relatório técnico de manutenção preventiva no disjuntor 230 kV.'
+            },
+            PEX: {
+                codePrefix: 'OM.PEX.',
+                label: 'Planejamento Executivo',
+                coverHeading: 'PLANEJAMENTO EXECUTIVO',
+                driveCategory: 'PEX',
+                newPrefix: 'Novo',
+                tab2Label: '2. Planejamento & Fotos',
+                panel2Heading: '2. Planejamento da Atividade e Registros Fotográficos',
+                a4Section2Title: '2. Planejamento da Atividade',
+                aiSection2Name: 'Planejamento da Atividade',
+                titlePlaceholder: 'Ex: Planejamento executivo para intervenção programada no vão 230 kV.'
+            }
+        };
+
+        function obterMetaTipoDocumento(type) {
+            return DOC_TYPE_CONFIG[normalizarTipoDocumento(type)];
+        }
+
         function createDefaultTemplate() {
             const hoje = new Date();
             return {
                 id: null,
-                docType: 'NI', // 'NI' (OM.NI.26001) ou 'REL' (OM.REL.26001)
+                docType: 'NI', // 'NI' (OM.NI.26001), 'REL' (OM.REL.26001) ou 'PEX' (OM.PEX.26001)
                 year: hoje.getFullYear(),
                 seqNumber: 1,
                 manualSeqOverride: false,
@@ -1413,7 +1471,7 @@
                 currentReport = {
                     ...base,
                     ...r,
-                    docType: r.docType === 'REL' ? 'REL' : 'NI',
+                    docType: normalizarTipoDocumento(r.docType),
                     year: Number(r.year) || new Date().getFullYear(),
                     seqNumber: Number(r.seqNumber) || 1,
                     resumoBlocks: Array.isArray(r.resumoBlocks) && r.resumoBlocks.length ? r.resumoBlocks : base.resumoBlocks,
@@ -1798,7 +1856,8 @@
         }
 
         function obterSecoesDisponiveisComentario() {
-            const secoes = ['1. Capa / Informações Gerais', '2. Resumo'];
+            const meta = obterMetaTipoDocumento(currentReport.docType);
+            const secoes = ['1. Capa / Informações Gerais', meta.a4Section2Title];
             (currentReport.extraTopics || []).forEach((t, idx) => {
                 secoes.push(`${idx + 3}. ${(t && t.title) ? t.title : 'Tópico Extra'}`);
             });
@@ -2411,7 +2470,7 @@
 
         function syncCountersWithRepository() {
             repositoryReports.forEach((rep) => {
-                const type = rep.docType === 'REL' ? 'REL' : 'NI';
+                const type = normalizarTipoDocumento(rep.docType);
                 const yr = Number(rep.year) || 2026;
                 const seq = Number(rep.seqNumber) || 0;
                 const key = `${type}_${yr}`;
@@ -2427,17 +2486,17 @@
         }
 
         // =========================================================================
-        // 4. UNIQUE SEQUENTIAL CODE ENGINE (OM.NI.26001 & OM.REL.26001)
+        // 4. UNIQUE SEQUENTIAL CODE ENGINE (OM.NI.26001, OM.REL.26001 & OM.PEX.26001)
         // =========================================================================
         function formatDocumentCode(docType, year, seqNumber) {
-            const typePrefix = docType === 'REL' ? 'OM.REL.' : 'OM.NI.';
+            const typePrefix = obterMetaTipoDocumento(docType).codePrefix;
             const yy = String(year || new Date().getFullYear()).slice(-2);
             const seq = String(Math.max(1, Number(seqNumber) || 1)).padStart(3, '0');
             return `${typePrefix}${yy}${seq}`;
         }
 
         function getCodePrefix(docType, year) {
-            const typePrefix = docType === 'REL' ? 'OM.REL.' : 'OM.NI.';
+            const typePrefix = obterMetaTipoDocumento(docType).codePrefix;
             const yy = String(year || new Date().getFullYear()).slice(-2);
             return `${typePrefix}${yy}`;
         }
@@ -2449,13 +2508,13 @@
         }
 
         function getNextAvailableSeq(docType, year) {
-            const type = docType === 'REL' ? 'REL' : 'NI';
+            const type = normalizarTipoDocumento(docType);
             const yr = Number(year) || new Date().getFullYear();
             const key = `${type}_${yr}`;
             let maxUsed = Number(yearCountersMap[key] || 0);
 
             repositoryReports.forEach((rep) => {
-                const repType = rep.docType === 'REL' ? 'REL' : 'NI';
+                const repType = normalizarTipoDocumento(rep.docType);
                 if (repType === type && Number(rep.year) === yr) {
                     const s = Number(rep.seqNumber) || 0;
                     if (s > maxUsed) maxUsed = s;
@@ -2470,13 +2529,13 @@
         }
 
         function isSequenceNumberTaken(docType, year, seqNumber, ignoreReportId = null) {
-            const type = docType === 'REL' ? 'REL' : 'NI';
+            const type = normalizarTipoDocumento(docType);
             const yr = Number(year) || new Date().getFullYear();
             const seq = Number(seqNumber) || 0;
 
             return repositoryReports.some((rep) => {
                 if (ignoreReportId && rep.id === ignoreReportId) return false;
-                const repType = rep.docType === 'REL' ? 'REL' : 'NI';
+                const repType = normalizarTipoDocumento(rep.docType);
                 return repType === type && Number(rep.year) === yr && Number(rep.seqNumber) === seq;
             });
         }
@@ -2518,14 +2577,15 @@
             const yr = currentReport.year || new Date().getFullYear();
             const nextNI = formatDocumentCode('NI', yr, getNextAvailableSeq('NI', yr));
             const nextREL = formatDocumentCode('REL', yr, getNextAvailableSeq('REL', yr));
+            const nextPEX = formatDocumentCode('PEX', yr, getNextAvailableSeq('PEX', yr));
             indicator.innerHTML = `
                 <i class="fa-solid fa-hashtag text-alupar-blue"></i>
-                <span>Próximos (${yr}): <strong class="text-alupar-navy">${nextNI}</strong> • <strong class="text-emerald-700">${nextREL}</strong></span>
+                <span>Próximos (${yr}): <strong class="text-alupar-navy">${nextNI}</strong> • <strong class="text-emerald-700">${nextREL}</strong> • <strong class="text-amber-700">${nextPEX}</strong></span>
             `;
         }
 
         window.setDocumentType = function (type) {
-            const normalized = type === 'REL' ? 'REL' : 'NI';
+            const normalized = normalizarTipoDocumento(type);
             currentReport.docType = normalized;
             if (!currentReport.id && !currentReport.manualSeqOverride) {
                 currentReport.seqNumber = getNextAvailableSeq(normalized, currentReport.year);
@@ -2574,15 +2634,30 @@
         };
 
         function syncCodeDisplaysOnly() {
-            const code = formatDocumentCode(currentReport.docType, currentReport.year, currentReport.seqNumber);
-            const prefix = getCodePrefix(currentReport.docType, currentReport.year);
+            const tipo = normalizarTipoDocumento(currentReport.docType);
+            const code = formatDocumentCode(tipo, currentReport.year, currentReport.seqNumber);
+            const prefix = getCodePrefix(tipo, currentReport.year);
             const officialName = getOfficialDocumentName(currentReport);
 
             const prefixEl = document.getElementById('code-prefix-display');
-            if (prefixEl) prefixEl.textContent = prefix;
+            if (prefixEl) {
+                prefixEl.textContent = prefix;
+                prefixEl.className = tipo === 'REL'
+                    ? 'px-2.5 py-2 bg-emerald-50 text-emerald-800 text-xs font-extrabold border-r border-slate-300 flex items-center select-none'
+                    : tipo === 'PEX'
+                        ? 'px-2.5 py-2 bg-amber-50 text-amber-900 text-xs font-extrabold border-r border-slate-300 flex items-center select-none'
+                        : 'px-2.5 py-2 bg-[#EBF0FA] text-alupar-navy text-xs font-extrabold border-r border-slate-300 flex items-center select-none';
+            }
 
             const badgePattern = document.getElementById('badge-doc-pattern');
-            if (badgePattern) badgePattern.textContent = code;
+            if (badgePattern) {
+                badgePattern.textContent = code;
+                badgePattern.className = tipo === 'REL'
+                    ? 'text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#009E0F] text-white'
+                    : tipo === 'PEX'
+                        ? 'text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-600 text-white'
+                        : 'text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#1B3888] text-white';
+            }
 
             const footerFilename = document.getElementById('footer-official-filename');
             if (footerFilename) footerFilename.textContent = officialName;
@@ -2602,24 +2677,42 @@
         // 5. FORM SYNCHRONIZATION & SUBSTATION -> COMPANY AUTOMATION
         // =========================================================================
         function syncFormInputsFromState() {
-            const isREL = currentReport.docType === 'REL';
+            const tipo = normalizarTipoDocumento(currentReport.docType);
+            const meta = obterMetaTipoDocumento(tipo);
 
-            // Type toggle buttons
-            const btnNI = document.getElementById('btn-type-NI');
-            const btnREL = document.getElementById('btn-type-REL');
-            if (btnNI && btnREL) {
-                if (!isREL) {
-                    btnNI.className = 'p-2.5 rounded-xl border-2 border-[#1B3888] bg-[#EBF0FA] text-left transition flex items-start gap-2.5';
-                    btnNI.querySelector('div:first-child').className = 'w-7 h-7 rounded-lg bg-[#1B3888] text-white flex items-center justify-center shrink-0 mt-0.5';
-                    btnREL.className = 'p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-2.5';
-                    btnREL.querySelector('div:first-child').className = 'w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5';
-                } else {
-                    btnREL.className = 'p-2.5 rounded-xl border-2 border-[#009E0F] bg-emerald-50/80 text-left transition flex items-start gap-2.5';
-                    btnREL.querySelector('div:first-child').className = 'w-7 h-7 rounded-lg bg-[#009E0F] text-white flex items-center justify-center shrink-0 mt-0.5';
-                    btnNI.className = 'p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-2.5';
-                    btnNI.querySelector('div:first-child').className = 'w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5';
+            // Type toggle buttons (NI / REL / PEX)
+            const botoesTipo = {
+                NI: {
+                    el: document.getElementById('btn-type-NI'),
+                    ativoBtn: 'p-2.5 rounded-xl border-2 border-[#1B3888] bg-[#EBF0FA] text-left transition flex items-start gap-2',
+                    ativoIcon: 'w-7 h-7 rounded-lg bg-[#1B3888] text-white flex items-center justify-center shrink-0 mt-0.5'
+                },
+                REL: {
+                    el: document.getElementById('btn-type-REL'),
+                    ativoBtn: 'p-2.5 rounded-xl border-2 border-[#009E0F] bg-emerald-50/80 text-left transition flex items-start gap-2',
+                    ativoIcon: 'w-7 h-7 rounded-lg bg-[#009E0F] text-white flex items-center justify-center shrink-0 mt-0.5'
+                },
+                PEX: {
+                    el: document.getElementById('btn-type-PEX'),
+                    ativoBtn: 'p-2.5 rounded-xl border-2 border-amber-600 bg-amber-50/90 text-left transition flex items-start gap-2',
+                    ativoIcon: 'w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0 mt-0.5'
                 }
-            }
+            };
+            const inativoBtn = 'p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-2';
+            const inativoIcon = 'w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5';
+
+            Object.entries(botoesTipo).forEach(([chave, cfg]) => {
+                if (!cfg.el) return;
+                const ativo = chave === tipo;
+                cfg.el.className = ativo ? cfg.ativoBtn : inativoBtn;
+                const iconeBox = cfg.el.querySelector('div:first-child');
+                if (iconeBox) iconeBox.className = ativo ? cfg.ativoIcon : inativoIcon;
+            });
+
+            const tabLabelResumo = document.getElementById('tab-label-resumo');
+            if (tabLabelResumo) tabLabelResumo.textContent = meta.tab2Label;
+            const headingResumo = document.getElementById('heading-resumo-panel');
+            if (headingResumo) headingResumo.textContent = meta.panel2Heading;
 
             const seqInput = document.getElementById('input-seq-num');
             if (seqInput) seqInput.value = String(currentReport.seqNumber || 1).padStart(3, '0');
@@ -2631,7 +2724,10 @@
             if (revInput) revInput.value = currentReport.revision || '00';
 
             const titleInput = document.getElementById('input-title');
-            if (titleInput) titleInput.value = currentReport.title || '';
+            if (titleInput) {
+                titleInput.value = currentReport.title || '';
+                titleInput.placeholder = meta.titlePlaceholder;
+            }
 
             const equipInput = document.getElementById('input-equipment');
             if (equipInput) equipInput.value = currentReport.equipment || '';
@@ -3865,7 +3961,7 @@
         }
 
         function categoriaPastaDrive(doc) {
-            return (doc && doc.docType === 'REL') ? 'Relatório' : 'NI';
+            return obterMetaTipoDocumento(doc && doc.docType).driveCategory;
         }
 
         function nomeArquivoFoto(chave) {
@@ -4215,7 +4311,7 @@
             }
 
             try {
-                const docLabel = currentReport.docType === 'REL' ? 'Relatório Técnico' : 'Nota Informativa';
+                const docLabel = obterMetaTipoDocumento(currentReport.docType).label;
                 const prompt = `Você é um engenheiro especialista em Operação e Manutenção (O&M) de subestações de transmissão de energia elétrica (Alupar Regional Nordeste). Reescreva e aprimore o título técnico abaixo para uma ${docLabel}, tornando-o objetivo, formal e tecnicamente preciso, preservando siglas, equipamentos e tensões. Retorne APENAS o título final em uma linha, sem aspas ou explicações:\n\nSubestação: ${currentReport.substation}\nEquipamento: ${currentReport.equipment}\nTítulo original: ${currentText}`;
 
                 let improved = '';
@@ -4274,7 +4370,7 @@
             }
 
             const sectionName = targetKey === 'resumo'
-                ? 'Resumo Técnico'
+                ? obterMetaTipoDocumento(currentReport.docType).aiSection2Name
                 : targetKey === 'conclusao'
                     ? 'Conclusão e Recomendações'
                     : ((currentReport.extraTopics || []).find((t) => t.id === targetKey)?.title || 'Análise Técnica');
@@ -4342,8 +4438,7 @@
         }
 
         function buildPageHeaderHTML() {
-            const isREL = currentReport.docType === 'REL';
-            const docCategoryLabel = isREL ? 'Relatório Técnico' : 'Nota Informativa';
+            const docCategoryLabel = obterMetaTipoDocumento(currentReport.docType).label;
             const docTitle = escapeHtml((currentReport.title || '').trim() || 'Título do Documento');
             const docCode = formatDocumentCode(currentReport.docType, currentReport.year, currentReport.seqNumber);
             const revision = escapeHtml((currentReport.revision || '00').trim() || '00');
@@ -4425,9 +4520,8 @@
         }
 
         function buildCoverSheetHTML(totalPages) {
-            const isREL = currentReport.docType === 'REL';
-            const coverHeading = isREL ? 'RELATÓRIO TÉCNICO' : 'NOTA INFORMATIVA';
-            const docTitle = escapeHtml((currentReport.title || '').trim() || 'Título do Relatório');
+            const coverHeading = obterMetaTipoDocumento(currentReport.docType).coverHeading;
+            const docTitle = escapeHtml((currentReport.title || '').trim() || 'Título do Documento');
             const companyCode = (currentReport.agentShort || 'ETB').toUpperCase();
 
             return `
@@ -4777,8 +4871,9 @@
                 });
             };
 
-            // Section 2: Resumo
-            appendSectionToPages('2. Resumo', 'resumo', currentReport.resumoBlocks, true);
+            // Section 2: Resumo / Planejamento da Atividade
+            const sec2Title = obterMetaTipoDocumento(currentReport.docType).a4Section2Title;
+            appendSectionToPages(sec2Title, 'resumo', currentReport.resumoBlocks, true);
 
             // Dynamic Extra Topics (3, 4, ...)
             const extraTopics = currentReport.extraTopics || [];
@@ -4952,7 +5047,8 @@
             const titleEl = document.getElementById('editing-mode-title');
             const subEl = document.getElementById('editing-mode-subtitle');
             const code = formatDocumentCode(currentReport.docType, currentReport.year, currentReport.seqNumber);
-            const typeLabel = currentReport.docType === 'REL' ? 'Relatório Técnico' : 'Nota Informativa';
+            const meta = obterMetaTipoDocumento(currentReport.docType);
+            const typeLabel = meta.label;
 
             const btnSave = document.getElementById('btn-save-ni');
             const btnSaveLabel = document.getElementById('btn-save-ni-label');
@@ -4968,7 +5064,7 @@
                     ? 'Modo visualização (apenas elaborador, revisor designado ou administradores podem editar)'
                     : ((currentReport.title || '').trim() || 'Documento carregado do repositório');
             } else {
-                if (titleEl) titleEl.textContent = `Novo ${typeLabel} • Sequência Automática (${code})`;
+                if (titleEl) titleEl.textContent = `${meta.newPrefix} ${typeLabel} • Sequência Automática (${code})`;
                 if (subEl) subEl.textContent = 'Código único reservado automaticamente ao salvar no repositório';
             }
             if (btnSave) {
@@ -4987,7 +5083,7 @@
             }
             const fresh = createDefaultTemplate();
             fresh.id = null;
-            fresh.docType = currentReport.docType || 'NI';
+            fresh.docType = normalizarTipoDocumento(currentReport.docType);
             fresh.year = new Date().getFullYear();
             fresh.date = new Date().toISOString().slice(0, 10);
             fresh.seqNumber = getNextAvailableSeq(fresh.docType, fresh.year);
@@ -5073,7 +5169,7 @@
             if (label) label.textContent = 'Salvando no Repositório...';
 
             try {
-                const docType = currentReport.docType === 'REL' ? 'REL' : 'NI';
+                const docType = normalizarTipoDocumento(currentReport.docType);
                 const yr = Number(currentReport.year) || new Date().getFullYear();
 
                 if (!currentReport.id && !currentReport.manualSeqOverride && isCloudConnected && apiConfigurada()) {
@@ -5305,7 +5401,7 @@
             const sectorFilter = document.getElementById('repo-sector-filter')?.value || 'ALL';
 
             const filtered = repositoryReports.filter((rep) => {
-                const repType = rep.docType === 'REL' ? 'REL' : 'NI';
+                const repType = normalizarTipoDocumento(rep.docType);
                 if (typeFilter !== 'ALL' && repType !== typeFilter) return false;
                 if (sectorFilter !== 'ALL') {
                     if (normalizarSetorRel(rep.sector || '') !== normalizarSetorRel(sectorFilter)) return false;
@@ -5345,11 +5441,13 @@
             }
 
             container.innerHTML = filtered.map((rep) => {
-                const isREL = rep.docType === 'REL';
-                const code = formatDocumentCode(rep.docType, rep.year, rep.seqNumber);
-                const badgeStyle = isREL
+                const repType = normalizarTipoDocumento(rep.docType);
+                const code = formatDocumentCode(repType, rep.year, rep.seqNumber);
+                const badgeStyle = repType === 'REL'
                     ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                    : 'bg-[#DCE6F7] text-alupar-navy border-blue-300';
+                    : repType === 'PEX'
+                        ? 'bg-amber-100 text-amber-900 border-amber-300'
+                        : 'bg-[#DCE6F7] text-alupar-navy border-blue-300';
 
                 const podeAlterar = podeEditarOuExcluirRelatorio(rep);
                 const podeEditar = podeEditarRelatorio(rep);
@@ -5410,7 +5508,7 @@
                     ...base,
                     ...cloned,
                     id: found.id,
-                    docType: cloned.docType === 'REL' ? 'REL' : 'NI',
+                    docType: normalizarTipoDocumento(cloned.docType),
                     year: Number(cloned.year) || 2026,
                     seqNumber: Number(cloned.seqNumber) || 1,
                     manualSeqOverride: true,
@@ -5454,7 +5552,7 @@
 
             const base = createDefaultTemplate();
             const cloned = JSON.parse(JSON.stringify(found));
-            const docType = cloned.docType === 'REL' ? 'REL' : 'NI';
+            const docType = normalizarTipoDocumento(cloned.docType);
             const hoje = new Date();
             const year = hoje.getFullYear();
             const nextSeq = getNextAvailableSeq(docType, year);
