@@ -1130,6 +1130,78 @@
         }
         .btn-save-pass-master:hover { background: var(--alupar-green-dark); }
 
+
+        /* ===== MODAL CONFIGURAR USUÁRIO / NOVO USUÁRIO: visual padronizado ===== */
+        #modalEditarUsuario .modal-card { max-width: 640px; }
+        #modalEditarUsuario .modal-body { padding: 0; display: flex; flex-direction: column; gap: 0; background: #f8fafc; }
+        .ue-resumo { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 20px; }
+        .ue-resumo-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+        .ue-login { font-size: .92em; color: #334155; }
+        .ue-login strong { color: #0f172a; }
+        .ue-resumo .status-pass-pill { margin-left: 0; font-size: .74em; padding: 3px 9px; }
+        .ue-resumo .role-pill { font-size: .72em; padding: 3px 10px; }
+        .ue-nota { margin-top: 6px; font-size: .82em; color: #64748b; line-height: 1.4; }
+        .ue-corpo { padding: 14px 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex: 1; min-height: 0; }
+        .ue-sec { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px 14px; flex: none; }
+        .ue-sec-titulo { margin: 0 0 12px; padding-left: 9px; border-left: 3px solid var(--alupar-green); font-size: .92em; font-weight: 800; color: var(--alupar-blue); line-height: 1.2; }
+        #modalEditarUsuario .user-edit-modal-grid { gap: 12px 14px; }
+        #modalEditarUsuario .user-edit-modal-grid label,
+        #boxEditUserModulos label { margin: 0; }
+        #modalEditarUsuario .user-edit-modal-grid label { font-size: .8em; font-weight: 700; color: #475569; }
+        #modalEditarUsuario .user-edit-modal-grid input,
+        #modalEditarUsuario .user-edit-modal-grid select {
+            height: 42px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 9px;
+            background: #fff; color: #0f172a; font-size: .95em; font-family: inherit; box-sizing: border-box; width: 100%; flex: none;
+        }
+        #modalEditarUsuario .user-edit-modal-grid input:focus,
+        #modalEditarUsuario .user-edit-modal-grid select:focus { outline: none; border-color: var(--alupar-blue); box-shadow: 0 0 0 3px rgba(24,52,130,.12); }
+        #modalEditarUsuario .user-edit-modal-grid input:disabled,
+        #modalEditarUsuario .user-edit-modal-grid select:disabled {
+            background-color: #f1f5f9 !important; color: #334155 !important; border-color: #e2e8f0 !important;
+            font-weight: 600; cursor: not-allowed; opacity: 1;
+        }
+        .ue-span2 { grid-column: 1 / -1; }
+        .ue-mods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .ue-mod {
+            display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px;
+            border: 1.5px solid #e2e8f0; border-radius: 9px; background: #fff; cursor: pointer;
+            font-size: .85em; font-weight: 600; color: #334155; line-height: 1.2; transition: border-color .15s, background .15s;
+        }
+        .ue-mod:hover { border-color: #94a3b8; }
+        .ue-mod input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--alupar-blue); cursor: pointer; }
+        .ue-mod .ue-mod-ico { font-size: 1.15em; line-height: 1; }
+        .ue-mod:has(input:checked) { border-color: var(--alupar-blue); background: var(--alupar-blue-light); color: var(--alupar-blue); }
+        .ue-mod:has(input:disabled) { cursor: not-allowed; }
+        .ue-mod:has(input:disabled) input { cursor: not-allowed; }
+        .ue-mod:has(input:disabled:not(:checked)) { background: #f1f5f9; color: #94a3b8; }
+        .ue-rodape {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+            padding: 12px 20px; background: #fff; border-top: 1px solid #e2e8f0;
+        }
+        .ue-rodape-grupo { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .ue-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; margin: 0;
+            border-radius: 9px; font: inherit; font-size: .88em; font-weight: 700; cursor: pointer; width: auto;
+            border: 1.5px solid transparent; transition: background .15s, color .15s, border-color .15s; box-shadow: none;
+        }
+        .ue-btn:active { transform: none; box-shadow: none; }
+        .ue-btn.primario { background: var(--alupar-blue); color: #fff; }
+        .ue-btn.primario:hover { background: var(--alupar-blue-dark); }
+        .ue-btn.sucesso { background: var(--alupar-green); color: #fff; }
+        .ue-btn.sucesso:hover { background: var(--alupar-green-dark); }
+        .ue-btn.neutro { background: #fff; color: #475569; border-color: #cbd5e1; }
+        .ue-btn.neutro:hover { background: #f1f5f9; }
+        .ue-btn.contorno { background: #fff; color: var(--alupar-blue); border-color: var(--alupar-blue); }
+        .ue-btn.contorno:hover { background: var(--alupar-blue-light); }
+        .ue-btn.perigo { background: #fff; color: var(--error); border-color: #ffcdd2; }
+        .ue-btn.perigo:hover { background: var(--error); color: #fff; border-color: var(--error); }
+        #modalEditarUsuario .error-msg { margin: 0; min-height: 0; text-align: left; }
+        @media (max-width: 560px) {
+            .ue-mods { grid-template-columns: 1fr; }
+            .ue-rodape, .ue-rodape-grupo { width: 100%; }
+            .ue-rodape-grupo .ue-btn { flex: 1; }
+        }
+
         .role-pill {
             padding: 2px 8px;
             border-radius: 12px;
@@ -2035,15 +2107,15 @@
                     <input type="text" id="novoUserSenha" placeholder="Mínimo 8 caracteres" autocomplete="off">
                 </div>
             </div>
-<div id="boxNovoUserModulos" style="display:none; grid-column:1 / -1; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
-                <div style="font-weight:700; font-size:0.9em; color:#1e293b; margin-bottom:6px;">Módulos liberados para este usuário</div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px 18px;">
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="novoMod_ferias" checked> 🌴 Gestão de Férias</label>
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="novoMod_relatorios" checked> 📄 Gerador de Relatórios</label>
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="novoMod_ativos" checked> 🛠️ Gestão de Ativos</label>
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="novoMod_sobreaviso" checked> 🕒 Acompanhamento de Sobreaviso</label>
+<div id="boxNovoUserModulos" class="ue-sec" style="display:none; grid-column:1 / -1;">
+                <h4 class="ue-sec-titulo">Módulos liberados</h4>
+                <div class="ue-mods">
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_ferias" checked><span class="ue-mod-ico">🌴</span>Gestão de Férias</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
                 </div>
-                <div id="boxNovoUserModulosNota" style="font-size:0.8em; color:#64748b; margin-top:6px;">Administradores e Master sempre têm acesso a todos os módulos.</div>
+                <div id="boxNovoUserModulosNota" class="ue-nota">Administradores e Master sempre têm acesso a todos os módulos.</div>
             </div>
             <label class="master-role-check" id="boxMasterRoleCheck" style="padding-top:0;">
                 <input type="checkbox" id="novoUserAdminCheck">
@@ -2060,63 +2132,78 @@
 
 <!-- MODAL DE EDIÇÃO / CONFIGURAÇÃO DE USUÁRIO ESPECÍFICO (ADMIN) -->
 <div class="modal-overlay" id="modalEditarUsuario" onclick="if(event.target===this) fecharModalEditarUsuario()">
-    <div class="modal-card" style="max-width: 620px;">
+    <div class="modal-card" style="max-width: 640px;">
         <div class="modal-header">
             <h3 id="tituloModalEditarUsuario">⚙️ Configurar Usuário</h3>
             <button class="btn-close-modal" onclick="fecharModalEditarUsuario()">✖</button>
         </div>
-        <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
-            <div id="resumoModalEditarUsuario" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; font-size:0.85em; color:#334155;"></div>
-            <div class="user-edit-modal-grid">
-                <div>
-                    <label>Nome Completo</label>
-                    <input type="text" id="editModalNome" placeholder="Nome e Sobrenome">
-                </div>
-                <div id="wrapEditModalPass">
-                    <label>Nova Senha (opcional)</label>
-                    <input type="text" id="editModalPass" placeholder="Deixe vazio para manter a atual" autocomplete="new-password">
-                </div>
-                <div>
-                    <label>Equipe / Setor</label>
-                    <select id="editModalSetor"></select>
-                </div>
-                <div>
-                    <label>Subestação</label>
-                    <select id="editModalSE"></select>
-                </div>
-                <div>
-                    <label>Projeto</label>
-                    <select id="editModalProjeto"></select>
-                </div>
-                <div>
-                    <label>Celular</label>
-                    <input type="text" id="editModalCelular" placeholder="(74) 9 9999-9999">
-                </div>
-                <div style="grid-column: 1 / -1;">
-                    <label>E-mail (para avisos automáticos de sobreaviso)</label>
-                    <input type="email" id="editModalEmail" placeholder="nome@alupar.com.br">
-                </div>
+        <div class="modal-body">
+            <div id="resumoModalEditarUsuario" class="ue-resumo"></div>
+            <div class="ue-corpo">
+                <section class="ue-sec">
+                    <h4 class="ue-sec-titulo">Dados de acesso</h4>
+                    <div class="user-edit-modal-grid">
+                        <div>
+                            <label for="editModalNome">Nome completo</label>
+                            <input type="text" id="editModalNome" placeholder="Nome e Sobrenome">
+                        </div>
+                        <div id="wrapEditModalPass">
+                            <label for="editModalPass">Nova senha (opcional)</label>
+                            <input type="text" id="editModalPass" placeholder="Deixe vazio para manter a atual" autocomplete="new-password">
+                        </div>
+                    </div>
+                </section>
+                <section class="ue-sec">
+                    <h4 class="ue-sec-titulo">Lotação</h4>
+                    <div class="user-edit-modal-grid">
+                        <div>
+                            <label for="editModalSetor">Equipe / Setor</label>
+                            <select id="editModalSetor"></select>
+                        </div>
+                        <div>
+                            <label for="editModalSE">Subestação</label>
+                            <select id="editModalSE"></select>
+                        </div>
+                        <div class="ue-span2">
+                            <label for="editModalProjeto">Projeto</label>
+                            <select id="editModalProjeto"></select>
+                        </div>
+                    </div>
+                </section>
+                <section class="ue-sec">
+                    <h4 class="ue-sec-titulo">Contato</h4>
+                    <div class="user-edit-modal-grid">
+                        <div>
+                            <label for="editModalCelular">Celular</label>
+                            <input type="text" id="editModalCelular" placeholder="(74) 9 9999-9999">
+                        </div>
+                        <div>
+                            <label for="editModalEmail">E-mail (avisos de sobreaviso)</label>
+                            <input type="email" id="editModalEmail" placeholder="nome@alupar.com.br">
+                        </div>
+                    </div>
+                </section>
+                <section class="ue-sec" id="boxEditUserModulos" style="display:none;">
+                    <h4 class="ue-sec-titulo">Módulos liberados</h4>
+                    <div class="ue-mods">
+                        <label class="ue-mod"><input type="checkbox" id="editMod_ferias" checked><span class="ue-mod-ico">🌴</span>Gestão de Férias</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
+                    </div>
+                    <div id="boxEditUserModulosNota" class="ue-nota">Administradores e Master sempre têm acesso a todos os módulos.</div>
+                </section>
+                <div class="error-msg" id="msgErroEditarUsuario"></div>
             </div>
-<div id="boxEditUserModulos" style="display:none; grid-column:1 / -1; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
-                <div style="font-weight:700; font-size:0.9em; color:#1e293b; margin-bottom:6px;">Módulos liberados para este usuário</div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px 18px;">
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="editMod_ferias" checked> 🌴 Gestão de Férias</label>
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="editMod_relatorios" checked> 📄 Gerador de Relatórios</label>
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="editMod_ativos" checked> 🛠️ Gestão de Ativos</label>
-                    <label style="display:flex; align-items:center; gap:6px; font-size:0.9em; color:#334155; font-weight:600;"><input type="checkbox" id="editMod_sobreaviso" checked> 🕒 Acompanhamento de Sobreaviso</label>
+            <div class="ue-rodape">
+                <div class="ue-rodape-grupo">
+                    <button type="button" id="btnModalToggleAdmin" class="ue-btn contorno" style="display:none;" onclick="alternarPermissaoAdminModal()">Tornar Admin</button>
+                    <button type="button" id="btnModalExcluirUsuario" class="ue-btn perigo" style="display:none;" onclick="excluirUsuarioModal()">🗑️ Excluir usuário</button>
                 </div>
-                <div id="boxEditUserModulosNota" style="font-size:0.8em; color:#64748b; margin-top:6px;">Administradores e Master sempre têm acesso a todos os módulos.</div>
-            </div>
-            <div class="error-msg" id="msgErroEditarUsuario" style="margin:0;"></div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:6px; border-top:1px solid #e2e8f0;">
-                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                    <button type="button" id="btnModalToggleAdmin" class="btn-role-toggle" style="display:none; height:38px; padding:0 12px;" onclick="alternarPermissaoAdminModal()">Tornar Admin</button>
-                    <button type="button" id="btnModalExcluirUsuario" class="btn-reject" style="display:none; height:38px; padding:0 12px;" onclick="excluirUsuarioModal()">🗑️ Excluir Usuário</button>
-                </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                    <button type="button" class="btn-cancel" style="width:auto; margin:0; padding:0 16px; height:38px;" onclick="fecharModalEditarUsuario()">Fechar</button>
-                    <button type="button" id="btnModalHabilitarEdicao" class="main-btn" style="width:auto; margin:0; padding:0 18px; height:38px; background:var(--alupar-blue);" onclick="habilitarEdicaoModalUsuario()">✏️ Editar</button>
-                    <button type="button" id="btnModalSalvarEdicao" class="main-btn" style="display:none; width:auto; margin:0; padding:0 20px; height:38px;" onclick="salvarEdicaoModalUsuario()">💾 Salvar Alterações</button>
+                <div class="ue-rodape-grupo">
+                    <button type="button" class="ue-btn neutro" onclick="fecharModalEditarUsuario()">Fechar</button>
+                    <button type="button" id="btnModalHabilitarEdicao" class="ue-btn primario" onclick="habilitarEdicaoModalUsuario()">✏️ Editar</button>
+                    <button type="button" id="btnModalSalvarEdicao" class="ue-btn sucesso" style="display:none;" onclick="salvarEdicaoModalUsuario()">💾 Salvar alterações</button>
                 </div>
             </div>
         </div>
@@ -4826,9 +4913,6 @@ function definirModoEdicaoModalUsuario(editando) {
         if (!el) return;
         const liberar = !!(editando && c.podeEditar);
         el.disabled = !liberar;
-        el.style.background = liberar ? '#ffffff' : '#e2e8f0';
-        el.style.color = liberar ? '#0f172a' : '#64748b';
-        el.style.cursor = liberar ? '' : 'not-allowed';
     });
 
     MODULOS_PORTAL.forEach(m => {
@@ -4870,12 +4954,12 @@ function abrirModalEditarUsuario(loginKey) {
     const resumoEl = document.getElementById('resumoModalEditarUsuario');
     if (resumoEl) {
         resumoEl.innerHTML = `
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-                <span><strong>Login:</strong> ${escapeHtml(loginKey)}</span>
+            <div class="ue-resumo-linha">
+                <span class="ue-login"><strong>Login:</strong> ${escapeHtml(loginKey)}</span>
                 <span class="role-pill ${roleClass}">${roleLabel}</span>
                 ${pillSenhaStatus}
             </div>
-            ${masterLogado ? '<div style="margin-top:4px; font-size:0.9em; color:#64748b;">🔑 Senha protegida por hash PBKDF2 (nunca exibida). Clique em <strong>Editar</strong> para alterar os campos.</div>' : '<div style="margin-top:4px; font-size:0.9em; color:#64748b;">Clique em <strong>Editar</strong> para liberar a alteração dos campos permitidos.</div>'}
+            <div class="ue-nota">${masterLogado ? '🔑 Senha protegida por hash PBKDF2 (nunca exibida). Clique em <strong>Editar</strong> para alterar os campos.' : 'Clique em <strong>Editar</strong> para liberar a alteração dos campos permitidos.'}</div>
         `;
     }
 
