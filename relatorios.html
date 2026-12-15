@@ -836,7 +836,7 @@
                         </div>
                         <button type="button" onclick="addSectionBlock('conclusao', 'paragraph')" class="px-3 py-1.5 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[11px] font-bold flex items-center gap-1.5 shadow-2xs transition">
                             <i class="fa-solid fa-plus"></i>
-                            <span>+ Adicionar Parágrafo</span>
+                            <span>Adicionar Parágrafo</span>
                         </button>
                     </div>
 
@@ -1907,6 +1907,30 @@
                 filtroSelect.innerHTML = htmlF;
                 filtroSelect.value = itens.some(it => it.val === selecaoAnterior) ? selecaoAnterior : 'ALL';
             }
+
+            const pexDatalist = document.getElementById('pex-usuarios-datalist');
+            if (pexDatalist) {
+                const nomes = new Set();
+                base.forEach(u => { if (u && u.label) nomes.add(u.label); });
+                const op = nomeOperadorLogado();
+                if (op) nomes.add(op);
+                pexDatalist.innerHTML = Array.from(nomes)
+                    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+                    .map(n => `<option value="${escapeHtml(n)}"></option>`)
+                    .join('');
+            }
+        }
+
+        function buscarCelularUsuarioSistema(nomeOuLogin) {
+            const alvo = normalizarTextoComparacaoRel(nomeOuLogin);
+            if (!alvo || !Array.isArray(listaUsuariosSistema)) return '';
+            const achado = listaUsuariosSistema.find(u =>
+                u && (
+                    normalizarTextoComparacaoRel(u.label) === alvo ||
+                    normalizarTextoComparacaoRel(u.login) === alvo
+                )
+            );
+            return (achado && achado.celular) ? String(achado.celular).trim() : '';
         }
 
         // =========================================================================
@@ -4576,23 +4600,16 @@
 
             el.innerHTML = `
                 ${buildPexUsersDatalistHTML()}
-                <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900 flex items-start gap-2">
-                    <i class="fa-solid fa-wand-magic-sparkles text-amber-600 mt-0.5 shrink-0"></i>
-                    <span><strong>Campos inteligentes:</strong> todos os campos opcionais abaixo só aparecerão na PEX se forem preenchidos. Campos em branco são omitidos automaticamente do PDF.</span>
-                </div>
 
-                <!-- Controle de Revisões (Opcional) -->
+                <!-- Controle de Revisões -->
                 <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2.5 shadow-2xs">
                     <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <p class="text-[11px] font-extrabold text-alupar-navy uppercase tracking-wider">Controle de Revisões <span class="text-[10px] font-normal text-slate-400 normal-case">(opcional)</span></p>
-                            <p class="text-[10px] text-slate-500">Elaboração, Revisão e Aprovação por revisão (0A, 0B...).</p>
-                        </div>
+                        <p class="text-[11px] font-extrabold text-alupar-navy uppercase tracking-wider">Controle de Revisões</p>
                         <button type="button" onclick="pexAddRevisao()" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition">
-                            <i class="fa-solid fa-plus"></i><span>+ Revisão</span>
+                            <i class="fa-solid fa-plus"></i><span>Revisão</span>
                         </button>
                     </div>
-                    ${revRows ? `<div class="space-y-2">${revRows}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhuma revisão adicionada — esta tabela não aparecerá no documento.</p>`}
+                    ${revRows ? `<div class="space-y-2">${revRows}</div>` : ''}
                 </div>
 
                 <!-- 1 - Qualificação da Atividade -->
@@ -4608,18 +4625,18 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Área <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Área</label>
                             <input type="text" value="${escapeHtml(p.area)}" oninput="pexSetField('area', this.value)" placeholder="Ex: O&M" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nº OS / SI / APR <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nº OS / SI / APR</label>
                             <input type="text" value="${escapeHtml(p.osSiApr)}" oninput="pexSetField('osSiApr', this.value)" placeholder="Ex: OS 1116/2026 • SI 45/2026" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Justificativa <span class="text-[10px] font-normal text-slate-400">(clique novamente para limpar)</span></label>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Justificativa</label>
                             <div class="flex flex-wrap gap-1.5">
                                 ${pillBtn('justificativa', 'REFORÇO', 'Reforço')}
                                 ${pillBtn('justificativa', 'IMPLANTAÇÃO', 'Implantação')}
@@ -4638,18 +4655,18 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Solicitante <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Solicitante</label>
                             <input type="text" value="${escapeHtml(p.solicitante)}" oninput="pexSetField('solicitante', this.value)" placeholder="Ex: ${escapeHtml(ativoSigla)} / O&M Regional" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Data da Solicitação <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Data da Solicitação</label>
                             <input type="date" value="${escapeHtml(p.dataSolicitacao)}" onchange="pexSetField('dataSolicitacao', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
                         </div>
                     </div>
 
                     <!-- Período das Atividades -->
                     <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 space-y-2">
-                        <p class="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">Período das Atividades <span class="font-normal text-slate-400 normal-case">(opcional)</span></p>
+                        <p class="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">Período das Atividades</p>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Início — Data</label>
@@ -4676,25 +4693,25 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Função Transmissão (FT) <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Função Transmissão (FT)</label>
                         <input type="text" value="${escapeHtml(p.funcaoTransmissao)}" oninput="pexSetField('funcaoTransmissao', this.value)" placeholder="Ex: LT 05F1 - JZT-OUR / TR 500/230 kV..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
                     </div>
 
                     <!-- Equipamentos -->
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
-                            <label class="text-[11px] font-bold text-slate-700">Equipamentos Envolvidos <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                            <label class="text-[11px] font-bold text-slate-700">Equipamentos Envolvidos</label>
                             <button type="button" onclick="pexAddEquipamento()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center gap-1 transition">
-                                <i class="fa-solid fa-plus"></i><span>+ Equipamento</span>
+                                <i class="fa-solid fa-plus"></i><span>Equipamento</span>
                             </button>
                         </div>
-                        ${equipRows ? `<div class="space-y-1.5">${equipRows}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhum equipamento adicionado — sub-tabela omitida do PDF.</p>`}
+                        ${equipRows ? `<div class="space-y-1.5">${equipRows}</div>` : ''}
                     </div>
 
                     <!-- Serviços a Serem Executados -->
                     <div class="space-y-1.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <label class="text-[11px] font-bold text-slate-700">Serviços a Serem Executados <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                            <label class="text-[11px] font-bold text-slate-700">Serviços a Serem Executados</label>
                             <div class="flex items-center gap-1.5">
                                 ${hasServUndo ? `<button type="button" onclick="undoPexServicosAI()" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold"><i class="fa-solid fa-rotate-left"></i> Desfazer</button>` : ''}
                                 <button type="button" id="btn-ai-pex-servicos" onclick="improvePexServicosWithAI()" class="px-2 py-0.5 rounded bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[10px] font-bold flex items-center gap-1 shadow-2xs transition">
@@ -4702,13 +4719,13 @@
                                 </button>
                             </div>
                         </div>
-                        <textarea id="input-pex-servicos" rows="3" oninput="pexSetField('servicos', this.value)" placeholder="Descreva o objetivo técnico e o escopo resumido dos serviços a serem executados..." class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-800 outline-none focus:border-blue-600 resize-y">${escapeHtml(p.servicos)}</textarea>
+                        <textarea id="input-pex-servicos" rows="3" oninput="pexSetField('servicos', this.value)" placeholder="Descreva os serviços a serem executados..." class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-800 outline-none focus:border-blue-600 resize-y">${escapeHtml(p.servicos)}</textarea>
                     </div>
 
                     <!-- Nota de cores Vermelho / Verde -->
                     <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none pt-1 border-t border-slate-100">
                         <input type="checkbox" ${p.incluirNotaCores ? 'checked' : ''} onchange="pexSetBool('incluirNotaCores', this.checked, 'qualif')" class="rounded border-slate-300 text-[#1B3888]">
-                        <span>Exibir nota de legenda de cores (<strong>Vermelho</strong> = áreas energizadas / <strong>Verde</strong> = desligado)</span>
+                        <span>Exibir nota de legenda de cores (<strong>Vermelho</strong> = energizado / <strong>Verde</strong> = desligado)</span>
                     </label>
                 </div>
             `;
@@ -4755,12 +4772,12 @@
             el.innerHTML = `
                 <!-- Card Avaliação de Riscos -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-3 shadow-2xs">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 ${p.incluirAvaliacaoRiscos ? 'border-b border-slate-100 pb-2' : ''}">
                         <label class="flex items-center gap-2 cursor-pointer select-none">
                             <input type="checkbox" ${p.incluirAvaliacaoRiscos ? 'checked' : ''} onchange="pexSetBool('incluirAvaliacaoRiscos', this.checked, 'riscos')" class="rounded border-slate-300 text-[#1B3888]">
                             <span class="text-xs font-extrabold text-alupar-navy uppercase">Avaliação de Riscos (NR-10 / 18 / 33 / 35)</span>
                         </label>
-                        ${p.incluirAvaliacaoRiscos ? `<span class="px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${riskBadgeCls}">Classificação: ${riscoGeral}</span>` : `<span class="text-[10px] text-slate-400 italic">Omitida da PEX</span>`}
+                        ${p.incluirAvaliacaoRiscos ? `<span class="px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${riskBadgeCls}">${riscoGeral}</span>` : ''}
                     </div>
 
                     ${p.incluirAvaliacaoRiscos ? `
@@ -4779,12 +4796,11 @@
 
                 <!-- Card Informações de Interesse da Operação (COR-C) -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-3 shadow-2xs">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 ${p.incluirCorC ? 'border-b border-slate-100 pb-2' : ''}">
                         <label class="flex items-center gap-2 cursor-pointer select-none">
                             <input type="checkbox" ${p.incluirCorC ? 'checked' : ''} onchange="pexSetBool('incluirCorC', this.checked, 'riscos')" class="rounded border-slate-300 text-[#1B3888]">
                             <span class="text-xs font-extrabold text-alupar-navy uppercase">Informações de Interesse da Operação (COR-C)</span>
                         </label>
-                        ${!p.incluirCorC ? `<span class="text-[10px] text-slate-400 italic">Omitida da PEX</span>` : ''}
                     </div>
 
                     ${p.incluirCorC ? `
@@ -4958,40 +4974,36 @@
             }).join('');
 
             el.innerHTML = `
-                <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
-                    Sub-tabelas sem itens preenchidos são omitidas automaticamente do PDF (se todas ficarem vazias, a seção Recursos inteira não aparece).
-                </div>
-
                 <!-- Instrumentos -->
                 <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2 shadow-2xs">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold text-alupar-navy uppercase">Instrumentos <span class="text-[10px] font-normal text-slate-400 normal-case">(opcional)</span></span>
-                        <button type="button" onclick="pexAddRecurso('instrumentos')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold"><i class="fa-solid fa-plus"></i> + Instrumento</button>
+                        <span class="text-[11px] font-extrabold text-alupar-navy uppercase">Instrumentos</span>
+                        <button type="button" onclick="pexAddRecurso('instrumentos')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Instrumento</span></button>
                     </div>
-                    ${instHTML ? `<div class="space-y-2">${instHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhum instrumento cadastrado — omitido da PEX.</p>`}
+                    ${instHTML ? `<div class="space-y-2">${instHTML}</div>` : ''}
                 </div>
 
                 <!-- Máquinas e Equipamentos -->
                 <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2 shadow-2xs">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold text-alupar-navy uppercase">Máquinas e Equipamentos <span class="text-[10px] font-normal text-slate-400 normal-case">(opcional)</span></span>
-                        <button type="button" onclick="pexAddRecurso('maquinas')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold"><i class="fa-solid fa-plus"></i> + Máquina</button>
+                        <span class="text-[11px] font-extrabold text-alupar-navy uppercase">Máquinas e Equipamentos</span>
+                        <button type="button" onclick="pexAddRecurso('maquinas')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Máquina</span></button>
                     </div>
-                    ${maqHTML ? `<div class="space-y-2">${maqHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhuma máquina/veículo cadastrado — omitido da PEX.</p>`}
+                    ${maqHTML ? `<div class="space-y-2">${maqHTML}</div>` : ''}
                 </div>
 
                 <!-- Ferramentas e Materiais -->
                 <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2 shadow-2xs">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold text-alupar-navy uppercase">Ferramentas e Materiais <span class="text-[10px] font-normal text-slate-400 normal-case">(opcional)</span></span>
-                        <button type="button" onclick="pexAddRecurso('ferramentas')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold"><i class="fa-solid fa-plus"></i> + Ferramenta / Material</button>
+                        <span class="text-[11px] font-extrabold text-alupar-navy uppercase">Ferramentas e Materiais</span>
+                        <button type="button" onclick="pexAddRecurso('ferramentas')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Ferramenta / Material</span></button>
                     </div>
-                    ${ferrHTML ? `<div class="space-y-1.5">${ferrHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhuma ferramenta ou material cadastrado — omitido da PEX.</p>`}
+                    ${ferrHTML ? `<div class="space-y-1.5">${ferrHTML}</div>` : ''}
                 </div>
 
                 <!-- Passos NR-10 -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2.5 shadow-2xs">
-                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex items-center justify-between gap-2 ${p.incluirSegurancaNR10 ? 'border-b border-slate-100 pb-2' : ''}">
                         <label class="flex items-center gap-2 cursor-pointer select-none">
                             <input type="checkbox" ${p.incluirSegurancaNR10 ? 'checked' : ''} onchange="pexSetBool('incluirSegurancaNR10', this.checked, 'recursos')" class="rounded border-slate-300 text-[#1B3888]">
                             <span class="text-xs font-extrabold text-alupar-navy uppercase">Passos para Segurança em Instalações Elétricas (NR-10)</span>
@@ -5002,11 +5014,11 @@
                         <div class="pt-2 border-t border-slate-100 space-y-1.5">
                             <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer select-none">
                                 <input type="checkbox" ${nr.incluirNota ? 'checked' : ''} onchange="pexSetNR10('incluirNota', this.checked)" class="rounded border-slate-300 text-[#1B3888]">
-                                <span>Incluir Nota técnica da NR-10 abaixo da tabela</span>
+                                <span>Incluir Nota técnica da NR-10</span>
                             </label>
                             ${nr.incluirNota ? `<textarea rows="3" oninput="pexSetNR10Nota(this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] text-slate-700 outline-none focus:border-blue-600 resize-y">${escapeHtml(nr.nota || '')}</textarea>` : ''}
                         </div>
-                    ` : `<p class="text-[11px] text-slate-400 italic">Seção de Passos NR-10 desativada — não aparecerá na PEX.</p>`}
+                    ` : ''}
                 </div>
             `;
         }
@@ -5029,8 +5041,8 @@
                     <div class="rounded-lg border border-slate-200 bg-slate-50/80 p-2.5 space-y-1.5">
                         <span class="block text-[10px] font-extrabold text-[#1B3888] uppercase">${r.label}</span>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
-                            <input type="text" list="pex-usuarios-datalist" value="${escapeHtml(item.nome)}" oninput="pexSetResponsavel('${r.key}', 'nome', this.value)" placeholder="Nome completo" class="sm:col-span-5 rounded border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600">
-                            <input type="text" value="${escapeHtml(item.contato)}" oninput="pexSetResponsavel('${r.key}', 'contato', this.value)" placeholder="Contato (ex: (74) 9.9999-9999)" class="sm:col-span-4 rounded border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600">
+                            <input type="text" list="pex-usuarios-datalist" value="${escapeHtml(item.nome)}" oninput="pexSetResponsavel('${r.key}', 'nome', this.value)" onchange="pexSetResponsavel('${r.key}', 'nome', this.value)" placeholder="Nome completo" class="sm:col-span-5 rounded border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600">
+                            <input type="text" id="pex-resp-contato-${r.key}" value="${escapeHtml(item.contato)}" oninput="pexSetResponsavel('${r.key}', 'contato', this.value)" placeholder="Contato (ex: (74) 9.9999-9999)" class="sm:col-span-4 rounded border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600">
                             <select onchange="pexSetResponsavel('${r.key}', 'acompanhamento', this.value)" class="sm:col-span-3 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 outline-none focus:border-blue-600">
                                 <option value="NA" ${item.acompanhamento === 'NA' ? 'selected' : ''}>Acomp.: NA</option>
                                 <option value="PRESENCIAL" ${item.acompanhamento === 'PRESENCIAL' ? 'selected' : ''}>Presencial</option>
@@ -5061,23 +5073,17 @@
             el.innerHTML = `
                 <!-- Responsável pela Atividade -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2.5 shadow-2xs">
-                    <div>
-                        <p class="text-xs font-extrabold text-alupar-navy uppercase">Responsável pela Atividade</p>
-                        <p class="text-[10px] text-slate-500">Somente os papéis preenchidos aparecem na tabela do PDF.</p>
-                    </div>
+                    <p class="text-xs font-extrabold text-alupar-navy uppercase">Responsável pela Atividade</p>
                     <div class="space-y-2">${respHTML}</div>
                 </div>
 
                 <!-- Executantes -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2.5 shadow-2xs">
                     <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <p class="text-xs font-extrabold text-alupar-navy uppercase">Executantes <span class="text-[10px] font-normal text-slate-400 normal-case">(opcional)</span></p>
-                            <p class="text-[10px] text-slate-500">A coluna Assinatura em branco é gerada automaticamente no PDF.</p>
-                        </div>
-                        <button type="button" onclick="pexAddExecutante()" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold"><i class="fa-solid fa-user-plus"></i> + Executante</button>
+                        <p class="text-xs font-extrabold text-alupar-navy uppercase">Executantes</p>
+                        <button type="button" onclick="pexAddExecutante()" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-user-plus"></i><span>Executante</span></button>
                     </div>
-                    ${execHTML ? `<div class="space-y-1.5">${execHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhum executante adicionado — seção omitida do PDF.</p>`}
+                    ${execHTML ? `<div class="space-y-1.5">${execHTML}</div>` : ''}
                 </div>
 
                 <!-- Avaliação das Condições Prévias -->
@@ -5086,10 +5092,10 @@
                         <p class="text-xs font-extrabold text-alupar-navy uppercase">Avaliação das Condições Prévias</p>
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="pexRestaurarCondicoesPrevias()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Padrão Alupar</button>
-                            <button type="button" onclick="pexAddStringItem('condicoesPrevias', 'equipe')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold"><i class="fa-solid fa-plus"></i> + Item</button>
+                            <button type="button" onclick="pexAddStringItem('condicoesPrevias', 'equipe')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Item</span></button>
                         </div>
                     </div>
-                    ${prevHTML ? `<div class="space-y-2">${prevHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhuma condição prévia — seção omitida do PDF.</p>`}
+                    ${prevHTML ? `<div class="space-y-2">${prevHTML}</div>` : ''}
                 </div>
             `;
         }
@@ -5125,7 +5131,7 @@
                                     <input type="text" value="${escapeHtml(etapa.title || '')}" oninput="pexUpdateEtapaField('${etapa.id}', 'title', this.value)" placeholder="Ex: Leitura, discussão e assinatura do DDS, APR e PEX" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none focus:border-blue-600">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Atividade <span class="font-normal text-slate-400">(opcional — omitida se vazia)</span></label>
+                                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Atividade</label>
                                     <input type="text" value="${escapeHtml(etapa.atividade || '')}" oninput="pexUpdateEtapaField('${etapa.id}', 'atividade', this.value)" placeholder="Ex: Substituição do relé na SE-JZT" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-600">
                                 </div>
                             </div>
@@ -5135,35 +5141,24 @@
                                 <button type="button" onclick="addSectionBlock('${etapa.id}', 'photo-double')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-images"></i><span>+ 2 Fotos Lado a Lado</span></button>
                             </div>
                         </div>
-                        <div class="p-3 space-y-2.5 bg-slate-50/50">
-                            ${blocksHTML || `<p class="text-[11px] text-slate-400 italic text-center py-2">Adicione passos de texto ou fotos/diagramas nesta etapa.</p>`}
-                        </div>
+                        ${blocksHTML ? `<div class="p-3 space-y-2.5 bg-slate-50/50">${blocksHTML}</div>` : ''}
                     </div>
                 `;
             }).join('');
 
             el.innerHTML = `
                 <div class="sticky -top-4 z-20 bg-amber-50 border border-amber-300 rounded-xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-xs font-extrabold text-amber-950">Descrição Detalhada das Atividades (Etapas &amp; Fotos)</h3>
-                        <p class="text-[10px] text-amber-900/80">Cada etapa aceita passos em texto, melhoria com IA, fotos e retângulos de destaque (salvos no Drive).</p>
-                    </div>
+                    <h3 class="text-xs font-extrabold text-amber-950">Descrição Detalhada das Atividades</h3>
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button" onclick="pexCarregarEtapasPadrao()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold flex items-center gap-1 transition">
                             <i class="fa-solid fa-wand-sparkles"></i><span>Carregar 5 Etapas Padrão</span>
                         </button>
                         <button type="button" onclick="pexAddEtapa()" class="px-2.5 py-1.5 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition">
-                            <i class="fa-solid fa-plus"></i><span>+ Nova Etapa</span>
+                            <i class="fa-solid fa-plus"></i><span>Nova Etapa</span>
                         </button>
                     </div>
                 </div>
-                ${etapasHTML ? `<div class="space-y-3.5">${etapasHTML}</div>` : `
-                    <div class="rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 text-center space-y-2">
-                        <i class="fa-solid fa-list-check text-2xl text-slate-400"></i>
-                        <p class="text-xs font-bold text-slate-700">Nenhuma etapa cadastrada ainda</p>
-                        <p class="text-[11px] text-slate-500">Clique em <strong>Carregar 5 Etapas Padrão</strong> (modelo Alupar completo) ou <strong>+ Nova Etapa</strong> para começar.</p>
-                    </div>
-                `}
+                ${etapasHTML ? `<div class="space-y-3.5">${etapasHTML}</div>` : ''}
             `;
         }
 
@@ -5186,7 +5181,7 @@
                 const selecionados = new Set(p.docsObrigatorios[grp.key] || []);
                 return `
                     <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
-                        <p class="text-[10px] font-extrabold text-[#1B3888] uppercase">${escapeHtml(grp.label)} <span class="font-normal text-slate-500">(${selecionados.size} marcado(s))</span></p>
+                        <p class="text-[10px] font-extrabold text-[#1B3888] uppercase">${escapeHtml(grp.label)} <span class="font-normal text-slate-500">(${selecionados.size})</span></p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
                             ${grp.items.map((itemLabel, idx) => `
                                 <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer select-none">
@@ -5236,18 +5231,18 @@
                 <!-- Condições Impeditivas -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2.5 shadow-2xs">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <p class="text-xs font-extrabold text-alupar-navy uppercase">Condições Impeditivas <span class="text-[10px] font-normal text-slate-400 normal-case">(opcional)</span></p>
+                        <p class="text-xs font-extrabold text-alupar-navy uppercase">Condições Impeditivas</p>
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="pexCarregarImpeditivasPadrao()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Padrão Alupar</button>
-                            <button type="button" onclick="pexAddStringItem('condicoesImpeditivas', 'fech')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold"><i class="fa-solid fa-plus"></i> + Condição</button>
+                            <button type="button" onclick="pexAddStringItem('condicoesImpeditivas', 'fech')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Condição</span></button>
                         </div>
                     </div>
-                    ${impHTML ? `<div class="space-y-1.5">${impHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhuma condição impeditiva — seção omitida do PDF.</p>`}
+                    ${impHTML ? `<div class="space-y-1.5">${impHTML}</div>` : ''}
                 </div>
 
                 <!-- Documentos Obrigatórios -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2.5 shadow-2xs">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 ${p.incluirDocsObrigatorios ? 'border-b border-slate-100 pb-2' : ''}">
                         <label class="flex items-center gap-2 cursor-pointer select-none">
                             <input type="checkbox" ${p.incluirDocsObrigatorios ? 'checked' : ''} onchange="pexSetBool('incluirDocsObrigatorios', this.checked, 'fech')" class="rounded border-slate-300 text-[#1B3888]">
                             <span class="text-xs font-extrabold text-alupar-navy uppercase">Documentos Obrigatórios para Início</span>
@@ -5260,29 +5255,25 @@
                             </div>
                         ` : ''}
                     </div>
-                    ${p.incluirDocsObrigatorios ? `
-                        <p class="text-[10px] text-slate-500">Somente os itens marcados (e grupos com pelo menos 1 item marcado) aparecem no PDF.</p>
-                        <div class="space-y-2">${docsGroupsHTML}</div>
-                    ` : `<p class="text-[11px] text-slate-400 italic">Seção de Documentos Obrigatórios desativada.</p>`}
+                    ${p.incluirDocsObrigatorios ? `<div class="space-y-2">${docsGroupsHTML}</div>` : ''}
                 </div>
 
                 <!-- Critérios de Aceitação -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2.5 shadow-2xs">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-extrabold text-alupar-navy uppercase">Critérios de Aceitação de Conclusão <span class="text-[10px] font-normal text-slate-400 normal-case">(opcional)</span></p>
-                        <button type="button" onclick="pexAddStringItem('criteriosAceitacao', 'fech')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold"><i class="fa-solid fa-plus"></i> + Critério</button>
+                        <p class="text-xs font-extrabold text-alupar-navy uppercase">Critérios de Aceitação de Conclusão</p>
+                        <button type="button" onclick="pexAddStringItem('criteriosAceitacao', 'fech')" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Critério</span></button>
                     </div>
-                    ${critHTML ? `<div class="space-y-2">${critHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhum critério de aceitação — seção omitida do PDF.</p>`}
+                    ${critHTML ? `<div class="space-y-2">${critHTML}</div>` : ''}
                 </div>
 
                 <!-- Rede de Atendimento Médico -->
                 <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-3 shadow-2xs">
-                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex items-center justify-between gap-2 ${p.incluirRedeMedica ? 'border-b border-slate-100 pb-2' : ''}">
                         <label class="flex items-center gap-2 cursor-pointer select-none">
                             <input type="checkbox" ${p.incluirRedeMedica ? 'checked' : ''} onchange="pexSetBool('incluirRedeMedica', this.checked, 'fech')" class="rounded border-slate-300 text-[#1B3888]">
                             <span class="text-xs font-extrabold text-alupar-navy uppercase">Rede de Atendimento Médico &amp; Emergência</span>
                         </label>
-                        ${!p.incluirRedeMedica ? `<span class="text-[10px] text-slate-400 italic">Omitida da PEX</span>` : ''}
                     </div>
                     ${p.incluirRedeMedica ? `
                         <div class="space-y-2.5">
@@ -5293,17 +5284,17 @@
                             <div class="space-y-2">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[11px] font-bold text-slate-700">Hospitais / Unidades de Referência</span>
-                                    <button type="button" onclick="pexAddHospital()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold"><i class="fa-solid fa-hospital"></i> + Hospital</button>
+                                    <button type="button" onclick="pexAddHospital()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Hospital</span></button>
                                 </div>
-                                ${hospHTML ? `<div class="space-y-2">${hospHTML}</div>` : `<p class="text-[11px] text-slate-400 italic">Nenhum hospital cadastrado.</p>`}
+                                ${hospHTML ? `<div class="space-y-2">${hospHTML}</div>` : ''}
                             </div>
                             <div class="pt-2 border-t border-slate-100 space-y-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer select-none">
                                         <input type="checkbox" ${rm.incluirTelefones ? 'checked' : ''} onchange="pexSetRedeMedicaBool('incluirTelefones', this.checked)" class="rounded border-slate-300 text-[#1B3888]">
-                                        <span>Incluir tabela de Telefones de Emergência (Adicionais)</span>
+                                        <span>Telefones de Emergência (Adicionais)</span>
                                     </label>
-                                    ${rm.incluirTelefones ? `<button type="button" onclick="pexAddTelefone()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">+ Telefone</button>` : ''}
+                                    ${rm.incluirTelefones ? `<button type="button" onclick="pexAddTelefone()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i><span>Telefone</span></button>` : ''}
                                 </div>
                                 ${rm.incluirTelefones ? `<div class="space-y-1.5">${telHTML}</div>` : ''}
                             </div>
@@ -5478,6 +5469,14 @@
             const resp = obterPexAtual().responsaveis;
             if (resp && resp[roleKey]) {
                 resp[roleKey][field] = value;
+                if (field === 'nome') {
+                    const cel = buscarCelularUsuarioSistema(value);
+                    if (cel) {
+                        resp[roleKey].contato = cel;
+                        const contatoInput = document.getElementById(`pex-resp-contato-${roleKey}`);
+                        if (contatoInput) contatoInput.value = cel;
+                    }
+                }
                 renderA4Document();
             }
         };
