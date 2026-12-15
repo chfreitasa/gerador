@@ -175,6 +175,11 @@
             margin-top: 5px;
         }
 
+        /* Prevent Flexbox column (.sheet-body) from squishing/clipping any section or Etapa box */
+        .sheet-body > * {
+            flex-shrink: 0;
+        }
+
         /* PEX — Planejamento Executivo A4 Styles */
         .pex-table {
             width: 100%;
@@ -259,7 +264,9 @@
             border: 1.2px solid #1B3888;
             border-radius: 3px;
             margin-bottom: 10px;
-            overflow: hidden;
+            flex-shrink: 0;
+            overflow: visible;
+            background: #ffffff;
         }
         .pex-etapa-hdr {
             background-color: #DCE6F7;
@@ -268,6 +275,7 @@
             font-size: 9pt;
             padding: 4.5px 8px;
             border-bottom: 1px solid #94a3b8;
+            border-radius: 2px 2px 0 0;
         }
         .pex-etapa-sub {
             display: flex;
@@ -7538,7 +7546,7 @@
                     `;
                     const etapaContHdrHTML = `<div class="pex-etapa-hdr" style="font-size:8.2pt;">Etapa ${numStr} - ${etapaTitulo} <span style="font-weight:500; opacity:0.8;">(continuação)</span></div>`;
 
-                    const itemsHtmlList = [];
+                    const itemsList = [];
                     (etapa.blocks || []).forEach((blk) => {
                         if (!blk) return;
                         if (blk.type === 'paragraph') {
@@ -7546,20 +7554,20 @@
                             lines.forEach((ln) => {
                                 const t = ln.trim();
                                 if (!t) return;
-                                itemsHtmlList.push(formatPexRichMultiline(t));
+                                itemsList.push({ kind: 'text', raw: t, html: formatPexRichMultiline(t) });
                             });
                         } else {
                             const photoHTML = buildPhotoBlockHTML(etapa.id, blk, figureCounterRef.val);
                             figureCounterRef.val += blk.type === 'photo-double' ? 2 : 1;
-                            itemsHtmlList.push(photoHTML);
+                            itemsList.push({ kind: 'photo', html: photoHTML });
                         }
                     });
 
-                    // Tenta encaixar a etapa inteira num único quadro
+                    // Tenta encaixar a etapa inteira num único quadro na página atual
                     const fullBoxHTML = `
                         <div class="pex-etapa-box">
                             ${etapaHdrHTML}
-                            ${itemsHtmlList.length ? `<div class="pex-etapa-body">${itemsHtmlList.join('')}</div>` : ''}
+                            ${itemsList.length ? `<div class="pex-etapa-body">${itemsList.map(x => x.html).join('')}</div>` : ''}
                         </div>
                     `;
                     if (caberNoMedidor(fullBoxHTML)) {
@@ -7568,39 +7576,95 @@
                         return;
                     }
 
-                    // Se não coube na página atual mas cabe inteira numa página nova, vira a página
+                    // Se o cabeçalho + 1º item não cabem na página atual (ou se é etapa curta que cabe inteira na próxima), vira a página
+                    const wrapChunk = (hdr, bodyArr) => `<div class="pex-etapa-box">${hdr}<div class="pex-etapa-body">${bodyArr.join('')}</div></div>`;
                     if (currentPageElementsRef.list.length > 0) {
-                        pushCurrentPage();
-                        if (caberNoMedidor(fullBoxHTML)) {
-                            currentPageElementsRef.list.push(fullBoxHTML);
-                            anexarNoMedidor(fullBoxHTML);
-                            return;
+                        const firstFitsHere = itemsList.length > 0 && caberNoMedidor(wrapChunk(etapaHdrHTML, [itemsList[0].html]));
+                        if (!firstFitsHere) {
+                            pushCurrentPage();
+                            if (caberNoMedidor(fullBoxHTML)) {
+                                currentPageElementsRef.list.push(fullBoxHTML);
+                                anexarNoMedidor(fullBoxHTML);
+                                return;
+                            }
                         }
                     }
 
-                    // Etapa muito longa (> 1 página): distribui os blocos internos em quadros paginados sem cortes
+                    // Distribui textos (com quebra inteligente se necessário) e fotos em quadros paginados sem cortes
                     let isFirstChunk = true;
                     let chunkItems = [];
-                    const wrapChunk = (hdr, bodyArr) => `<div class="pex-etapa-box">${hdr}<div class="pex-etapa-body">${bodyArr.join('')}</div></div>`;
+                    const flushChunkAndTurnPage = () => {
+                        if (chunkItems.length > 0) {
+                            const hdr = isFirstChunk ? etapaHdrHTML : etapaContHdrHTML;
+                            const flushHTML = wrapChunk(hdr, chunkItems);
+                            currentPageElementsRef.list.push(flushHTML);
+                            anexarNoMedidor(flushHTML);
+                            chunkItems = [];
+                            isFirstChunk = false;
+                        }
+                        if (currentPageElementsRef.list.length > 0) {
+                            pushCurrentPage();
+                        }
+                    };
 
-                    itemsHtmlList.forEach((itemHTML) => {
-                        const hdr = isFirstChunk ? etapaHdrHTML : etapaContHdrHTML;
-                        const candidate = wrapChunk(hdr, [...chunkItems, itemHTML]);
-                        if (caberNoMedidor(candidate)) {
-                            chunkItems.push(itemHTML);
-                        } else {
-                            if (chunkItems.length > 0) {
-                                const flushHTML = wrapChunk(hdr, chunkItems);
-                                currentPageElementsRef.list.push(flushHTML);
-                                anexarNoMedidor(flushHTML);
-                                pushCurrentPage();
-                                isFirstChunk = false;
-                                chunkItems = [itemHTML];
+                    itemsList.forEach((item) => {
+                        if (item.kind === 'photo') {
+                            const hdr = isFirstChunk ? etapaHdrHTML : etapaContHdrHTML;
+                            if (caberNoMedidor(wrapChunk(hdr, [...chunkItems, item.html]))) {
+                                chunkItems.push(item.html);
                             } else {
-                                if (currentPageElementsRef.list.length > 0) {
-                                    pushCurrentPage();
+                                flushChunkAndTurnPage();
+                                chunkItems.push(item.html);
+                            }
+                            return;
+                        }
+
+                        // Texto: tenta inteiro; se não couber, quebra por palavras sem perder formatação
+                        let restante = item.raw;
+                        let isBullet = /^[•\-✓✔]\s+/.test(restante);
+                        while (restante) {
+                            const hdr = isFirstChunk ? etapaHdrHTML : etapaContHdrHTML;
+                            const candHTML = formatPexRichMultiline(restante);
+                            if (caberNoMedidor(wrapChunk(hdr, [...chunkItems, candHTML]))) {
+                                chunkItems.push(candHTML);
+                                break;
+                            }
+
+                            // Busca binária de quantas palavras cabem no espaço restante da página atual
+                            const tokens = restante.split(/(\s+)/);
+                            let low = 1, high = tokens.length, best = 0;
+                            while (low <= high) {
+                                const mid = (low + high) >> 1;
+                                const rawCand = tokens.slice(0, mid).join('').trimEnd();
+                                if (!rawCand) { low = mid + 1; continue; }
+                                const rawRest = tokens.slice(mid).join('').trimStart();
+                                const { parte } = balancearMarcacaoQuebra(rawCand, rawRest);
+                                if (caberNoMedidor(wrapChunk(hdr, [...chunkItems, formatPexRichMultiline(parte)]))) {
+                                    best = mid;
+                                    low = mid + 1;
+                                } else {
+                                    high = mid - 1;
                                 }
-                                chunkItems = [itemHTML];
+                            }
+
+                            if (best === 0) {
+                                if (chunkItems.length > 0 || currentPageElementsRef.list.length > 0) {
+                                    flushChunkAndTurnPage();
+                                    continue;
+                                }
+                                // Fallback: mesmo numa página vazia não coube 1 token — coloca tudo para evitar loop infinito
+                                chunkItems.push(candHTML);
+                                break;
+                            }
+
+                            const rawParte = tokens.slice(0, best).join('').trimEnd();
+                            const rawResto = tokens.slice(best).join('').trimStart();
+                            const { parte, restante: prox } = balancearMarcacaoQuebra(rawParte, rawResto);
+                            chunkItems.push(formatPexRichMultiline(parte));
+                            restante = prox;
+                            if (restante) {
+                                if (isBullet) isBullet = false;
+                                flushChunkAndTurnPage();
                             }
                         }
                     });
