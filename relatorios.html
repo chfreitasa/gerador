@@ -2104,6 +2104,7 @@
                     extraTopics: Array.isArray(r.extraTopics) ? r.extraTopics : [],
                     conclusaoBlocks: Array.isArray(r.conclusaoBlocks) && r.conclusaoBlocks.length ? r.conclusaoBlocks : base.conclusaoBlocks
                 };
+                sanitizarIdsDocumento(currentReport);
                 if (!currentReport.id && !currentReport.manualSeqOverride) {
                     currentReport.seqNumber = getNextAvailableSeq(currentReport.docType, currentReport.year);
                 }
@@ -2568,8 +2569,8 @@
                             ${c.excerpt ? `<div class="text-[11px] text-slate-600 italic bg-slate-50 border border-slate-200 rounded px-2 py-1">“${escapeHtml(c.excerpt)}”</div>` : ''}
                             <p class="text-xs text-slate-900 font-medium whitespace-pre-wrap">${escapeHtml(c.comment || '')}</p>
                             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                ${podeResolver ? `<button type="button" onclick="alternarResolucaoComentario('${escapeHtml(c.id)}', ${!c.resolved})" class="px-2 py-1 rounded text-[10px] font-bold ${c.resolved ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} transition">${c.resolved ? '↩️ Reabrir' : '✅ Marcar como resolvido'}</button>` : ''}
-                                ${podeExcluir ? `<button type="button" onclick="excluirComentarioRevisao('${escapeHtml(c.id)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold transition" title="Excluir comentário">🗑️</button>` : ''}
+                                ${podeResolver ? `<button type="button" onclick="alternarResolucaoComentario('${idSeguro(c.id)}', ${!c.resolved})" class="px-2 py-1 rounded text-[10px] font-bold ${c.resolved ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} transition">${c.resolved ? '↩️ Reabrir' : '✅ Marcar como resolvido'}</button>` : ''}
+                                ${podeExcluir ? `<button type="button" onclick="excluirComentarioRevisao('${idSeguro(c.id)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold transition" title="Excluir comentário">🗑️</button>` : ''}
                             </div>
                         </div>
                     `;
@@ -8514,6 +8515,7 @@
                     extraTopics: Array.isArray(cloned.extraTopics) ? cloned.extraTopics : [],
                     conclusaoBlocks: Array.isArray(cloned.conclusaoBlocks) ? cloned.conclusaoBlocks : base.conclusaoBlocks
                 };
+                sanitizarIdsDocumento(currentReport);
 
                 titlePrevText = '';
                 syncFormInputsFromState();
@@ -8589,6 +8591,7 @@
                 extraTopics: Array.isArray(cloned.extraTopics) ? cloned.extraTopics : [],
                 conclusaoBlocks: Array.isArray(cloned.conclusaoBlocks) ? cloned.conclusaoBlocks : base.conclusaoBlocks
             };
+            sanitizarIdsDocumento(currentReport);
 
             titlePrevText = '';
             syncFormInputsFromState();
@@ -9000,6 +9003,26 @@
                 toast.style.transform = 'translateY(6px)';
                 setTimeout(() => toast.remove(), 280);
             }, 3400);
+        }
+
+        // Ids vão para atributos onclick: mantém só letras, números, _ e - (bloqueia injeção de script).
+        function idSeguro(v) {
+            return String(v ?? '').replace(/[^A-Za-z0-9_-]/g, '');
+        }
+        function sanitizarIdsDocumento(rep) {
+            if (!rep || typeof rep !== 'object') return rep;
+            const blocos = (lista) => {
+                if (!Array.isArray(lista)) return;
+                lista.forEach((b) => { if (b && typeof b === 'object') b.id = idSeguro(b.id); });
+            };
+            blocos(rep.resumoBlocks);
+            blocos(rep.conclusaoBlocks);
+            if (Array.isArray(rep.extraTopics)) {
+                rep.extraTopics.forEach((t) => {
+                    if (t && typeof t === 'object') { t.id = idSeguro(t.id); blocos(t.blocks); }
+                });
+            }
+            return rep;
         }
 
         function escapeHtml(str) {
