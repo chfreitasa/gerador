@@ -1963,6 +1963,21 @@
             }
         })();
 
+        // Acesso por módulo: o portal grava os módulos liberados; sem "relatorios" volta ao portal.
+        // (O Worker também recusa as chamadas deste módulo para usuários sem acesso.)
+        (function exigirModuloRelatorios() {
+            try {
+                const role = (sessionStorage.getItem('etb_role') || 'user').toLowerCase();
+                if (role === 'admin' || role === 'master') return;
+                const lista = JSON.parse(sessionStorage.getItem('etb_modulos') || 'null');
+                if (Array.isArray(lista) && !lista.includes('relatorios')) {
+                    alert('Você não tem acesso ao módulo Gerador de Relatórios. Fale com o Administrador Master.');
+                    location.replace('index.html#portal');
+                    throw new Error('Módulo não liberado.');
+                }
+            } catch (e) { if (e && e.message === 'Módulo não liberado.') throw e; }
+        })();
+
         // Preenche o identificador do operador autenticado no cabeçalho
         (function mostrarOperador() {
             const el = document.getElementById('rel-user-pill');
