@@ -1512,9 +1512,9 @@
 
             <button type="button" class="portal-card portal-card-clima" data-modulo="clima" onclick="irParaClima()">
                 <div class="pc-icon pc-icon-clima">🔥</div>
-                <h3>Clima e Queimadas</h3>
+                <h3>Linhas de Transmissão - GeoLT</h3>
                 <p>Mapa do Brasil com as torres das linhas de transmissão (KMZ), focos de queimadas, chuva e registro de ocorrências por torre ou por trecho, com destaque para as emendas de OPGW.</p>
-                <span class="pc-cta">Acessar clima e queimadas →</span>
+                <span class="pc-cta">Acessar GeoLT →</span>
             </button>
         </div>
         <p id="portalSemModulos" style="display:none; text-align:center; color:#64748b; margin-top:24px;">Nenhum módulo foi liberado para a sua conta. Fale com o Administrador Master.</p>
@@ -2135,7 +2135,7 @@
                     <label class="ue-mod"><input type="checkbox" id="novoMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
-                    <label class="ue-mod"><input type="checkbox" id="novoMod_clima" checked><span class="ue-mod-ico">🔥</span>Clima e Queimadas</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_clima" checked><span class="ue-mod-ico">🔥</span>Linhas de Transmissão - GeoLT</label>
                 </div>
                 <div id="boxNovoUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
             </div>
@@ -2212,7 +2212,7 @@
                         <label class="ue-mod"><input type="checkbox" id="editMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
-                        <label class="ue-mod"><input type="checkbox" id="editMod_clima" checked><span class="ue-mod-ico">🔥</span>Clima e Queimadas</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_clima" checked><span class="ue-mod-ico">🔥</span>Linhas de Transmissão - GeoLT</label>
                     </div>
                     <div id="boxEditUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
                 </section>
@@ -2706,7 +2706,7 @@ const MODULOS_PORTAL = [
     { id: 'relatorios', nome: 'Gerador de Relatórios' },
     { id: 'ativos', nome: 'Gestão de Ativos' },
     { id: 'sobreaviso', nome: 'Acompanhamento de Sobreaviso' },
-    { id: 'clima', nome: 'Clima e Queimadas' }
+    { id: 'clima', nome: 'Linhas de Transmissão - GeoLT' }
 ];
 
 function modulosLiberadosDe(u) {
