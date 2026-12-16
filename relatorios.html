@@ -804,7 +804,6 @@
                             </div>
                         </div>
                         <!-- Fluxo de aprovação (somente PEX) -->
-                        <div id="flow-card" class="hidden"></div>
                     </div>
                 </div>
 
@@ -916,6 +915,9 @@
                     </button>
                 </div>
             </div>
+
+            <!-- Trilha do fluxo de aprovação (PEX) -->
+            <div id="flow-track" class="no-print hidden w-full rounded-xl bg-white border border-slate-200 px-3 py-2 shadow-2xs"></div>
 
             <!-- Independently Scrollable Zoomable A4 Sheets Container -->
             <div id="a4-zoom-wrapper" class="w-full flex-1 min-h-0 overflow-y-auto overflow-x-auto rounded-2xl bg-slate-200/70 border border-slate-300/80 p-3 sm:p-5 shadow-inner flex flex-col items-center">
@@ -1819,7 +1821,7 @@
         }
 
         let currentReport = createDefaultTemplate();
-        let fluxoEstado = { docId: '', sel: { rev1: '', rev2: '', coord: '' }, comentario: '', sig: '' };
+        let fluxoEstado = { docId: '', sel: { rev1: '', rev2: '', seg: '', coord: '' }, comentario: '', sig: '' };
         let repositoryReports = [];
         let yearCountersMap = {}; // Ex: { "NI_2026": 1, "REL_2026": 0 }
         let activeEditorTabId = 'dados';
@@ -2394,7 +2396,10 @@
         function loginsEtapaFluxo(flow, idx) {
             const et = flow && flow.etapas ? flow.etapas[idx] : null;
             if (!et) return [];
-            if (et.chave === 'seg') return usuariosSsoRel().map(u => String(u.login).toLowerCase());
+            if (et.chave === 'seg') {
+                if (et.login) return [String(et.login).toLowerCase()];
+                return usuariosSsoRel().map(u => String(u.login).toLowerCase());
+            }
             return et.login ? [String(et.login).toLowerCase()] : [];
         }
         function souAprovadorAtualFluxo(rep) {
@@ -2456,7 +2461,7 @@
                 return `<p class="text-[10px] font-semibold text-rose-700"><i class="fa-solid fa-rotate-left"></i> Ajustes solicitados${et ? ' (' + escapeHtml(et.rotulo) + ')' : ''}</p>`;
             }
             const et = f.etapas[f.etapaAtual];
-            const quem = et.chave === 'seg' ? 'Setor SSO' : (et.nome || '');
+            const quem = et.chave === 'seg' ? (et.login ? (et.nome || et.login) : 'Setor SSO') : (et.nome || '');
             return `<p class="text-[10px] font-semibold text-blue-700"><i class="fa-solid fa-route"></i> Fluxo: aguardando ${escapeHtml(et.rotulo)}${quem ? ' — ' + escapeHtml(quem) : ''}</p>`;
         }
 
@@ -2470,9 +2475,10 @@
         function fluxoOpcoesUsuarios(chave) {
             const autor = String(currentReport.criadoPorLogin || loginAtual()).toLowerCase();
             const atual = fluxoEstado.sel[chave] || '';
-            let html = '<option value="">Selecione...</option>';
+            let html = chave === 'seg' ? '<option value="">Qualquer usuário SSO</option>' : '<option value="">Selecione...</option>';
             listaUsuariosSistema
                 .filter(u => String(u.login).toLowerCase() !== autor)
+                .filter(u => chave !== 'seg' || normalizarSetorRel(u.setor) === 'SSO')
                 .forEach(u => {
                     const lg = String(u.login).toLowerCase();
                     html += `<option value="${escapeHtml(lg)}"${lg === atual ? ' selected' : ''}>${escapeHtml(u.label)}</option>`;
@@ -2482,70 +2488,167 @@
 
         window.fluxoSelecionar = function (chave, valor) {
             fluxoEstado.sel[chave] = valor;
+            // Guarda no próprio documento (rascunho): é enviado ao banco junto com o salvamento
+            currentReport.fluxoSel = Object.assign({ rev1: '', rev2: '', seg: '', coord: '' }, currentReport.fluxoSel || {}, { [chave]: valor });
+            if (typeof agendarAutoSaveRascunho === 'function') agendarAutoSaveRascunho();
         };
         window.fluxoComentarioDigitado = function (valor) {
             fluxoEstado.comentario = valor;
         };
 
+        // ===== Trilha do fluxo (lado direito, acima da prévia) + popup por etapa =====
+        const FLUXO_TEXTO_ETAPA = {
+            rev1: 'Revisão técnica do conteúdo da PEX. O 1º revisor confere o documento e aprova ou devolve ao elaborador com ajustes.',
+            rev2: '2ª revisão do documento, depois da aprovação do 1º revisor. Aprova ou devolve ao elaborador com ajustes.',
+            seg: 'Análise do Setor de Segurança (SSO): verifica riscos, passos de segurança e condições da atividade. Aprova ou devolve com ajustes.',
+            coord: 'Aprovação final do Coordenador. Ao aprovar, o documento é concluído e fica bloqueado para edição.'
+        };
+        const FLUXO_ROTULO_CURTO = { rev1: '1º Revisor', rev2: '2º Revisor', seg: 'Segurança', coord: 'Coordenador' };
+
+        function renderFluxoTrilha() {
+            const box = document.getElementById('flow-track');
+            if (!box) return;
+            const ehPex = normalizarTipoDocumento(currentReport && currentReport.docType) === 'PEX';
+            if (!ehPex) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            const f = fluxoDe(currentReport);
+            const status = f ? f.status : '';
+            const etapas = f ? f.etapas : ['rev1', 'rev2', 'seg', 'coord'].map(k => ({ chave: k, status: '' }));
+            const linha = (ok) => `<span class="flex-1 min-w-3 h-0.5 rounded ${ok ? 'bg-emerald-500' : 'bg-slate-300'}"></span>`;
+            const ui = calcularFluxoUi();
+            const tons = { amber: 'bg-amber-400 hover:bg-amber-500 text-amber-950 border-amber-500', navy: 'bg-[#1B3888] hover:bg-[#142864] text-white border-[#1B3888]', slate: 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300' };
+            let html = `<div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 min-w-0"><i class="fa-solid fa-route text-[#1B3888] text-xs"></i><span class="text-[11px] font-extrabold text-alupar-navy">Fluxo de aprovação</span>${ui ? ui.selo : ''}</div>
+                    ${ui && ui.botao ? `<button type="button" onclick="abrirPopupAcoesFluxo()" class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition ${tons[ui.botao.tom] || tons.slate}"><i class="fa-solid ${ui.botao.icone}"></i><span>${escapeHtml(ui.botao.label)}</span></button>` : ''}
+                </div>`;
+            html += '<div class="flex items-center gap-1.5 w-full" role="list" aria-label="Fluxo de aprovação">';
+            etapas.forEach((et, i) => {
+                const atual = status === 'em_andamento' && f.etapaAtual === i;
+                let circ = 'bg-white border-slate-300 text-slate-400', icone = '', txt = 'text-slate-500';
+                if (et.status === 'aprovado') { circ = 'bg-emerald-600 border-emerald-600 text-white'; icone = '<i class="fa-solid fa-check text-[10px]"></i>'; txt = 'text-emerald-800'; }
+                else if (et.status === 'ajustes') { circ = 'bg-rose-600 border-rose-600 text-white'; icone = '<i class="fa-solid fa-rotate-left text-[10px]"></i>'; txt = 'text-rose-800'; }
+                else if (atual) { circ = 'bg-amber-400 border-amber-500 text-amber-950 ring-2 ring-amber-200'; icone = '<i class="fa-solid fa-hourglass-half text-[10px]"></i>'; txt = 'text-amber-900'; }
+                else { icone = `<span class="text-[10px] font-extrabold">${i + 1}</span>`; }
+                html += `<span class="flex-1 min-w-3 h-0.5 rounded ${i === 0 ? 'bg-transparent' : (etapas[i - 1].status === 'aprovado' ? 'bg-emerald-500' : 'bg-slate-300')}"></span>`;
+                html += `<button type="button" role="listitem" onclick="abrirPopupFluxo(${i})" title="${escapeHtml(FLUXO_ROTULO_CURTO[et.chave] || '')}: clique para ver detalhes" aria-label="${escapeHtml(FLUXO_ROTULO_CURTO[et.chave] || '')}" class="flex flex-col items-center gap-0.5 shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600 rounded-lg px-1">
+                            <span class="w-7 h-7 rounded-full border-2 flex items-center justify-center transition ${circ}">${icone}</span>
+                            <span class="text-[9px] font-bold leading-none ${txt}">${escapeHtml(FLUXO_ROTULO_CURTO[et.chave] || '')}</span>
+                         </button>`;
+            });
+            const ok = status === 'aprovado';
+            html += linha(ok);
+            html += `<button type="button" role="listitem" onclick="abrirPopupFluxo(4)" title="Conclusão: clique para ver detalhes" aria-label="Conclusão" class="flex flex-col items-center gap-0.5 shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600 rounded-lg px-1">
+                        <span class="w-7 h-7 rounded-full border-2 flex items-center justify-center transition ${ok ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-400'}"><i class="fa-solid fa-circle-check text-[11px]"></i></span>
+                        <span class="text-[9px] font-bold leading-none ${ok ? 'text-emerald-800' : 'text-slate-500'}">Aprovada</span>
+                     </button>`;
+            html += '</div>';
+            box.innerHTML = html;
+        }
+
+        window.fecharPopupFluxo = function () {
+            const el = document.getElementById('flow-popup');
+            if (el) el.remove();
+            document.removeEventListener('keydown', fluxoPopupEsc);
+        };
+        function fluxoPopupEsc(e) { if (e.key === 'Escape') window.fecharPopupFluxo(); }
+
+        window.abrirPopupAcoesFluxo = function () {
+            window.fecharPopupFluxo();
+            const ui = calcularFluxoUi();
+            if (!ui) return;
+            const ov = document.createElement('div');
+            ov.id = 'flow-popup';
+            ov.className = 'no-print fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/50';
+            ov.addEventListener('click', (e) => { if (e.target === ov) window.fecharPopupFluxo(); });
+            ov.innerHTML = `
+                <div role="dialog" aria-modal="true" aria-label="Ações do fluxo de aprovação" class="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+                    <div class="flex items-center justify-between gap-3 px-4 py-3 bg-[#1B3888] text-white">
+                        <h3 class="text-sm font-extrabold flex items-center gap-2"><i class="fa-solid fa-route"></i><span>Fluxo de aprovação</span></h3>
+                        <button type="button" onclick="fecharPopupFluxo()" aria-label="Fechar" class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="p-4 space-y-2.5 overflow-y-auto">${ui.html}</div>
+                </div>`;
+            document.body.appendChild(ov);
+            document.addEventListener('keydown', fluxoPopupEsc);
+        };
+
+        window.abrirPopupFluxo = function (idx) {
+            window.fecharPopupFluxo();
+            const f = fluxoDe(currentReport);
+            const status = f ? f.status : '';
+            let titulo = '', corpo = '';
+            const linhaInfo = (rot, val) => val ? `<div><dt class="text-[10px] font-bold text-slate-500">${rot}</dt><dd class="text-xs font-semibold text-slate-800">${val}</dd></div>` : '';
+            if (idx >= 4) {
+                titulo = 'Conclusão';
+                corpo = `<p class="text-xs text-slate-700 leading-relaxed">${status === 'aprovado'
+                    ? 'A PEX foi aprovada em todas as etapas. O documento está bloqueado para edição (somente administradores podem reabri-lo).'
+                    : 'Quando o 1º revisor, o 2º revisor, o Setor de Segurança e o Coordenador aprovarem, a PEX é concluída e fica bloqueada para edição.'}</p>`;
+            } else {
+                const base = ['rev1', 'rev2', 'seg', 'coord'][idx];
+                const et = f ? f.etapas[idx] : { chave: base, status: '', nome: '', login: '' };
+                const nSso = usuariosSsoRel().length;
+                const atual = status === 'em_andamento' && f.etapaAtual === idx;
+                titulo = `${idx + 1}. ${(f && et.rotulo) || FLUXO_ROTULO_CURTO[base]}`;
+                let situacao = 'Aguardando as etapas anteriores';
+                if (!status) situacao = 'Fluxo ainda não iniciado';
+                if (et.status === 'aprovado') situacao = 'Aprovado';
+                else if (et.status === 'ajustes') situacao = 'Ajustes solicitados';
+                else if (atual) situacao = 'Em análise: aguardando a ação desta etapa';
+                const quem = base === 'seg'
+                    ? (et.login ? (et.nome || et.login) : (nSso ? `Qualquer usuário do setor SSO (${nSso})` : 'Nenhum usuário SSO cadastrado'))
+                    : (et.nome || (currentReport.fluxoSel && currentReport.fluxoSel[base] ? (listaUsuariosSistema.find(u => String(u.login).toLowerCase() === currentReport.fluxoSel[base]) || {}).label : '') || 'A definir pelo elaborador');
+                const por = String(et.por || '').replace(/\s*\([^)]*\)\s*$/, '');
+                corpo = `
+                    <dl class="space-y-2">
+                        ${linhaInfo('Responsável', escapeHtml(quem))}
+                        ${linhaInfo('Situação', escapeHtml(situacao))}
+                        ${linhaInfo('Ação desta etapa', escapeHtml(FLUXO_TEXTO_ETAPA[base] || ''))}
+                        ${et.em ? linhaInfo(et.status === 'ajustes' ? 'Ajustes solicitados por' : 'Decisão registrada por', `${escapeHtml(por)} em ${escapeHtml(fmtDataFluxo(et.em))}`) : ''}
+                        ${et.comentario ? linhaInfo('Comentário', escapeHtml(et.comentario)) : ''}
+                    </dl>`;
+            }
+            const ov = document.createElement('div');
+            ov.id = 'flow-popup';
+            ov.className = 'no-print fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/50';
+            ov.addEventListener('click', (e) => { if (e.target === ov) window.fecharPopupFluxo(); });
+            ov.innerHTML = `
+                <div role="dialog" aria-modal="true" aria-label="Detalhes da etapa" class="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+                    <div class="flex items-center justify-between gap-3 px-4 py-3 bg-[#1B3888] text-white">
+                        <h3 class="text-sm font-extrabold">${escapeHtml(titulo)}</h3>
+                        <button type="button" onclick="fecharPopupFluxo()" aria-label="Fechar" class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="p-4">${corpo}</div>
+                </div>`;
+            document.body.appendChild(ov);
+            document.addEventListener('keydown', fluxoPopupEsc);
+        };
+
         function renderFluxoCard() {
-            const card = document.getElementById('flow-card');
             const wrapRev = document.getElementById('wrap-input-reviewer');
-            if (!card) return;
             const ehPex = normalizarTipoDocumento(currentReport && currentReport.docType) === 'PEX';
             if (wrapRev) wrapRev.classList.toggle('hidden', ehPex);
-            if (!ehPex) {
-                card.classList.add('hidden');
-                card.innerHTML = '';
-                fluxoEstado.sig = '';
-                return;
-            }
-            card.classList.remove('hidden');
+            renderFluxoTrilha();
+        }
 
+        // Calcula o conteúdo e o botão de ações do fluxo (exibidos na lateral direita)
+        function calcularFluxoUi() {
+            const ehPex = normalizarTipoDocumento(currentReport && currentReport.docType) === 'PEX';
+            if (!ehPex) return null;
             const f = fluxoDe(currentReport);
             const idAtual = String(currentReport.id || '');
             if (fluxoEstado.docId !== idAtual) {
-                fluxoEstado = { docId: idAtual, sel: { rev1: '', rev2: '', coord: '' }, comentario: '', sig: '' };
-                if (f) f.etapas.forEach(e => { if (fluxoEstado.sel[e.chave] !== undefined) fluxoEstado.sel[e.chave] = e.login || ''; });
+                fluxoEstado = { docId: idAtual, sel: Object.assign({ rev1: '', rev2: '', seg: '', coord: '' }, currentReport.fluxoSel || {}), comentario: '', sig: '' };
+                if (f) f.etapas.forEach(e => { if (fluxoEstado.sel[e.chave] !== undefined && e.login) fluxoEstado.sel[e.chave] = e.login; });
             }
             const status = f ? f.status : '';
             const papel = papelAtual();
             const ehAdmin = papel === 'admin' || papel === 'master';
-            const ehAutor = !!(currentReport.id && podeEditarOuExcluirRelatorio(currentReport));
+            const ehAutor = !currentReport.id || !!podeEditarOuExcluirRelatorio(currentReport);
             const sou = souAprovadorAtualFluxo(currentReport) || (status === 'em_andamento' && papel === 'master');
             const nSso = usuariosSsoRel().length;
-            const sig = JSON.stringify([idAtual, f, ehAutor, ehAdmin, sou, nSso, listaUsuariosSistema.length]);
-            if (fluxoEstado.sig === sig) return;
-            fluxoEstado.sig = sig;
-
-            const base = (f ? f.etapas : [
-                { chave: 'rev1', rotulo: '1º Revisor', nome: '', status: '' },
-                { chave: 'rev2', rotulo: '2º Revisor', nome: '', status: '' },
-                { chave: 'seg', rotulo: 'Setor de Segurança (SSO)', nome: '', status: '' },
-                { chave: 'coord', rotulo: 'Coordenador', nome: '', status: '' }
-            ]);
-            const etapasHtml = base.map((et, i) => {
-                const atual = status === 'em_andamento' && f.etapaAtual === i;
-                let cls = 'border-slate-200 bg-white text-slate-500', icone = 'fa-regular fa-circle', rotuloSt = 'Aguardando';
-                if (et.status === 'aprovado') { cls = 'border-emerald-300 bg-emerald-50 text-emerald-900'; icone = 'fa-solid fa-circle-check text-emerald-600'; rotuloSt = 'Aprovado'; }
-                else if (et.status === 'ajustes') { cls = 'border-rose-300 bg-rose-50 text-rose-900'; icone = 'fa-solid fa-rotate-left text-rose-600'; rotuloSt = 'Ajustes solicitados'; }
-                else if (atual) { cls = 'border-amber-400 bg-amber-50 text-amber-950 ring-1 ring-amber-300'; icone = 'fa-solid fa-hourglass-half text-amber-600'; rotuloSt = 'Em análise'; }
-                const quem = et.chave === 'seg' ? (nSso ? `Qualquer usuário do setor SSO (${nSso})` : 'Nenhum usuário SSO cadastrado') : (et.nome || '—');
-                const info = et.status === 'aprovado' || et.status === 'ajustes'
-                    ? `${escapeHtml(String(et.por || '').replace(/\s*\([^)]*\)\s*$/, ''))}${et.em ? ' • ' + escapeHtml(fmtDataFluxo(et.em)) : ''}`
-                    : '';
-                return `
-                    <div class="rounded-lg border p-2 ${cls}">
-                        <div class="flex items-center gap-1.5 text-[11px] font-extrabold"><i class="${icone}"></i><span>${i + 1}. ${escapeHtml(et.rotulo)}</span></div>
-                        <div class="text-[11px] mt-0.5 font-semibold">${escapeHtml(quem)}</div>
-                        <div class="text-[10px] mt-0.5">${rotuloSt}${info ? ' — ' + info : ''}</div>
-                        ${et.status === 'ajustes' && et.comentario ? `<div class="text-[10px] mt-1 italic">“${escapeHtml(et.comentario)}”</div>` : ''}
-                    </div>`;
-            }).join('');
 
             let acoes = '';
-            if (!currentReport.id) {
-                acoes = '<p class="text-[11px] text-slate-600">Salve o documento no repositório para poder enviá-lo ao fluxo de aprovação.</p>';
-            } else if (status === 'em_andamento') {
+            if (status === 'em_andamento') {
                 if (sou) {
                     acoes += `
                         <div class="rounded-lg border border-amber-300 bg-amber-50 p-2.5 space-y-2">
@@ -2571,16 +2674,20 @@
                     : '';
                 acoes += `
                     ${avisoAjustes}
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div><label class="block text-[11px] font-bold text-slate-700 mb-1">1º Revisor</label>
-                            <select id="flow-sel-rev1" onchange="fluxoSelecionar('rev1', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('rev1')}</select></div>
+                            <select id="flow-sel-rev1" onchange="fluxoSelecionar('rev1', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('rev1')}</select></div>
                         <div><label class="block text-[11px] font-bold text-slate-700 mb-1">2º Revisor</label>
-                            <select id="flow-sel-rev2" onchange="fluxoSelecionar('rev2', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('rev2')}</select></div>
+                            <select id="flow-sel-rev2" onchange="fluxoSelecionar('rev2', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('rev2')}</select></div>
+                        <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Setor de Segurança (SSO)</label>
+                            <select id="flow-sel-seg" onchange="fluxoSelecionar('seg', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('seg')}</select></div>
                         <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Coordenador</label>
-                            <select id="flow-sel-coord" onchange="fluxoSelecionar('coord', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('coord')}</select></div>
+                            <select id="flow-sel-coord" onchange="fluxoSelecionar('coord', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('coord')}</select></div>
                     </div>
-                    <p class="text-[11px] text-slate-600">A etapa de Segurança é avisada a todos os usuários do setor SSO${nSso ? ` (${nSso})` : ' — nenhum cadastrado ainda'}.</p>
-                    <button type="button" id="btn-flow-enviar" onclick="enviarFluxoAprovacao()" class="px-3.5 py-2 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-paper-plane"></i><span>${status === 'ajustes' ? 'Reenviar para aprovação' : 'Enviar para aprovação'}</span></button>`;
+                    <p class="text-[11px] text-slate-600">Segurança: escolha um usuário do setor SSO${nSso ? ` (${nSso} cadastrado${nSso > 1 ? 's' : ''})` : ' — nenhum cadastrado ainda'} ou deixe “Qualquer usuário SSO” para avisar e permitir a aprovação por qualquer um deles.</p>
+                    ${status === 'ajustes'
+                        ? `<button type="button" id="btn-flow-enviar" onclick="enviarFluxoAprovacao()" class="px-3.5 py-2 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-paper-plane"></i><span>Reenviar para aprovação</span></button>`
+                        : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Preencha os três campos: ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
             } else {
                 acoes += '<p class="text-[11px] text-slate-600">O envio para aprovação é feito pelo elaborador do documento.</p>';
             }
@@ -2594,20 +2701,18 @@
                 : status === 'ajustes' ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold">Ajustes solicitados</span>'
                 : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-extrabold">Não enviada</span>';
 
-            card.innerHTML = `
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5 border-t-4 border-t-[#1B3888]">
-                    <div class="flex items-center justify-between gap-2">
-                        <h3 class="text-xs font-extrabold text-alupar-navy flex items-center gap-2"><i class="fa-solid fa-route text-[#1B3888]"></i><span>Fluxo de aprovação</span></h3>
-                        ${selo}
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${etapasHtml}</div>
-                    ${acoes}
-                    ${hist}
-                </div>`;
+            let botao = null;
+            if (status === 'em_andamento' && sou) botao = { label: 'Analisar: é a sua vez', tom: 'amber', icone: 'fa-pen-to-square' };
+            else if (status === 'em_andamento' && (ehAutor || ehAdmin)) botao = { label: 'Gerenciar fluxo', tom: 'slate', icone: 'fa-sliders' };
+            else if (status === 'aprovado' && ehAdmin) botao = { label: 'Reabrir documento', tom: 'slate', icone: 'fa-lock-open' };
+            else if ((!status || status === 'ajustes') && ehAutor) botao = { label: status === 'ajustes' ? 'Reenviar para aprovação' : 'Definir aprovadores', tom: 'navy', icone: status === 'ajustes' ? 'fa-paper-plane' : 'fa-user-check' };
+            else if (f && f.historico && f.historico.length) botao = { label: 'Histórico', tom: 'slate', icone: 'fa-clock-rotate-left' };
+            return { html: `${acoes}${hist}`, selo, botao, status };
         }
 
         function aplicarFluxoRecebido(rel) {
             if (!rel || !rel.id) return;
+            window.fecharPopupFluxo();
             const idxS = listaServidor.findIndex(x => String(x.id) === String(rel.id));
             if (idxS >= 0) { listaServidor[idxS].flow = rel.flow; listaServidor[idxS].updatedAt = rel.updatedAt; }
             else listaServidor.unshift(rel);
@@ -2647,8 +2752,10 @@
         window.enviarFluxoAprovacao = async function () {
             if (!currentReport.id) { showToast('Salve o documento no repositório antes de enviar para aprovação.', 'warning'); return; }
             const { rev1, rev2, coord } = fluxoEstado.sel;
+            const seg = fluxoEstado.sel.seg || '';
             if (!rev1 || !rev2 || !coord) { showToast('Selecione o 1º revisor, o 2º revisor e o coordenador.', 'warning'); return; }
-            if (new Set([rev1, rev2, coord]).size < 3) { showToast('A mesma pessoa não pode ocupar duas etapas.', 'warning'); return; }
+            const escolhidos = [rev1, rev2, coord].concat(seg ? [seg] : []);
+            if (new Set(escolhidos).size < escolhidos.length) { showToast('A mesma pessoa não pode ocupar duas etapas.', 'warning'); return; }
             if (!(currentReport.title || '').trim()) { showToast('Informe o título do documento antes de enviar.', 'warning'); return; }
             if (!confirm('Enviar esta PEX para aprovação? Todos os envolvidos serão notificados e o 1º revisor será avisado para agir.')) return;
             const btn = document.getElementById('btn-flow-enviar');
@@ -2656,7 +2763,7 @@
             try {
                 // grava as últimas edições antes de enviar, para que os revisores vejam a versão atual
                 await salvarNoBanco(currentReport);
-                await chamarFluxo({ id: currentReport.id, acao: 'enviar', rev1, rev2, coord });
+                await chamarFluxo({ id: currentReport.id, acao: 'enviar', rev1, rev2, seg, coord });
                 showToast('PEX enviada para aprovação. Os envolvidos foram notificados.', 'success');
             } catch (err) {
                 showToast(err && err.message ? err.message : 'Não foi possível enviar para aprovação.', 'error');
@@ -2664,6 +2771,30 @@
                 if (btn) btn.disabled = false;
             }
         };
+
+        async function enviarFluxoAoSalvar() {
+            const f = fluxoDe(currentReport);
+            if (f && f.status) return; // já enviada, em andamento ou aprovada (reenvio após ajustes é manual)
+            const sel = currentReport.fluxoSel || {};
+            const { rev1, rev2, coord } = sel;
+            const seg = sel.seg || '';
+            if (!rev1 && !rev2 && !coord) return;
+            if (!rev1 || !rev2 || !coord) {
+                showToast('Documento salvo. Para notificar os aprovadores, selecione o 1º revisor, o 2º revisor e o coordenador.', 'info');
+                return;
+            }
+            const escolhidosSv = [rev1, rev2, coord].concat(seg ? [seg] : []);
+            if (new Set(escolhidosSv).size < escolhidosSv.length) {
+                showToast('Documento salvo, mas a mesma pessoa não pode ocupar duas etapas do fluxo.', 'warning');
+                return;
+            }
+            try {
+                await chamarFluxo({ id: currentReport.id, acao: 'enviar', rev1, rev2, seg, coord });
+                showToast('PEX enviada para aprovação. Os envolvidos foram notificados.', 'success');
+            } catch (err) {
+                showToast('Documento salvo, mas o fluxo não foi iniciado: ' + (err && err.message ? err.message : 'erro desconhecido'), 'warning');
+            }
+        }
 
         window.decidirFluxo = async function (acao) {
             const comentario = (fluxoEstado.comentario || '').trim();
@@ -4940,7 +5071,7 @@
                 const cls = active
                     ? 'bg-[#1B3888] text-white border-[#1B3888] font-extrabold'
                     : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50 font-semibold';
-                return `<button type="button" onclick="pexTogglePill('${field}', '${val}')" class="px-2.5 py-1.5 rounded-lg border text-[11px] transition ${cls}">${label}</button>`;
+                return `<button type="button" onclick="pexTogglePill('${field}', '${val}')" class="px-3 h-9 inline-flex items-center justify-center rounded-lg border text-[11px] transition ${cls}">${label}</button>`;
             };
 
             const revRows = (p.revisoes || []).map((r, i) => `
@@ -5011,11 +5142,18 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Área</label>
-                            <input type="text" value="${escapeHtml(p.area)}" oninput="pexSetField('area', this.value)" placeholder="Ex: O&M" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
+                            <select onchange="pexSetField('area', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 h-9 text-xs outline-none min-w-0 focus:border-blue-600">
+                                ${(() => {
+                                    const opcoesArea = ['LT', 'TELECOM', 'SPCS', 'EAT', 'OPERAÇÃO', 'O&M'];
+                                    const atual = String(p.area || '').trim();
+                                    const lista = (atual && !opcoesArea.includes(atual.toUpperCase())) ? [atual, ...opcoesArea] : opcoesArea;
+                                    return '<option value="">Selecione...</option>' + lista.map(o => `<option value="${escapeHtml(o)}"${o.toUpperCase() === atual.toUpperCase() ? ' selected' : ''}>${escapeHtml(o)}</option>`).join('');
+                                })()}
+                            </select>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Nº OS / SI / APR</label>
-                            <input type="text" value="${escapeHtml(p.osSiApr)}" oninput="pexSetField('osSiApr', this.value)" placeholder="Ex: OS 1116/2026 • SI 45/2026" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
+                            <input type="text" value="${escapeHtml(p.osSiApr)}" oninput="pexSetField('osSiApr', this.value)" placeholder="Ex: OS 1116/2026 • SI 45/2026" class="w-full rounded-lg border border-slate-300 px-2.5 h-9 text-xs outline-none min-w-0 focus:border-blue-600">
                         </div>
                     </div>
 
@@ -5040,12 +5178,12 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Solicitante <span class="text-[10px] font-normal text-slate-400">(opcional — apenas se empresa terceira solicitou a atividade)</span></label>
-                            <input type="text" value="${escapeHtml(p.solicitante)}" oninput="pexSetField('solicitante', this.value)" placeholder="Ex: Argo / Cymi / Axia" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Solicitante <span class="text-[10px] font-normal text-slate-400">(opcional)</span></label>
+                            <input type="text" title="Preencher apenas se uma empresa terceira solicitou a atividade" value="${escapeHtml(p.solicitante)}" oninput="pexSetField('solicitante', this.value)" placeholder="Ex: Argo / Cymi / Axia" class="w-full rounded-lg border border-slate-300 px-2.5 h-9 text-xs outline-none min-w-0 focus:border-blue-600">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Data da Solicitação</label>
-                            <input type="date" value="${escapeHtml(p.dataSolicitacao)}" onchange="pexSetField('dataSolicitacao', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
+                            <input type="date" value="${escapeHtml(p.dataSolicitacao)}" onchange="pexSetField('dataSolicitacao', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 h-9 text-xs outline-none min-w-0 focus:border-blue-600">
                         </div>
                     </div>
 
@@ -5055,19 +5193,19 @@
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Início — Data</label>
-                                <input type="date" value="${escapeHtml(p.periodoInicioData)}" onchange="pexSetField('periodoInicioData', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
+                                <input type="date" value="${escapeHtml(p.periodoInicioData)}" onchange="pexSetField('periodoInicioData', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 h-8 text-[11px] outline-none min-w-0 focus:border-blue-600">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Início — Hora</label>
-                                <input type="time" value="${escapeHtml(p.periodoInicioHora)}" onchange="pexSetField('periodoInicioHora', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
+                                <input type="time" value="${escapeHtml(p.periodoInicioHora)}" onchange="pexSetField('periodoInicioHora', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 h-8 text-[11px] outline-none min-w-0 focus:border-blue-600">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Término — Data</label>
-                                <input type="date" value="${escapeHtml(p.periodoTerminoData)}" onchange="pexSetField('periodoTerminoData', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
+                                <input type="date" value="${escapeHtml(p.periodoTerminoData)}" onchange="pexSetField('periodoTerminoData', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 h-8 text-[11px] outline-none min-w-0 focus:border-blue-600">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Término — Hora</label>
-                                <input type="time" value="${escapeHtml(p.periodoTerminoHora)}" onchange="pexSetField('periodoTerminoHora', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
+                                <input type="time" value="${escapeHtml(p.periodoTerminoHora)}" onchange="pexSetField('periodoTerminoHora', this.value)" class="w-full rounded border border-slate-300 bg-white px-2 h-8 text-[11px] outline-none min-w-0 focus:border-blue-600">
                             </div>
                         </div>
                         <div class="flex items-center gap-2 pt-0.5">
@@ -5079,7 +5217,7 @@
 
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">Função Transmissão (FT)</label>
-                        <input type="text" value="${escapeHtml(p.funcaoTransmissao)}" oninput="pexSetField('funcaoTransmissao', this.value)" placeholder="Ex: LT 05F1 - JZT-OUR / TR 500/230 kV..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600">
+                        <input type="text" value="${escapeHtml(p.funcaoTransmissao)}" oninput="pexSetField('funcaoTransmissao', this.value)" placeholder="Ex: LT 05F1 - JZT-OUR / TR 500/230 kV..." class="w-full rounded-lg border border-slate-300 px-2.5 h-9 text-xs outline-none min-w-0 focus:border-blue-600">
                     </div>
 
                     <!-- Equipamentos -->
@@ -8750,6 +8888,11 @@
                 showToast(docOficialServidor
                     ? `Documento ${officialCode} salvo no banco de dados da equipe com sucesso!`
                     : `Documento ${officialCode} salvo localmente (banco indisponível).`, 'success');
+
+                // Fluxo de aprovação da PEX: ao salvar com os três aprovadores escolhidos, já notifica todos
+                if (docOficialServidor && docType === 'PEX') {
+                    try { await enviarFluxoAoSalvar(); } catch (errFluxo) { console.warn('Fluxo ao salvar:', errFluxo); }
+                }
             } catch (err) {
                 console.error('Erro ao salvar documento:', err);
                 if (String(err?.message || '').startsWith('DUPLICATE_CODE:')) {
