@@ -1412,6 +1412,7 @@
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
                         <option value="GESTÃO">GESTÃO</option>
+                        <option value="SSO">SSO</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -1825,6 +1826,7 @@
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
                         <option value="GESTÃO">GESTÃO</option>
+                        <option value="SSO">SSO</option>
                     </select>
                 </div>
                 <div class="form-group" style="margin:0">
@@ -1889,6 +1891,7 @@
                     <option value="EAT">EAT</option>
                     <option value="LT">LT</option>
                     <option value="GESTÃO">GESTÃO</option>
+                    <option value="SSO">SSO</option>
                 </select>
             </div>
             <div class="filter-item">
@@ -2022,6 +2025,7 @@
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
                         <option value="GESTÃO">GESTÃO</option>
+                        <option value="SSO">SSO</option>
                     </select>
                 </div>
                 <div>
@@ -2074,6 +2078,7 @@
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
                         <option value="GESTÃO">GESTÃO</option>
+                        <option value="SSO">SSO</option>
                     </select>
                 </div>
                 <div>
@@ -2271,7 +2276,7 @@
 const API_URL = 'https://plataforma.nordeste.workers.dev'; // ex.: https://ferias-alupar.sua-conta.workers.dev
 
 const ITERACOES_PBKDF2 = 150000;
-const LISTA_SETORES = ['TELECOM', 'SPCS', 'OPERAÇÃO', 'EAT', 'LT', 'GESTÃO'];
+const LISTA_SETORES = ['TELECOM', 'SPCS', 'OPERAÇÃO', 'EAT', 'LT', 'GESTÃO', 'SSO'];
 const LISTA_SES = ['SE JZT', 'SE GOR', 'SE OUR', 'SE BJD', 'SE SDS', 'SE RDE', 'SE RGD', 'SE JCT', 'SE JCD', 'SE BRA', 'SE BRD'];
 const LISTA_PROJETOS = ['ETB', 'TBO', 'ETAP'];
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -4967,7 +4972,7 @@ function abrirModalEditarUsuario(loginKey) {
                 <span class="role-pill ${roleClass}">${roleLabel}</span>
                 ${pillSenhaStatus}
             </div>
-            <div class="ue-nota">${masterLogado ? '🔑 Senha protegida por hash PBKDF2 (nunca exibida). Clique em <strong>Editar</strong> para alterar os campos.' : 'Clique em <strong>Editar</strong> para liberar a alteração dos campos permitidos.'}</div>
+            ${masterLogado ? '' : '<div class="ue-nota">Clique em <strong>Editar</strong> para liberar a alteração dos campos permitidos.</div>'}
         `;
     }
 
