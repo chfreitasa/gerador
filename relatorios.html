@@ -2493,7 +2493,18 @@
             return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         }
 
+        // Coordenador fixo de toda PEX
+        const COORDENADOR_FIXO_NOME = 'Cleiton da Silva Neto';
+        function coordFixoLogin() {
+            const alvo = normalizarTextoComparacaoRel(COORDENADOR_FIXO_NOME);
+            const u = listaUsuariosSistema.find(x => normalizarTextoComparacaoRel(x.label) === alvo);
+            return u ? String(u.login).toLowerCase() : '';
+        }
         function fluxoOpcoesUsuarios(chave) {
+            if (chave === 'coord') {
+                const lg = coordFixoLogin();
+                return lg ? `<option value="${escapeHtml(lg)}" selected>${escapeHtml(COORDENADOR_FIXO_NOME)}</option>` : `<option value="">${escapeHtml(COORDENADOR_FIXO_NOME)} (não cadastrado)</option>`;
+            }
             const autor = String(currentReport.criadoPorLogin || loginAtual()).toLowerCase();
             const atual = fluxoEstado.sel[chave] || '';
             let html = chave === 'seg' ? '<option value="">Qualquer usuário SSO</option>' : '<option value="">Selecione...</option>';
@@ -2617,6 +2628,7 @@
                 else if (atual) situacao = 'Em análise: aguardando a ação desta etapa';
                 const quem = base === 'seg'
                     ? (et.login ? (et.nome || et.login) : (nSso ? `Qualquer usuário do setor SSO (${nSso})` : 'Nenhum usuário SSO cadastrado'))
+                    : base === 'coord' ? (et.nome || COORDENADOR_FIXO_NOME)
                     : (et.nome || (currentReport.fluxoSel && currentReport.fluxoSel[base] ? (listaUsuariosSistema.find(u => String(u.login).toLowerCase() === currentReport.fluxoSel[base]) || {}).label : '') || 'A definir pelo elaborador');
                 const por = String(et.por || '').replace(/\s*\([^)]*\)\s*$/, '');
                 corpo = `
@@ -2703,12 +2715,12 @@
                         <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Setor de Segurança (SSO)</label>
                             <select id="flow-sel-seg" onchange="fluxoSelecionar('seg', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('seg')}</select></div>
                         <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Coordenador</label>
-                            <select id="flow-sel-coord" onchange="fluxoSelecionar('coord', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('coord')}</select></div>
+                            <select id="flow-sel-coord" onchange="fluxoSelecionar('coord', this.value)" disabled title="Coordenador fixo" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('coord')}</select></div>
                     </div>
                     
                     ${status === 'ajustes'
                         ? `<button type="button" id="btn-flow-enviar" onclick="enviarFluxoAprovacao()" class="px-3.5 py-2 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-paper-plane"></i><span>Reenviar para aprovação</span></button>`
-                        : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Preencha os três campos: ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
+                        : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Selecione os revisores (o coordenador é fixo): ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
             } else {
                 acoes += '<p class="text-[11px] text-slate-600">O envio para aprovação é feito pelo elaborador do documento.</p>';
             }
@@ -2812,9 +2824,10 @@
 
         window.enviarFluxoAprovacao = async function () {
             if (!currentReport.id) { showToast('Salve o documento no repositório antes de enviar para aprovação.', 'warning'); return; }
-            const { rev1, rev2, coord } = fluxoEstado.sel;
+            const { rev1, rev2 } = fluxoEstado.sel;
+            const coord = coordFixoLogin();
             const seg = fluxoEstado.sel.seg || '';
-            if (!rev1 || !rev2 || !coord) { showToast('Selecione o 1º revisor, o 2º revisor e o coordenador.', 'warning'); return; }
+            if (!rev1 || !rev2 || !coord) { showToast(coord ? 'Selecione o 1º e o 2º revisor.' : `O coordenador (${COORDENADOR_FIXO_NOME}) não está cadastrado no portal.`, 'warning'); return; }
             const escolhidos = [rev1, rev2, coord].concat(seg ? [seg] : []);
             if (new Set(escolhidos).size < escolhidos.length) { showToast('A mesma pessoa não pode ocupar duas etapas.', 'warning'); return; }
             if (!(currentReport.title || '').trim()) { showToast('Informe o título do documento antes de enviar.', 'warning'); return; }
@@ -2837,11 +2850,12 @@
             const f = fluxoDe(currentReport);
             if (f && f.status) return; // já enviada, em andamento ou aprovada (reenvio após ajustes é manual)
             const sel = currentReport.fluxoSel || {};
-            const { rev1, rev2, coord } = sel;
+            const { rev1, rev2 } = sel;
+            const coord = coordFixoLogin();
             const seg = sel.seg || '';
-            if (!rev1 && !rev2 && !coord) return;
+            if (!rev1 && !rev2) return;
             if (!rev1 || !rev2 || !coord) {
-                showToast('Documento salvo. Para notificar os aprovadores, selecione o 1º revisor, o 2º revisor e o coordenador.', 'info');
+                showToast(coord ? 'Documento salvo. Para notificar os aprovadores, selecione o 1º e o 2º revisor.' : `Documento salvo, mas o coordenador (${COORDENADOR_FIXO_NOME}) não está cadastrado no portal.`, 'info');
                 return;
             }
             const escolhidosSv = [rev1, rev2, coord].concat(seg ? [seg] : []);
