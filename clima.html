@@ -408,16 +408,16 @@ function alternarFogo() {
     carregarFocos();
     timerFogo = setInterval(() => { if (!document.hidden) carregarFocos(); }, 5 * 60 * 1000);
 }
-function urlChuva(t) { return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate/default/${t.toISOString().slice(0, 19)}Z/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`; }
+function urlChuva(t) { return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/${t.toISOString().slice(0, 19)}Z/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`; }
 async function alternarChuva() {
     clearInterval(timerChuva);
     if (camadaChuva) { map.removeLayer(camadaChuva); camadaChuva = null; }
     const info = document.getElementById('chuvaInfo');
     if (!document.getElementById('chkChuva').checked) { info.textContent = 'Camada desligada.'; return; }
     // O IMERG tem atraso de algumas horas: procura a imagem mais recente disponível, de 30 em 30 minutos.
-    let t = new Date(Date.now() - 3 * 3600 * 1000); t.setUTCMinutes(t.getUTCMinutes() < 30 ? 0 : 30, 0, 0);
+    let t = new Date(Date.now() - 4 * 3600 * 1000); t.setUTCMinutes(t.getUTCMinutes() < 30 ? 0 : 30, 0, 0);
     let achou = null;
-    for (let i = 0; i < 14 && !achou; i++, t = new Date(t.getTime() - 30 * 60 * 1000)) {
+    for (let i = 0; i < 30 && !achou; i++, t = new Date(t.getTime() - 30 * 60 * 1000)) {
         const ok = await new Promise(res => {
             const img = new Image(); img.onload = () => res(true); img.onerror = () => res(false);
             img.src = urlChuva(t).replace('{z}', '4').replace('{y}', '8').replace('{x}', '6');
