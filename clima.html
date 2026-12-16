@@ -105,7 +105,7 @@ button { cursor: pointer; }
 .legend-row .ico { width: 22px; display: flex; justify-content: center; flex: 0 0 auto; }
 
 /* Marcadores */
-.mk-emenda { width: 18px; height: 18px; background: var(--amber); border: 2px solid var(--alupar-blue-dark); transform: rotate(45deg); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 1px 4px rgba(0,0,0,.4); }
+.mk-emenda { width: 28px; height: 28px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23f59e0b%22 stroke=%22%23183482%22 stroke-width=%222.5%22/%3E%3Cpath d=%22M5.5 16h5.5M21 16h5.5%22 stroke=%22%23183482%22 stroke-width=%222.6%22 stroke-linecap=%22round%22/%3E%3Crect x=%2210.5%22 y=%2210%22 width=%2211%22 height=%2212%22 rx=%222.5%22 fill=%22%23183482%22/%3E%3Cpath d=%22M13.5 13.5h5M13.5 16h5M13.5 18.5h5%22 stroke=%22%23fff%22 stroke-width=%221.4%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
 .mk-emenda i { display: none; }
 .mk-oc { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.95); border: 3px solid var(--red); display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,.35); position: relative; }
 .mk-oc::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid currentColor; animation: pulso 1.8s ease-out infinite; opacity: 0; }
@@ -191,7 +191,7 @@ button { cursor: pointer; }
   <div class="pick-banner" id="pickBanner"><i class="fa-solid fa-hand-pointer"></i><span id="pickTxt"></span><button class="btn btn-ghost btn-sm" onclick="cancelarPick()">Cancelar</button></div>
   <div class="map-legend" id="mapLegend">
     <div class="legend-row"><span class="ico"><span style="width:9px;height:9px;border-radius:50%;background:#183482;border:1.5px solid #fff;box-shadow:0 0 0 1px #183482;display:inline-block"></span></span>Torre</div>
-    <div class="legend-row"><span class="ico"><span class="mk-emenda" style="width:12px;height:12px;display:inline-block;border-width:2px"></span></span>Torre com emenda de OPGW</div>
+    <div class="legend-row"><span class="ico"><span class="mk-emenda" style="width:20px;height:20px;display:inline-block"></span></span>Torre com emenda de OPGW</div>
     <div class="legend-row"><span class="ico"><span style="width:16px;height:16px;border-radius:50%;border:2.5px solid #d32f2f;display:inline-block;background:#fff"></span></span>Ocorrência em torre</div>
     <div class="legend-row"><span class="ico"><span style="width:20px;height:5px;border-radius:3px;background:#d32f2f;opacity:.6;display:inline-block"></span></span>Ocorrência em trecho</div>
   </div>
@@ -211,9 +211,9 @@ button { cursor: pointer; }
       <label class="opt"><input type="radio" name="base" value="sat" onchange="trocarBase(this.value)"> Satélite (Esri)</label>
       <label class="opt"><input type="radio" name="base" value="claro" onchange="trocarBase(this.value)"> Mapa claro (Carto)</label>
       <div class="section-t">Camadas de monitoramento</div>
-      <label class="opt"><input type="checkbox" id="chkFogo" checked onchange="alternarFogo()"> <i class="fa-solid fa-fire" style="color:#dc2626"></i> Focos de queimadas (INPE, em tempo real)</label>
+      <label class="opt"><input type="checkbox" id="chkFogo" checked onchange="alternarFogo()"> <i class="fa-solid fa-fire" style="color:#dc2626"></i> Focos de queimadas (INPE, todos os satélites)</label>
       <div class="field" style="margin:2px 0 4px 26px"><label for="janFogo">Período dos focos</label>
-        <select id="janFogo" onchange="alternarFogo()"><option value="3">Últimas 3 horas</option><option value="6">Últimas 6 horas</option><option value="12">Últimas 12 horas</option><option value="24" selected>Últimas 24 horas</option><option value="48">Últimas 48 horas</option></select></div>
+        <select id="janFogo" onchange="alternarFogo()"><option value="3">Últimas 3 horas</option><option value="6">Últimas 6 horas</option><option value="12" selected>Últimas 12 horas</option><option value="24">Últimas 24 horas</option></select></div>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="fogoInfo">Carregando focos…</div>
       <label class="opt"><input type="checkbox" id="chkChuva" checked onchange="alternarChuva()"> <i class="fa-solid fa-cloud-showers-heavy" style="color:#2563eb"></i> Precipitação (NASA IMERG)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="chuvaInfo">Estimativa por satélite, atualizada a cada 30 minutos.</div>
@@ -221,7 +221,7 @@ button { cursor: pointer; }
       <div class="section-t">Exibição</div>
       <label class="opt"><input type="checkbox" id="chkTorres" checked onchange="renderMapa()"> Mostrar torres</label>
       <label class="opt"><input type="checkbox" id="chkLegenda" checked onchange="document.getElementById('mapLegend').style.display = this.checked ? '' : 'none'"> Mostrar legenda no mapa</label>
-      <div class="imp-meta" style="margin-top:12px">Clique em uma torre para ver o tempo atual (Open-Meteo), registrar ocorrência ou marcar emenda de OPGW. Os focos vêm do INPE (satélites de referência, atualização a cada poucos minutos) e a chuva do NASA IMERG (atraso de algumas horas). Clique em um foco para ver os detalhes.</div>
+      <div class="imp-meta" style="margin-top:12px">Clique em uma torre para ver o tempo atual (Open-Meteo), registrar ocorrência ou marcar emenda de OPGW. Os focos vêm do INPE (todos os satélites, inclusive os geoestacionários, atualizados a cada 10 a 15 minutos) e a chuva do NASA IMERG (atraso de algumas horas). Clique em um foco para ver os detalhes.</div>
     </div>
   </aside>
   <button class="panel-toggle" id="panelToggle" onclick="alternarPainel()" title="Mostrar/ocultar painel"><i class="fa-solid fa-sliders"></i></button>
@@ -329,6 +329,7 @@ async function api(caminho, corpo) {
     if (!r.ok) throw new Error(d.erro || ('HTTP ' + r.status));
     return d;
 }
+function fmtKv(v) { v = String(v == null ? '' : v).trim(); return /kv/i.test(v) ? v : v + ' kV'; }
 function fmtData(iso) {
     const d = new Date(iso); if (isNaN(d)) return '';
     return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -366,12 +367,16 @@ function trocarBase(k) { map.removeLayer(baseAtual); baseAtual = bases[k].addTo(
 
 // Camadas NASA GIBS
 let camadaFogo = null, camadaChuva = null, opac = 0.8, focosCache = [], timerFogo = null, timerChuva = null;
-const URL_FOCOS = 'https://terrabrasilis.dpi.inpe.br/queimadas/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=dados_abertos:focos_48h_br_satref&outputFormat=application/json&propertyName=geometria,data_hora_gmt,satelite,municipio,estado,bioma,frp,risco_fogo,numero_dias_sem_chuva,vegetacao';
+function urlFocos(horas) {
+    const t = new Date(Date.now() - horas * 3600 * 1000).toISOString().slice(0, 19) + 'Z';
+    return 'https://terrabrasilis.dpi.inpe.br/queimadas/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=dados_abertos:focos_48h_br_todosats&outputFormat=application/json&propertyName=geometria,data_hora_gmt,satelite,municipio,estado,bioma,frp,risco_fogo,numero_dias_sem_chuva&cql_filter=' + encodeURIComponent("data_hora_gmt >= '" + t + "'");
+}
 function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 async function carregarFocos() {
     const info = document.getElementById('fogoInfo');
     try {
-        const r = await fetch(URL_FOCOS, { cache: 'no-store' });
+        const horas = Number(document.getElementById('janFogo').value) || 12;
+        const r = await fetch(urlFocos(horas), { cache: 'no-store' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json();
         focosCache = (j.features || []).filter(f => f.geometry && f.geometry.type === 'Point').map(f => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], p: f.properties || {} }));
@@ -386,7 +391,7 @@ function desenharFocos() {
     if (camadaFogo) { map.removeLayer(camadaFogo); camadaFogo = null; }
     const info = document.getElementById('fogoInfo');
     if (!document.getElementById('chkFogo').checked) { if (info) info.textContent = 'Camada desligada.'; return; }
-    const horas = Number(document.getElementById('janFogo').value) || 24;
+    const horas = Number(document.getElementById('janFogo').value) || 12;
     const corte = Date.now() - horas * 3600 * 1000;
     const grupo = L.layerGroup();
     let n = 0;
@@ -406,7 +411,7 @@ function alternarFogo() {
     if (!document.getElementById('chkFogo').checked) { desenharFocos(); return; }
     if (focosCache.length) desenharFocos(); else document.getElementById('fogoInfo').textContent = 'Carregando focos…';
     carregarFocos();
-    timerFogo = setInterval(() => { if (!document.hidden) carregarFocos(); }, 5 * 60 * 1000);
+    timerFogo = setInterval(() => { if (!document.hidden) carregarFocos(); }, 10 * 60 * 1000);
 }
 function urlChuva(t) { return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/${t.toISOString().slice(0, 19)}Z/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`; }
 async function alternarChuva() {
@@ -459,7 +464,7 @@ function renderMapa() {
         if (mostrarTorres) {
             l.torres.forEach(t => {
                 if (t.e) {
-                    const ic = L.divIcon({ className: '', html: '<div class="mk-emenda"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+                    const ic = L.divIcon({ className: '', html: '<div class="mk-emenda"></div>', iconSize: [28, 28], iconAnchor: [14, 14] });
                     L.marker([t.la, t.lo], { icon: ic, zIndexOffset: 500, title: t.n + ' — emenda de OPGW' }).on('click', () => abrirPopupTorre(l.id, t.n)).addTo(grpLinhas);
                 } else {
                     L.circleMarker([t.la, t.lo], { renderer, radius: 3.2, color: '#fff', weight: 1, fillColor: l.cor, fillOpacity: 1 })
@@ -505,7 +510,7 @@ function abrirPopupTorre(linhaId, nome) {
     const ocs = ocAtivasDaTorre(l, nome);
     const a = `'${linhaId}'`, n = JSON.stringify(nome).replace(/"/g, '&quot;');
     const html = `<div class="pop"><h3>Torre ${esc(t.n)}</h3>
-        <div class="muted">${esc(l.nome)}${l.tensao ? ' · ' + esc(l.tensao) + ' kV' : ''}</div>
+        <div class="muted">${esc(l.nome)}${l.tensao ? ' · ' + esc(fmtKv(l.tensao)) : ''}</div>
         <div class="muted">${t.la.toFixed(5)}, ${t.lo.toFixed(5)}</div>
         ${t.e ? '<div style="margin-top:6px"><span class="tag emenda"><i class="fa-solid fa-diamond"></i> Emenda de OPGW</span></div>' : ''}
         ${ocs.length ? `<div style="margin-top:6px;color:#b91c1c;font-weight:700">${ocs.length} ocorrência(s) ativa(s) nesta torre</div>` : ''}
@@ -576,7 +581,7 @@ function renderLinhas() {
         const vis = visiveis.has(l.id);
         html += `<div class="card"><div class="row"><span class="swatch" style="background:${esc(l.cor)}"></span><h4 style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.nome)}</h4>
             <button class="btn btn-line btn-sm" onclick="alternarLinha('${l.id}')" title="${vis ? 'Ocultar' : 'Mostrar'} no mapa"><i class="fa-solid ${vis ? 'fa-eye' : 'fa-eye-slash'}"></i></button></div>
-            <div class="sub">${l.tensao ? esc(l.tensao) + ' kV · ' : ''}${l.torres.length} torres${em ? ` · <span class="tag emenda"><i class="fa-solid fa-diamond"></i> ${em} emenda${em > 1 ? 's' : ''} OPGW</span>` : ''}${at ? ` · <span class="tag ativa">${at} ocorrência${at > 1 ? 's' : ''}</span>` : ''}</div>
+            <div class="sub">${l.tensao ? esc(fmtKv(l.tensao)) + ' · ' : ''}${l.torres.length} torres${em ? ` · <span class="tag emenda"><i class="fa-solid fa-diamond"></i> ${em} emenda${em > 1 ? 's' : ''} OPGW</span>` : ''}${at ? ` · <span class="tag ativa">${at} ocorrência${at > 1 ? 's' : ''}</span>` : ''}</div>
             <div class="acts"><button class="btn btn-blue btn-sm" onclick="zoomLinha('${l.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
             <button class="btn btn-line btn-sm" onclick="abrirEmendas('${l.id}')"><i class="fa-solid fa-diamond"></i> Emendas OPGW</button>
             <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}'})"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrência</button>
