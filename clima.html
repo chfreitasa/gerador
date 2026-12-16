@@ -227,9 +227,10 @@ button { cursor: pointer; }
       <label class="opt"><input type="radio" name="base" value="sat" onchange="trocarBase(this.value)"> Satélite (Esri)</label>
       <label class="opt"><input type="radio" name="base" value="claro" onchange="trocarBase(this.value)"> Mapa claro (Carto)</label>
       <div class="section-t">Camadas de monitoramento</div>
-      <label class="opt"><input type="checkbox" id="chkFogo" checked onchange="alternarFogo()"> <i class="fa-solid fa-fire" style="color:#dc2626"></i> Focos de queimadas (INPE, todos os satélites)</label>
+      <label class="opt"><input type="checkbox" id="chkFogo" checked onchange="alternarFogo()"> <i class="fa-solid fa-fire" style="color:#dc2626"></i> Focos de queimadas (INPE)</label>
       <div class="field" style="margin:2px 0 4px 26px"><label for="janFogo">Período dos focos</label>
-        <select id="janFogo" onchange="alternarFogo()"><option value="3">Últimas 3 horas</option><option value="6">Últimas 6 horas</option><option value="12" selected>Últimas 12 horas</option><option value="24">Últimas 24 horas</option></select></div>
+        <select id="janFogo" onchange="alternarFogo()"><option value="1" selected>Última hora</option><option value="3">Últimas 3 horas</option><option value="6">Últimas 6 horas</option><option value="12">Últimas 12 horas</option><option value="24">Últimas 24 horas</option></select></div>
+      <label class="opt" style="margin-left:26px"><input type="checkbox" id="chkGeo" onchange="alternarFogo()"> Incluir satélites geoestacionários (GOES, MSG)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="fogoInfo">Carregando focos…</div>
       <label class="opt"><input type="checkbox" id="chkChuva" checked onchange="alternarChuva()"> <i class="fa-solid fa-cloud-showers-heavy" style="color:#2563eb"></i> Precipitação (NASA IMERG)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="chuvaInfo">Estimativa por satélite, atualizada a cada 30 minutos.</div>
@@ -250,7 +251,7 @@ button { cursor: pointer; }
       <div class="section-t">Exibição</div>
       <label class="opt"><input type="checkbox" id="chkTorres" checked onchange="renderMapa()"> Mostrar torres</label>
       <label class="opt"><input type="checkbox" id="chkLegenda" checked onchange="document.getElementById('mapLegend').style.display = this.checked ? '' : 'none'"> Mostrar legenda no mapa</label>
-      <div class="imp-meta" style="margin-top:12px">Clique em uma torre para ver o tempo atual (Open-Meteo), registrar ocorrência ou marcar emenda de OPGW. Os focos vêm do INPE (todos os satélites, inclusive os geoestacionários, atualizados a cada 10 a 15 minutos) e a chuva do NASA IMERG (atraso de algumas horas). Clique em um foco para ver os detalhes.</div>
+      <div class="imp-meta" style="margin-top:12px">Clique em uma torre para ver o tempo atual (Open-Meteo), registrar ocorrência ou marcar emenda de OPGW. Os focos vêm do INPE (por padrão, só satélites de órbita polar; detecções próximas são agrupadas em um foco) e a chuva do NASA IMERG (atraso de algumas horas). Clique em um foco para ver os detalhes.</div>
     </div>
   </aside>
   <button class="panel-toggle" id="panelToggle" onclick="alternarPainel()" title="Mostrar/ocultar painel"><i class="fa-solid fa-sliders"></i></button>
@@ -396,19 +397,34 @@ function trocarBase(k) { map.removeLayer(baseAtual); baseAtual = bases[k].addTo(
 
 // Camadas NASA GIBS
 let camadaFogo = null, camadaChuva = null, opac = 0.8, focosCache = [], timerFogo = null, timerChuva = null;
+// Junta detecções muito próximas (mesma célula de ~1 km) em um só foco, mantendo a mais recente.
+function juntarFocos(lista) {
+    const cel = new Map();
+    lista.forEach(f => {
+        const k = Math.round(f.lat * 100) + ',' + Math.round(f.lng * 100);
+        const t = Date.parse(f.p.data_hora_gmt || '') || 0;
+        const g = cel.get(k);
+        if (!g) { cel.set(k, { f, n: 1, sats: new Set([f.p.satelite]), tMax: t, tMin: t }); return; }
+        g.n++; g.sats.add(f.p.satelite); g.tMin = Math.min(g.tMin, t);
+        if (t > g.tMax) { g.tMax = t; g.f = f; }
+    });
+    return [...cel.values()].map(g => { g.f.n = g.n; g.f.sats = [...g.sats].filter(Boolean); g.f.tMin = g.tMin; return g.f; });
+}
 function urlFocos(horas) {
     const t = new Date(Date.now() - horas * 3600 * 1000).toISOString().slice(0, 19) + 'Z';
-    return 'https://terrabrasilis.dpi.inpe.br/queimadas/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=dados_abertos:focos_48h_br_todosats&outputFormat=application/json&propertyName=geometria,data_hora_gmt,satelite,municipio,estado,bioma,frp,risco_fogo,numero_dias_sem_chuva&cql_filter=' + encodeURIComponent("data_hora_gmt >= '" + t + "'");
+    let cql = "data_hora_gmt >= '" + t + "'";
+    if (!document.getElementById('chkGeo').checked) cql += " AND NOT (satelite LIKE 'GOES%' OR satelite LIKE 'MSG%')";
+    return 'https://terrabrasilis.dpi.inpe.br/queimadas/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=dados_abertos:focos_48h_br_todosats&outputFormat=application/json&propertyName=geometria,data_hora_gmt,satelite,municipio,estado,bioma,frp,risco_fogo,numero_dias_sem_chuva&cql_filter=' + encodeURIComponent(cql);
 }
 function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 async function carregarFocos() {
     const info = document.getElementById('fogoInfo');
     try {
-        const horas = Number(document.getElementById('janFogo').value) || 12;
+        const horas = Number(document.getElementById('janFogo').value) || 1;
         const r = await fetch(urlFocos(horas), { cache: 'no-store' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json();
-        focosCache = (j.features || []).filter(f => f.geometry && f.geometry.type === 'Point').map(f => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], p: f.properties || {} }));
+        focosCache = juntarFocos((j.features || []).filter(f => f.geometry && f.geometry.type === 'Point').map(f => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], p: f.properties || {} })));
         focosAtualizadoEm = new Date();
         desenharFocos();
         if (typeof calcularAlertas === 'function') calcularAlertas();
@@ -421,7 +437,7 @@ function desenharFocos() {
     if (camadaFogo) { map.removeLayer(camadaFogo); camadaFogo = null; }
     const info = document.getElementById('fogoInfo');
     if (!document.getElementById('chkFogo').checked) { if (info) info.textContent = 'Camada desligada.'; return; }
-    const horas = Number(document.getElementById('janFogo').value) || 12;
+    const horas = Number(document.getElementById('janFogo').value) || 1;
     const corte = Date.now() - horas * 3600 * 1000;
     const grupo = L.layerGroup();
     let n = 0;
@@ -430,7 +446,7 @@ function desenharFocos() {
         if (!isFinite(t) || t < corte) return;
         const recente = (Date.now() - t) < 3 * 3600 * 1000;
         const m = L.circleMarker([f.lat, f.lng], { radius: recente ? 7 : 5, color: '#7f1d1d', weight: 1.5, fillColor: recente ? '#ef4444' : '#f97316', fillOpacity: Math.min(1, opac + 0.15) });
-        m.bindPopup(`<div style="min-width:190px;font-size:12.5px;line-height:1.5"><b style="color:#b91c1c"><i class="fa-solid fa-fire"></i> Foco de queimada</b><br>${esc2(f.p.municipio)} - ${esc2(f.p.estado)}<br>Detectado em ${esc2(fmtData(f.p.data_hora_gmt))}<br>Satélite: ${esc2(f.p.satelite)}<br>Bioma: ${esc2(f.p.bioma)}<br>Potência (FRP): ${f.p.frp == null ? '-' : esc2(Number(f.p.frp).toFixed(1)) + ' MW'}<br>Dias sem chuva: ${esc2(f.p.numero_dias_sem_chuva)} · Risco de fogo: ${f.p.risco_fogo == null ? '-' : esc2(Number(f.p.risco_fogo).toFixed(2))}</div>`);
+        m.bindPopup(`<div style="min-width:190px;font-size:12.5px;line-height:1.5"><b style="color:#b91c1c"><i class="fa-solid fa-fire"></i> Foco de queimada</b><br>${esc2(f.p.municipio)} - ${esc2(f.p.estado)}<br>Detectado em ${esc2(fmtData(f.p.data_hora_gmt))}<br>Satélite: ${esc2((f.sats && f.sats.length ? f.sats : [f.p.satelite]).join(', '))}${f.n > 1 ? ` (${f.n} detecções agrupadas)` : ''}<br>Bioma: ${esc2(f.p.bioma)}<br>Potência (FRP): ${f.p.frp == null ? '-' : esc2(Number(f.p.frp).toFixed(1)) + ' MW'}<br>Dias sem chuva: ${esc2(f.p.numero_dias_sem_chuva)} · Risco de fogo: ${f.p.risco_fogo == null ? '-' : esc2(Number(f.p.risco_fogo).toFixed(2))}</div>`);
         m.addTo(grupo); n++;
     });
     camadaFogo = grupo.addTo(map);
@@ -534,7 +550,7 @@ function alertasQueimada(l) {
     const mg = cfgAl.dAtencao / 100 + 0.02;
     let mnLa = 90, mxLa = -90, mnLo = 180, mxLo = -180;
     l.torres.forEach(t => { mnLa = Math.min(mnLa, t.la); mxLa = Math.max(mxLa, t.la); mnLo = Math.min(mnLo, t.lo); mxLo = Math.max(mxLo, t.lo); });
-    const horas = Number(document.getElementById('janFogo').value) || 12;
+    const horas = Number(document.getElementById('janFogo').value) || 1;
     const corte = Date.now() - horas * 3600 * 1000;
     let melhor = null; const perto = [];
     const segs = l.torres.length > 1 ? l.torres.length - 1 : 0;
@@ -609,7 +625,7 @@ function irParaAlertas() {
 }
 function renderAlertas() {
     const box = document.getElementById('tab-alertas');
-    const horas = Number(document.getElementById('janFogo').value) || 12;
+    const horas = Number(document.getElementById('janFogo').value) || 1;
     let html = `<div class="imp-meta" style="margin-bottom:10px">Cálculo automático a partir dos focos de queimada (últimas ${horas} h, INPE) e da chuva medida sobre as linhas (Open-Meteo). Distâncias e limites em Camadas.</div>`;
     if (!estado.linhas.length) html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Importe uma linha para acompanhar os alertas.</div>`;
     else if (!alertas.length) html += `<div class="empty"><i class="fa-solid fa-circle-check" style="color:#16a34a"></i>Nenhuma linha em atenção ou alerta agora.${(focosAtualizadoEm || chuvaEm) ? '' : '<br>Carregando dados…'}</div>`;
