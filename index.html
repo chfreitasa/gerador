@@ -234,12 +234,14 @@
         .pc-icon-rel { background: linear-gradient(135deg, var(--alupar-green), var(--alupar-green-dark)); }
         .pc-icon-manut { background: linear-gradient(135deg, #f59e0b, #d97706); }
         .pc-icon-sobreaviso { background: linear-gradient(135deg, #6366f1, #4338ca); }
+        .pc-icon-clima { background: linear-gradient(135deg, #f97316, #c2410c); }
         .portal-card h3 { margin: 4px 0 0; color: #1f2937; font-size: 1.12em; }
         .portal-card p { margin: 0; color: #64748b; font-size: .88em; line-height: 1.5; }
         .portal-card .pc-cta { margin-top: 8px; color: var(--alupar-blue); font-weight: 700; font-size: .85em; }
         .portal-card-rel .pc-cta { color: var(--alupar-green-dark); }
         .portal-card-manut .pc-cta { color: #b45309; }
         .portal-card-sobreaviso .pc-cta { color: #4338ca; }
+        .portal-card-clima .pc-cta { color: #c2410c; }
         .portal-alerta-sb {
             background: linear-gradient(135deg, #eef2ff, #e0e7ff);
             border: 1.5px solid #818cf8;
@@ -1507,6 +1509,13 @@
                 <p id="portalDescSobreaviso">Escala mensal de sobreaviso nas subestações e linhas (finais de semana e feriados), com total de horas e lembrete automático.</p>
                 <span id="portalCtaSobreaviso" class="pc-cta">Acessar escala de sobreaviso →</span>
             </button>
+
+            <button type="button" class="portal-card portal-card-clima" data-modulo="clima" onclick="irParaClima()">
+                <div class="pc-icon pc-icon-clima">🔥</div>
+                <h3>Clima e Queimadas</h3>
+                <p>Mapa do Brasil com as torres das linhas de transmissão (KMZ), focos de queimadas, chuva e registro de ocorrências por torre ou por trecho, com destaque para as emendas de OPGW.</p>
+                <span class="pc-cta">Acessar clima e queimadas →</span>
+            </button>
         </div>
         <p id="portalSemModulos" style="display:none; text-align:center; color:#64748b; margin-top:24px;">Nenhum módulo foi liberado para a sua conta. Fale com o Administrador Master.</p>
     </div>
@@ -2126,6 +2135,7 @@
                     <label class="ue-mod"><input type="checkbox" id="novoMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_clima" checked><span class="ue-mod-ico">🔥</span>Clima e Queimadas</label>
                 </div>
                 <div id="boxNovoUserModulosNota" class="ue-nota">Administradores e Master sempre têm acesso a todos os módulos.</div>
             </div>
@@ -2202,6 +2212,7 @@
                         <label class="ue-mod"><input type="checkbox" id="editMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_clima" checked><span class="ue-mod-ico">🔥</span>Clima e Queimadas</label>
                     </div>
                     <div id="boxEditUserModulosNota" class="ue-nota">Administradores e Master sempre têm acesso a todos os módulos.</div>
                 </section>
@@ -2694,7 +2705,8 @@ const MODULOS_PORTAL = [
     { id: 'ferias', nome: 'Gestão de Férias' },
     { id: 'relatorios', nome: 'Gerador de Relatórios' },
     { id: 'ativos', nome: 'Gestão de Ativos' },
-    { id: 'sobreaviso', nome: 'Acompanhamento de Sobreaviso' }
+    { id: 'sobreaviso', nome: 'Acompanhamento de Sobreaviso' },
+    { id: 'clima', nome: 'Clima e Queimadas' }
 ];
 
 function modulosLiberadosDe(u) {
@@ -2737,6 +2749,11 @@ function aplicarPermissoesModulosPortal() {
 function irParaRelatorios() {
     if (bloquearSeSemAcesso('relatorios')) return;
     location.href = 'relatorios.html';
+}
+
+function irParaClima() {
+    if (bloquearSeSemAcesso('clima')) return;
+    location.href = 'clima.html';
 }
 
 function irParaFerias() {

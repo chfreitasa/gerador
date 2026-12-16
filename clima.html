@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#183482">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://gibs.earthdata.nasa.gov; connect-src 'self' https://plataforma.nordeste.workers.dev https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
+<title>Alupar Regional Nordeste — Clima e Queimadas</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff' stroke='%23183482' stroke-width='4'/%3E%3Crect x='14' y='8' width='36' height='6' rx='3' fill='%232ea843'/%3E%3Ctext x='32' y='52' font-family='Segoe UI, Arial, sans-serif' font-size='44' font-weight='900' fill='%23183482' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+    --alupar-blue: #183482; --alupar-blue-dark: #0f2359; --alupar-blue-light: #e8eef7;
+    --alupar-green: #2ea843; --alupar-green-dark: #217d31; --alupar-green-light: #eaf7ec;
+    --bg-page: #f0f4f9; --text: #2c3e50; --muted: #64748b; --line: #dbe3ef;
+    --amber: #f59e0b; --red: #d32f2f; --orange: #f57c00;
+}
+html, body { height: 100%; margin: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-page); color: var(--text); display: flex; flex-direction: column; overflow: hidden; }
+button, input, select, textarea { font-family: inherit; font-size: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* Cabeçalho padrão Alupar */
+.topbar { flex: 0 0 auto; background: var(--alupar-blue); border-bottom: 4px solid var(--alupar-green); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); z-index: 1200; }
+.topbar-in { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 18px; max-width: 1920px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand svg { height: 28px; width: auto; display: block; }
+.brand h1 { margin: 0; font-size: 1rem; font-weight: 800; white-space: nowrap; }
+.tb-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.btn { border: 1px solid transparent; border-radius: 9px; padding: 7px 12px; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; gap: 7px; transition: background .15s, transform .1s; white-space: nowrap; }
+.btn:active { transform: translateY(1px); }
+.btn-ghost { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.28); color: #fff; }
+.btn-ghost:hover { background: rgba(255,255,255,.2); }
+.btn-green { background: var(--alupar-green); color: #fff; }
+.btn-green:hover { background: var(--alupar-green-dark); }
+.btn-blue { background: var(--alupar-blue); color: #fff; }
+.btn-blue:hover { background: var(--alupar-blue-dark); }
+.btn-amber { background: var(--amber); color: #3b2300; }
+.btn-amber:hover { background: #d98706; }
+.btn-line { background: #fff; border-color: #cbd5e1; color: #334155; }
+.btn-line:hover { background: #f1f5f9; }
+.btn-danger { background: #fff; border-color: #f3b4b4; color: var(--red); }
+.btn-danger:hover { background: #fdecec; }
+.btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 9px; font-size: 11px; font-weight: 700; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); color: #fff; max-width: 220px; }
+.pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; flex: 0 0 auto; }
+.pill.off .dot { background: #fbbf24; }
+
+/* Área principal: o mapa ocupa quase toda a tela */
+.workspace { flex: 1 1 auto; position: relative; min-height: 0; display: flex; }
+#map { flex: 1 1 auto; min-width: 0; background: #cfe3f2; z-index: 1; }
+.panel { flex: 0 0 380px; width: 380px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; z-index: 2; box-shadow: -4px 0 14px rgba(24,52,130,.07); transition: margin-right .2s ease; }
+.panel.collapsed { margin-right: -380px; }
+.panel-toggle { position: absolute; top: 12px; right: 392px; z-index: 1000; width: 34px; height: 34px; border-radius: 9px; background: #fff; border: 1px solid #cbd5e1; color: var(--alupar-blue); box-shadow: 0 2px 8px rgba(0,0,0,.18); transition: right .2s ease; }
+.panel.collapsed ~ .panel-toggle { right: 12px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 12px 6px; }
+.stat { background: var(--alupar-blue-light); border-radius: 10px; padding: 6px 4px; text-align: center; }
+.stat b { display: block; font-size: 1.15rem; color: var(--alupar-blue); line-height: 1.1; }
+.stat span { font-size: 10px; color: var(--muted); font-weight: 600; }
+.stat.warn { background: #fff4e5; } .stat.warn b { color: var(--orange); }
+.tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; gap: 2px; }
+.tab { flex: 1; background: none; border: none; border-bottom: 3px solid transparent; padding: 9px 6px; font-weight: 700; font-size: 12px; color: var(--muted); }
+.tab.active { color: var(--alupar-blue); border-bottom-color: var(--alupar-green); }
+.tab .badge { background: var(--red); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
+.tab-body { flex: 1 1 auto; overflow-y: auto; padding: 12px; display: none; }
+.tab-body.active { display: block; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 9px; background: #fff; }
+.card h4 { margin: 0; font-size: 13px; color: #1f2937; }
+.card .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.card .row { display: flex; align-items: center; gap: 8px; }
+.card .acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.swatch { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; }
+.empty { text-align: center; color: var(--muted); font-size: 12px; padding: 26px 10px; }
+.empty i { font-size: 28px; color: #94a3b8; display: block; margin-bottom: 8px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 99px; font-size: 10px; font-weight: 800; }
+.tag.alta { background: #fde8e8; color: #b91c1c; } .tag.media { background: #fff0dc; color: #b45309; } .tag.baixa { background: #fef9c3; color: #854d0e; }
+.tag.ativa { background: #fde8e8; color: #b91c1c; } .tag.encerrada { background: #e5e7eb; color: #4b5563; }
+.tag.emenda { background: #fff4d6; color: #92400e; }
+.filters { display: flex; gap: 6px; margin-bottom: 10px; }
+.filters select, .field input, .field select, .field textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; background: #fff; color: #1f2937; }
+.field input:focus, .field select:focus, .field textarea:focus, .filters select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+.filters select { padding: 6px 8px; font-size: 12px; }
+.field { margin-bottom: 10px; } .field label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg { display: flex; border: 1px solid #cbd5e1; border-radius: 9px; overflow: hidden; }
+.seg label { flex: 1; text-align: center; padding: 7px 4px; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; margin: 0; border-right: 1px solid #cbd5e1; }
+.seg label:last-child { border-right: none; }
+.seg input { display: none; }
+.seg input:checked + span { color: #fff; }
+.seg label:has(input:checked) { background: var(--alupar-blue); color: #fff; }
+.seg.sev label:has(input[value=baixa]:checked) { background: #ca8a04; }
+.seg.sev label:has(input[value=media]:checked) { background: var(--orange); }
+.seg.sev label:has(input[value=alta]:checked) { background: var(--red); }
+.opt { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 5px 0; }
+.opt input[type=radio], .opt input[type=checkbox] { accent-color: var(--alupar-blue); }
+.section-t { font-size: 11px; font-weight: 800; color: var(--alupar-blue); margin: 14px 0 6px; }
+.legend-row { display: flex; align-items: center; gap: 9px; font-size: 12px; padding: 4px 0; }
+.legend-row .ico { width: 22px; display: flex; justify-content: center; flex: 0 0 auto; }
+
+/* Marcadores */
+.mk-emenda { width: 18px; height: 18px; background: var(--amber); border: 2px solid var(--alupar-blue-dark); transform: rotate(45deg); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 1px 4px rgba(0,0,0,.4); }
+.mk-emenda i { display: none; }
+.mk-oc { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.95); border: 3px solid var(--red); display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,.35); position: relative; }
+.mk-oc::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid currentColor; animation: pulso 1.8s ease-out infinite; opacity: 0; }
+@keyframes pulso { 0% { transform: scale(.7); opacity: .85; } 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mk-oc::after { animation: none; } }
+.mk-oc.alta { border-color: var(--red); color: var(--red); } .mk-oc.media { border-color: var(--orange); color: var(--orange); } .mk-oc.baixa { border-color: #ca8a04; color: #ca8a04; }
+.leaflet-popup-content { margin: 12px 14px; font-size: 12px; line-height: 1.45; min-width: 210px; }
+.pop h3 { margin: 0 0 2px; font-size: 14px; color: var(--alupar-blue); }
+.pop .muted { color: var(--muted); font-size: 11px; }
+.pop .acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.wx { min-height: 74px; margin-top: 8px; padding: 8px; background: var(--alupar-blue-light); border-radius: 8px; font-size: 11.5px; }
+.wx b { color: var(--alupar-blue); }
+.map-legend { position: absolute; left: 12px; bottom: 26px; z-index: 900; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 11px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.map-legend .legend-row { padding: 2px 0; font-size: 11px; }
+.pick-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1100; background: var(--alupar-blue); color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; display: none; align-items: center; gap: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.pick-banner.show { display: flex; }
+
+/* Modais */
+.overlay { position: fixed; inset: 0; background: rgba(15,35,89,.5); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 14px; }
+.overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.modal.wide { max-width: 760px; }
+.modal-h { background: var(--alupar-blue); color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--alupar-green); }
+.modal-h h3 { margin: 0; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.modal-h button { background: rgba(255,255,255,.15); border: none; color: #fff; width: 28px; height: 28px; border-radius: 8px; }
+.modal-b { padding: 16px; overflow-y: auto; }
+.modal-f { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; background: #f8fafc; }
+.imp-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 9px; }
+.imp-item .row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.imp-item input[type=text] { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 9px; }
+.imp-item input.kv { width: 82px; flex: none; }
+.imp-meta { font-size: 11px; color: var(--muted); }
+.drop { border: 2px dashed #94a3b8; border-radius: 14px; padding: 26px 14px; text-align: center; color: var(--muted); background: #f8fafc; }
+.drop.over { border-color: var(--alupar-green); background: var(--alupar-green-light); }
+.drop i { font-size: 30px; color: var(--alupar-blue); display: block; margin-bottom: 8px; }
+.tower-list { border: 1px solid var(--line); border-radius: 10px; max-height: 320px; overflow-y: auto; }
+.tower-list label { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+.tower-list label:hover { background: #f8fafc; }
+.toast-box { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 5000; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.toast { background: #1f2937; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.3); max-width: 90vw; }
+.toast.ok { background: var(--alupar-green-dark); } .toast.err { background: #b91c1c; } .toast.warn { background: #b45309; }
+
+@media (max-width: 900px) {
+    .workspace { flex-direction: column; }
+    .panel { flex: 0 0 44%; width: 100%; border-left: none; border-top: 1px solid var(--line); }
+    .panel.collapsed { margin-right: 0; flex-basis: 0; height: 0; overflow: hidden; }
+    .panel-toggle { top: 10px; right: 10px !important; }
+    .brand h1 { display: none; } .hide-sm { display: none; }
+}
+@media (max-width: 1280px) { .lbl { display: none; } .tb-actions .pill span.lbl-user { display: none; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <a href="index.html#portal" onclick="event.preventDefault(); voltarAoPortal();" title="Voltar ao portal de módulos" style="display:flex">
+        <svg viewBox="0 0 305 100" class="h-6 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="Alupar">
+                        <path d="M8 82 L31 18 H46 L69 82 H54 L49 67 H28 L23 82 Z M32 55 H45 L38.5 34 Z" fill="#FFFFFF"/>
+                        <rect x="74" y="18" width="13" height="64" rx="2" fill="#FFFFFF"/>
+                        <rect x="94" y="18" width="198" height="12" rx="2" fill="#2ea843"/>
+                        <path d="M94 37 H107 V62 C107 68 110 71 116 71 C122 71 126 67 126 60 V37 H139 V82 H127 V75 C123 80 117 83 110 83 C99 83 94 76 94 64 Z" fill="#FFFFFF"/>
+                        <path d="M148 37 H160 V43 C164 38 170 36 177 36 C190 36 199 46 199 60 C199 74 190 83 177 83 C170 83 165 80 161 76 V96 H148 Z M173 72 C181 72 186 67 186 60 C186 52 181 47 173 47 C166 47 161 52 161 60 C161 67 166 72 173 72 Z" fill="#FFFFFF"/>
+                        <path d="M208 42 C214 38 222 36 230 36 C244 36 251 43 251 55 V82 H239 V76 C235 81 229 83 222 83 C211 83 204 77 204 68 C204 58 212 53 227 53 H238 V52 C238 47 234 45 227 45 C221 45 215 47 211 50 Z M238 61 H228 C220 61 217 63 217 67 C217 71 220 73 225 73 C233 73 238 69 238 63 Z" fill="#FFFFFF"/>
+                        <path d="M260 37 H272 V45 C275 39 280 36 287 36 C289 36 291 36 292 37 V49 C290 48 288 48 285 48 C277 48 273 53 273 62 V82 H260 Z" fill="#FFFFFF"/>
+                    </svg>
+      </a>
+      <h1>Clima e Queimadas</h1>
+    </div>
+    <div class="tb-actions">
+      <button type="button" class="btn btn-ghost" onclick="voltarAoPortal()" title="Voltar ao portal de módulos"><i class="fa-solid fa-arrow-left"></i><span class="lbl">Portal</span></button>
+      <div class="pill" id="userPill" title="Sessão autenticada"><i class="fa-solid fa-user-shield" style="color:#6ee7b7"></i><span class="lbl-user">…</span></div>
+      <div class="pill" id="statusPill" title="Conectando ao banco…"><span class="dot"></span><span class="lbl" id="statusTxt">Conectando…</span></div>
+      <button type="button" class="btn btn-green" id="btnImport" onclick="abrirImportacao()" title="Importar KMZ/KML das torres"><i class="fa-solid fa-file-import"></i><span>Importar KMZ</span></button>
+      <button type="button" class="btn btn-amber" id="btnNovaOc" onclick="abrirOcorrencia()" title="Registrar ocorrência"><i class="fa-solid fa-triangle-exclamation"></i><span>Nova ocorrência</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+  <div id="map" aria-label="Mapa do Brasil com as linhas de transmissão"></div>
+  <div class="pick-banner" id="pickBanner"><i class="fa-solid fa-hand-pointer"></i><span id="pickTxt"></span><button class="btn btn-ghost btn-sm" onclick="cancelarPick()">Cancelar</button></div>
+  <div class="map-legend" id="mapLegend">
+    <div class="legend-row"><span class="ico"><span style="width:9px;height:9px;border-radius:50%;background:#183482;border:1.5px solid #fff;box-shadow:0 0 0 1px #183482;display:inline-block"></span></span>Torre</div>
+    <div class="legend-row"><span class="ico"><span class="mk-emenda" style="width:12px;height:12px;display:inline-block;border-width:2px"></span></span>Torre com emenda de OPGW</div>
+    <div class="legend-row"><span class="ico"><span style="width:16px;height:16px;border-radius:50%;border:2.5px solid #d32f2f;display:inline-block;background:#fff"></span></span>Ocorrência em torre</div>
+    <div class="legend-row"><span class="ico"><span style="width:20px;height:5px;border-radius:3px;background:#d32f2f;opacity:.6;display:inline-block"></span></span>Ocorrência em trecho</div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div class="stats" id="stats"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="linhas" onclick="abrirAba('linhas')"><i class="fa-solid fa-bolt"></i> Linhas</button>
+      <button class="tab" data-tab="ocorrencias" onclick="abrirAba('ocorrencias')"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrências<span class="badge" id="badgeOc" style="display:none">0</span></button>
+      <button class="tab" data-tab="camadas" onclick="abrirAba('camadas')"><i class="fa-solid fa-layer-group"></i> Camadas</button>
+    </div>
+    <div class="tab-body active" id="tab-linhas"></div>
+    <div class="tab-body" id="tab-ocorrencias"></div>
+    <div class="tab-body" id="tab-camadas">
+      <div class="section-t" style="margin-top:0">Mapa base</div>
+      <label class="opt"><input type="radio" name="base" value="osm" checked onchange="trocarBase(this.value)"> Mapa (OpenStreetMap)</label>
+      <label class="opt"><input type="radio" name="base" value="sat" onchange="trocarBase(this.value)"> Satélite (Esri)</label>
+      <label class="opt"><input type="radio" name="base" value="claro" onchange="trocarBase(this.value)"> Mapa claro (Carto)</label>
+      <div class="section-t">Camadas de monitoramento</div>
+      <label class="opt"><input type="checkbox" id="chkFogo" onchange="alternarFogo()"> <i class="fa-solid fa-fire" style="color:#dc2626"></i> Focos de queimadas (NASA VIIRS, 375 m)</label>
+      <div class="field" style="margin:2px 0 8px 26px"><label for="dataFogo">Data dos focos</label><input type="date" id="dataFogo" onchange="alternarFogo()"></div>
+      <label class="opt"><input type="checkbox" id="chkChuva" onchange="alternarChuva()"> <i class="fa-solid fa-cloud-showers-heavy" style="color:#2563eb"></i> Precipitação (NASA IMERG)</label>
+      <div class="imp-meta" style="margin:0 0 8px 26px" id="chuvaInfo">Estimativa por satélite, atualizada a cada 30 minutos.</div>
+      <div class="field" style="margin:2px 0 8px 26px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
+      <div class="section-t">Exibição</div>
+      <label class="opt"><input type="checkbox" id="chkTorres" checked onchange="renderMapa()"> Mostrar torres</label>
+      <label class="opt"><input type="checkbox" id="chkLegenda" checked onchange="document.getElementById('mapLegend').style.display = this.checked ? '' : 'none'"> Mostrar legenda no mapa</label>
+      <div class="imp-meta" style="margin-top:12px">Clique em uma torre para ver o tempo atual (Open-Meteo), registrar ocorrência ou marcar emenda de OPGW. Focos e precipitação são camadas públicas da NASA (GIBS) e podem ter algumas horas de atraso.</div>
+    </div>
+  </aside>
+  <button class="panel-toggle" id="panelToggle" onclick="alternarPainel()" title="Mostrar/ocultar painel"><i class="fa-solid fa-sliders"></i></button>
+</main>
+
+<!-- Importação de KMZ/KML -->
+<div class="overlay" id="mdImport" onclick="if(event.target===this) fecharModal('mdImport')">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="Importar KMZ">
+    <div class="modal-h"><h3><i class="fa-solid fa-file-import"></i> Importar torres (KMZ/KML)</h3><button onclick="fecharModal('mdImport')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="drop" id="dropZone">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <div style="font-weight:700;color:#334155">Arraste os arquivos aqui ou</div>
+        <div style="margin-top:10px"><button class="btn btn-blue" onclick="document.getElementById('fileKmz').click()"><i class="fa-solid fa-folder-open"></i> Escolher KMZ/KML</button></div>
+        <input type="file" id="fileKmz" accept=".kmz,.kml" multiple style="display:none" onchange="lerArquivos(this.files); this.value=''">
+        <div class="imp-meta" style="margin-top:10px">Cada ponto (Placemark) vira uma torre, na ordem do arquivo. Pastas separadas viram linhas separadas. Pontos ou pastas com “emenda” ou “OPGW” no nome marcam emendas de OPGW.</div>
+      </div>
+      <div id="impLista" style="margin-top:14px"></div>
+    </div>
+    <div class="modal-f"><button class="btn btn-line" onclick="fecharModal('mdImport')">Cancelar</button><button class="btn btn-green" id="btnConfirmaImp" onclick="confirmarImportacao()" disabled><i class="fa-solid fa-check"></i> Importar selecionadas</button></div>
+  </div>
+</div>
+
+<!-- Nova ocorrência -->
+<div class="overlay" id="mdOc" onclick="if(event.target===this) fecharModal('mdOc')">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Registrar ocorrência">
+    <div class="modal-h"><h3><i class="fa-solid fa-triangle-exclamation"></i> Registrar ocorrência</h3><button onclick="fecharModal('mdOc')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="grid2">
+        <div class="field"><label for="ocTipo">Tipo</label>
+          <select id="ocTipo"><option value="queimada">🔥 Queimada</option><option value="chuva">🌧️ Chuva / alagamento</option><option value="vento">💨 Vento forte</option><option value="descarga">⚡ Descargas atmosféricas</option><option value="outro">⚠️ Outra</option></select></div>
+        <div class="field"><label>Severidade</label>
+          <div class="seg sev"><label><input type="radio" name="ocSev" value="baixa"><span>Baixa</span></label><label><input type="radio" name="ocSev" value="media" checked><span>Média</span></label><label><input type="radio" name="ocSev" value="alta"><span>Alta</span></label></div></div>
+      </div>
+      <div class="field"><label>Local da ocorrência</label>
+        <div class="seg"><label><input type="radio" name="ocEscopo" value="torre" checked onchange="escopoMudou()"><span>Em uma torre</span></label><label><input type="radio" name="ocEscopo" value="trecho" onchange="escopoMudou()"><span>Em um trecho</span></label></div></div>
+      <div class="field"><label for="ocLinha">Linha de transmissão</label><select id="ocLinha" onchange="linhaOcMudou()"></select></div>
+      <div class="grid2">
+        <div class="field"><label for="ocIni" id="lblIni">Torre</label>
+          <select id="ocIni"></select><button type="button" class="btn btn-line btn-sm" style="margin-top:5px" onclick="iniciarPick('ini')"><i class="fa-solid fa-hand-pointer"></i> Escolher no mapa</button></div>
+        <div class="field" id="boxFim"><label for="ocFim">Torre final do trecho</label>
+          <select id="ocFim"></select><button type="button" class="btn btn-line btn-sm" style="margin-top:5px" onclick="iniciarPick('fim')"><i class="fa-solid fa-hand-pointer"></i> Escolher no mapa</button></div>
+      </div>
+      <div class="field"><label for="ocData">Data e hora</label><input type="datetime-local" id="ocData"></div>
+      <div class="field"><label for="ocDesc">Descrição (opcional)</label><textarea id="ocDesc" rows="3" maxlength="500" placeholder="Ex.: Foco de incêndio na faixa de servidão, próximo à torre."></textarea></div>
+    </div>
+    <div class="modal-f"><button class="btn btn-line" onclick="fecharModal('mdOc')">Cancelar</button><button class="btn btn-green" id="btnSalvarOc" onclick="salvarOcorrencia()"><i class="fa-solid fa-check"></i> Registrar</button></div>
+  </div>
+</div>
+
+<!-- Emendas de OPGW -->
+<div class="overlay" id="mdEmenda" onclick="if(event.target===this) fecharModal('mdEmenda')">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Emendas de OPGW">
+    <div class="modal-h"><h3><i class="fa-solid fa-diamond"></i> Emendas de OPGW — <span id="emLinhaNome"></span></h3><button onclick="fecharModal('mdEmenda')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="field"><label for="emBusca">Buscar torre</label><input type="text" id="emBusca" placeholder="Digite parte do nome" oninput="filtrarEmenda()"></div>
+      <div class="imp-meta" style="margin-bottom:6px"><span id="emCont"></span></div>
+      <div class="tower-list" id="emLista"></div>
+    </div>
+    <div class="modal-f"><button class="btn btn-line" onclick="fecharModal('mdEmenda')">Cancelar</button><button class="btn btn-green" onclick="salvarEmendas()"><i class="fa-solid fa-check"></i> Salvar emendas</button></div>
+  </div>
+</div>
+
+<div class="toast-box" id="toasts" aria-live="polite"></div>
+
+<script>
+// ============================================================
+// Guarda de sessão e de módulo (igual aos demais módulos do portal)
+// ============================================================
+const API_URL = 'https://plataforma.nordeste.workers.dev';
+(function exigirSessao() {
+    const t = sessionStorage.getItem('etb_token') || '';
+    let valido = sessionStorage.getItem('etb_logged') === 'true' && !!t;
+    if (valido) {
+        try {
+            let c = t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+            while (c.length % 4 !== 0) c += '=';
+            const p = JSON.parse(decodeURIComponent(escape(atob(c))));
+            valido = !!p.exp && p.exp >= Math.floor(Date.now() / 1000);
+        } catch (e) { valido = false; }
+    }
+    if (!valido) { location.replace('index.html#login'); throw new Error('Sessão inválida'); }
+    try {
+        const role = (sessionStorage.getItem('etb_role') || 'user').toLowerCase();
+        if (role !== 'admin' && role !== 'master') {
+            const lista = JSON.parse(sessionStorage.getItem('etb_modulos') || 'null');
+            if (Array.isArray(lista) && !lista.includes('clima')) { alert('Você não tem acesso ao módulo Clima e Queimadas. Fale com o Administrador Master.'); location.replace('index.html#portal'); throw new Error('Sem acesso'); }
+        }
+    } catch (e) { if (e.message === 'Sem acesso') throw e; }
+})();
+
+const ehAdmin = ['admin', 'master'].includes((sessionStorage.getItem('etb_role') || 'user').toLowerCase());
+function voltarAoPortal() { location.href = 'index.html#portal'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function toast(msg, tipo = '') {
+    const el = document.createElement('div'); el.className = 'toast ' + tipo; el.textContent = msg;
+    document.getElementById('toasts').appendChild(el); setTimeout(() => el.remove(), 4200);
+}
+async function api(caminho, corpo) {
+    const opt = { headers: { 'Authorization': 'Bearer ' + (sessionStorage.getItem('etb_token') || ''), 'Content-Type': 'application/json' } };
+    if (corpo !== undefined) { opt.method = 'POST'; opt.body = JSON.stringify(corpo); }
+    const r = await fetch(API_URL + caminho, opt);
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { sessionStorage.removeItem('etb_logged'); location.replace('index.html#login'); throw new Error('Sessão expirada'); }
+    if (!r.ok) throw new Error(d.erro || ('HTTP ' + r.status));
+    return d;
+}
+function fmtData(iso) {
+    const d = new Date(iso); if (isNaN(d)) return '';
+    return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+(function () {
+    const nome = sessionStorage.getItem('etb_operador') || 'Operador';
+    const p = document.getElementById('userPill'); p.title = nome;
+    p.innerHTML = '<i class="fa-solid fa-user-shield" style="color:#6ee7b7"></i><span class="lbl-user">' + esc(nome) + '</span>';
+})();
+
+// ============================================================
+// Estado
+// ============================================================
+let estado = { linhas: [], ocorrencias: [] };
+let visiveis = new Set();      // ids de linhas visíveis
+let assinatura = '';
+const TIPOS = { queimada: ['🔥', 'Queimada'], chuva: ['🌧️', 'Chuva / alagamento'], vento: ['💨', 'Vento forte'], descarga: ['⚡', 'Descargas atmosféricas'], outro: ['⚠️', 'Outra'] };
+const SEV = { baixa: ['Baixa', '#ca8a04'], media: ['Média', '#f57c00'], alta: ['Alta', '#d32f2f'] };
+const PALETA = ['#183482', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#15803d', '#b91c1c', '#4338ca', '#0f766e', '#a16207'];
+const linhaPorId = id => estado.linhas.find(l => l.id === id);
+const idxTorre = (l, n) => l.torres.findIndex(t => t.n === n);
+
+// ============================================================
+// Mapa
+// ============================================================
+const map = L.map('map', { zoomControl: true, preferCanvas: true, worldCopyJump: false, minZoom: 3 });
+map.fitBounds([[-33.8, -73.9], [5.3, -34.8]]);
+const bases = {
+    osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
+    sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagem © Esri' }),
+    claro: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' })
+};
+let baseAtual = bases.osm.addTo(map);
+function trocarBase(k) { map.removeLayer(baseAtual); baseAtual = bases[k].addTo(map); baseAtual.bringToBack(); }
+
+// Camadas NASA GIBS
+let camadaFogo = null, camadaChuva = null, opac = 0.8;
+const hojeUtc = () => new Date().toISOString().slice(0, 10);
+document.getElementById('dataFogo').value = hojeUtc();
+document.getElementById('dataFogo').max = hojeUtc();
+function alternarFogo() {
+    if (camadaFogo) { map.removeLayer(camadaFogo); camadaFogo = null; }
+    if (!document.getElementById('chkFogo').checked) return;
+    const d = document.getElementById('dataFogo').value || hojeUtc();
+    camadaFogo = L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_Thermal_Anomalies_375m_All/default/${d}/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`,
+        { maxNativeZoom: 8, maxZoom: 19, opacity: Math.min(1, opac + 0.2), zIndex: 450, attribution: 'NASA GIBS / VIIRS' }).addTo(map);
+}
+function alternarChuva() {
+    if (camadaChuva) { map.removeLayer(camadaChuva); camadaChuva = null; }
+    if (!document.getElementById('chkChuva').checked) return;
+    const t = new Date(Date.now() - 5 * 3600 * 1000); t.setUTCMinutes(t.getUTCMinutes() < 30 ? 0 : 30, 0, 0);
+    const iso = t.toISOString().slice(0, 19) + 'Z';
+    document.getElementById('chuvaInfo').textContent = 'Estimativa por satélite referente a ' + fmtData(t.toISOString()) + ' (hora local).';
+    camadaChuva = L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate/default/${iso}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`,
+        { maxNativeZoom: 6, maxZoom: 19, opacity: opac, zIndex: 440, attribution: 'NASA GIBS / IMERG' }).addTo(map);
+}
+function ajustarOpacidade(v) { opac = v / 100; if (camadaFogo) camadaFogo.setOpacity(Math.min(1, opac + 0.2)); if (camadaChuva) camadaChuva.setOpacity(opac); }
+
+// Camadas das linhas
+const renderer = L.canvas({ padding: 0.5 });
+const grpLinhas = L.layerGroup().addTo(map);
+const grpOc = L.layerGroup().addTo(map);
+
+function corSev(s) { return (SEV[s] || SEV.media)[1]; }
+function trechoCoords(l, a, b) {
+    const i = idxTorre(l, a), j = idxTorre(l, b);
+    if (i < 0 || j < 0) return null;
+    return l.torres.slice(Math.min(i, j), Math.max(i, j) + 1).map(t => [t.la, t.lo]);
+}
+function ocAtivasDaTorre(l, n) {
+    return estado.ocorrencias.filter(o => o.linhaId === l.id && o.status === 'ativa' && (o.torreIni === n || o.torreFim === n));
+}
+
+function renderMapa() {
+    grpLinhas.clearLayers(); grpOc.clearLayers();
+    const mostrarTorres = document.getElementById('chkTorres').checked;
+    estado.linhas.forEach(l => {
+        if (!visiveis.has(l.id)) return;
+        const coords = l.torres.map(t => [t.la, t.lo]);
+        L.polyline(coords, { color: l.cor, weight: 2.5, opacity: 0.85, renderer, interactive: false }).addTo(grpLinhas);
+        if (mostrarTorres) {
+            l.torres.forEach(t => {
+                if (t.e) {
+                    const ic = L.divIcon({ className: '', html: '<div class="mk-emenda"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+                    L.marker([t.la, t.lo], { icon: ic, zIndexOffset: 500, title: t.n + ' — emenda de OPGW' }).on('click', () => abrirPopupTorre(l.id, t.n)).addTo(grpLinhas);
+                } else {
+                    L.circleMarker([t.la, t.lo], { renderer, radius: 3.2, color: '#fff', weight: 1, fillColor: l.cor, fillOpacity: 1 })
+                        .bindTooltip(esc(t.n), { direction: 'top', offset: [0, -4] })
+                        .on('click', e => { L.DomEvent.stopPropagation(e); abrirPopupTorre(l.id, t.n); }).addTo(grpLinhas);
+                }
+            });
+        }
+    });
+    estado.ocorrencias.forEach(o => {
+        if (o.status !== 'ativa') return;
+        const l = linhaPorId(o.linhaId); if (!l || !visiveis.has(l.id)) return;
+        const cor = corSev(o.severidade);
+        const emoji = (TIPOS[o.tipo] || TIPOS.outro)[0];
+        let pos;
+        if (o.escopo === 'trecho') {
+            const c = trechoCoords(l, o.torreIni, o.torreFim);
+            if (!c) return;
+            L.polyline(c, { color: cor, weight: 8, opacity: 0.55, lineCap: 'round', renderer }).on('click', () => abrirPopupOc(o.id)).addTo(grpOc);
+            pos = c[Math.floor(c.length / 2)];
+        } else {
+            const t = l.torres[idxTorre(l, o.torreIni)]; if (!t) return; pos = [t.la, t.lo];
+        }
+        const ic = L.divIcon({ className: '', html: `<div class="mk-oc ${esc(o.severidade)}">${emoji}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+        L.marker(pos, { icon: ic, zIndexOffset: 1000 }).on('click', () => abrirPopupOc(o.id)).addTo(grpOc);
+    });
+}
+
+function enquadrar(coords) {
+    if (!coords.length) return;
+    map.fitBounds(L.latLngBounds(coords).pad(0.2), { maxZoom: 15 });
+}
+function zoomLinha(id) { const l = linhaPorId(id); if (l) { visiveis.add(id); renderMapa(); renderLinhas(); enquadrar(l.torres.map(t => [t.la, t.lo])); } }
+function verTodas() { const c = []; estado.linhas.forEach(l => { if (visiveis.has(l.id)) l.torres.forEach(t => c.push([t.la, t.lo])); }); if (c.length) enquadrar(c); else map.fitBounds([[-33.8, -73.9], [5.3, -34.8]]); }
+
+// ============================================================
+// Popups
+// ============================================================
+function abrirPopupTorre(linhaId, nome) {
+    if (pick) { aplicarPick(linhaId, nome); return; }
+    const l = linhaPorId(linhaId); if (!l) return;
+    const t = l.torres[idxTorre(l, nome)]; if (!t) return;
+    const ocs = ocAtivasDaTorre(l, nome);
+    const a = `'${linhaId}'`, n = JSON.stringify(nome).replace(/"/g, '&quot;');
+    const html = `<div class="pop"><h3>Torre ${esc(t.n)}</h3>
+        <div class="muted">${esc(l.nome)}${l.tensao ? ' · ' + esc(l.tensao) + ' kV' : ''}</div>
+        <div class="muted">${t.la.toFixed(5)}, ${t.lo.toFixed(5)}</div>
+        ${t.e ? '<div style="margin-top:6px"><span class="tag emenda"><i class="fa-solid fa-diamond"></i> Emenda de OPGW</span></div>' : ''}
+        ${ocs.length ? `<div style="margin-top:6px;color:#b91c1c;font-weight:700">${ocs.length} ocorrência(s) ativa(s) nesta torre</div>` : ''}
+        <div class="wx" id="wx">Consultando o tempo…</div>
+        <div class="acts">
+          <button class="btn btn-amber btn-sm" onclick="abrirOcorrencia({linhaId:${a},torreIni:${n},escopo:'torre'})"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrência</button>
+          <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:${a},torreIni:${n},escopo:'trecho'})"><i class="fa-solid fa-route"></i> Trecho a partir daqui</button>
+          <button class="btn btn-line btn-sm" onclick="alternarEmenda(${a},${n},${t.e ? 0 : 1})"><i class="fa-solid fa-diamond"></i> ${t.e ? 'Remover' : 'Marcar'} emenda OPGW</button>
+        </div></div>`;
+    L.popup({ maxWidth: 300 }).setLatLng([t.la, t.lo]).setContent(html).openOn(map);
+    carregarTempo(t.la, t.lo);
+}
+async function carregarTempo(la, lo) {
+    try {
+        const u = `https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&hourly=precipitation&forecast_days=2&timezone=auto`;
+        const d = await (await fetch(u)).json();
+        const c = d.current; if (!c) throw new Error('sem dados');
+        const agora = c.time; const i0 = Math.max(0, d.hourly.time.findIndex(x => x >= agora));
+        const prox24 = d.hourly.precipitation.slice(i0, i0 + 24).reduce((s, v) => s + (v || 0), 0);
+        const el = document.getElementById('wx'); if (!el) return;
+        el.innerHTML = `<b>Agora:</b> ${c.temperature_2m}°C · chuva ${c.precipitation} mm/h<br><b>Vento:</b> ${c.wind_speed_10m} km/h (rajadas ${c.wind_gusts_10m} km/h)<br><b>Chuva prevista nas próximas 24 h:</b> ${prox24.toFixed(1)} mm`;
+    } catch (e) { const el = document.getElementById('wx'); if (el) el.textContent = 'Tempo indisponível no momento.'; }
+}
+function abrirPopupOc(id) {
+    const o = estado.ocorrencias.find(x => x.id === id); if (!o) return;
+    const l = linhaPorId(o.linhaId); if (!l) return;
+    const t = l.torres[idxTorre(l, o.torreIni)]; if (!t) return;
+    let pos = [t.la, t.lo];
+    if (o.escopo === 'trecho') { const c = trechoCoords(l, o.torreIni, o.torreFim); if (c) pos = c[Math.floor(c.length / 2)]; }
+    L.popup({ maxWidth: 300 }).setLatLng(pos).setContent(`<div class="pop"><h3>${(TIPOS[o.tipo] || TIPOS.outro).join(' ')}</h3>
+        <div><span class="tag ${esc(o.severidade)}">${SEV[o.severidade][0]}</span> <span class="tag ${esc(o.status)}">${o.status === 'ativa' ? 'Ativa' : 'Encerrada'}</span></div>
+        <div class="muted" style="margin-top:4px">${esc(textoLocal(o, l))}</div>
+        <div class="muted">${esc(fmtData(o.dataHora))} · ${esc(String(o.criadoPor || '').replace(/\s*\([^)]*\)\s*$/, ''))}</div>
+        ${o.descricao ? `<div style="margin-top:6px">${esc(o.descricao)}</div>` : ''}</div>`).openOn(map);
+}
+function textoLocal(o, l) {
+    return (o.escopo === 'trecho' ? `Trecho ${o.torreIni} → ${o.torreFim}` : `Torre ${o.torreIni}`) + ' · ' + l.nome;
+}
+
+// ============================================================
+// Painel
+// ============================================================
+function alternarPainel() { document.getElementById('panel').classList.toggle('collapsed'); setTimeout(() => map.invalidateSize(), 230); }
+function abrirAba(id) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    document.querySelectorAll('.tab-body').forEach(b => b.classList.toggle('active', b.id === 'tab-' + id));
+}
+function renderStats() {
+    const torres = estado.linhas.reduce((s, l) => s + l.torres.length, 0);
+    const em = estado.linhas.reduce((s, l) => s + l.torres.filter(t => t.e).length, 0);
+    const at = estado.ocorrencias.filter(o => o.status === 'ativa').length;
+    document.getElementById('stats').innerHTML = `
+        <div class="stat"><b>${estado.linhas.length}</b><span>Linhas</span></div>
+        <div class="stat"><b>${torres}</b><span>Torres</span></div>
+        <div class="stat"><b>${em}</b><span>Emendas OPGW</span></div>
+        <div class="stat ${at ? 'warn' : ''}"><b>${at}</b><span>Ocorrências</span></div>`;
+    const b = document.getElementById('badgeOc'); b.textContent = at; b.style.display = at ? '' : 'none';
+}
+function renderLinhas() {
+    const box = document.getElementById('tab-linhas');
+    let html = `<div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn btn-green btn-sm" style="flex:1;justify-content:center" onclick="abrirImportacao()"><i class="fa-solid fa-file-import"></i> Importar KMZ</button><button class="btn btn-line btn-sm" onclick="verTodas()" title="Enquadrar linhas visíveis"><i class="fa-solid fa-expand"></i> Ver todas</button></div>`;
+    if (!estado.linhas.length) {
+        html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Nenhuma linha importada ainda.<br>Use <b>Importar KMZ</b> para carregar as torres no mapa.</div>`;
+    }
+    estado.linhas.forEach(l => {
+        const em = l.torres.filter(t => t.e).length;
+        const at = estado.ocorrencias.filter(o => o.linhaId === l.id && o.status === 'ativa').length;
+        const vis = visiveis.has(l.id);
+        html += `<div class="card"><div class="row"><span class="swatch" style="background:${esc(l.cor)}"></span><h4 style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.nome)}</h4>
+            <button class="btn btn-line btn-sm" onclick="alternarLinha('${l.id}')" title="${vis ? 'Ocultar' : 'Mostrar'} no mapa"><i class="fa-solid ${vis ? 'fa-eye' : 'fa-eye-slash'}"></i></button></div>
+            <div class="sub">${l.tensao ? esc(l.tensao) + ' kV · ' : ''}${l.torres.length} torres${em ? ` · <span class="tag emenda"><i class="fa-solid fa-diamond"></i> ${em} emenda${em > 1 ? 's' : ''} OPGW</span>` : ''}${at ? ` · <span class="tag ativa">${at} ocorrência${at > 1 ? 's' : ''}</span>` : ''}</div>
+            <div class="acts"><button class="btn btn-blue btn-sm" onclick="zoomLinha('${l.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
+            <button class="btn btn-line btn-sm" onclick="abrirEmendas('${l.id}')"><i class="fa-solid fa-diamond"></i> Emendas OPGW</button>
+            <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}'})"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrência</button>
+            ${ehAdmin ? `<button class="btn btn-danger btn-sm" onclick="excluirLinha('${l.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
+    });
+    box.innerHTML = html;
+}
+function alternarLinha(id) { if (visiveis.has(id)) visiveis.delete(id); else visiveis.add(id); renderMapa(); renderLinhas(); }
+let filtroOc = { status: 'ativa', tipo: '' };
+function renderOcorrencias() {
+    const box = document.getElementById('tab-ocorrencias');
+    let lista = estado.ocorrencias.filter(o => (!filtroOc.status || o.status === filtroOc.status) && (!filtroOc.tipo || o.tipo === filtroOc.tipo));
+    let html = `<button class="btn btn-amber btn-sm" style="width:100%;justify-content:center;margin-bottom:10px" onclick="abrirOcorrencia()"><i class="fa-solid fa-plus"></i> Nova ocorrência</button>
+        <div class="filters"><select onchange="filtroOc.status=this.value;renderOcorrencias()"><option value="ativa" ${filtroOc.status === 'ativa' ? 'selected' : ''}>Ativas</option><option value="encerrada" ${filtroOc.status === 'encerrada' ? 'selected' : ''}>Encerradas</option><option value="" ${filtroOc.status === '' ? 'selected' : ''}>Todas</option></select>
+        <select onchange="filtroOc.tipo=this.value;renderOcorrencias()"><option value="">Todos os tipos</option>${Object.keys(TIPOS).map(k => `<option value="${k}" ${filtroOc.tipo === k ? 'selected' : ''}>${TIPOS[k][0]} ${TIPOS[k][1]}</option>`).join('')}</select></div>`;
+    if (!lista.length) html += `<div class="empty"><i class="fa-regular fa-circle-check"></i>Nenhuma ocorrência${filtroOc.status === 'ativa' ? ' ativa' : ''} no momento.</div>`;
+    lista.forEach(o => {
+        const l = linhaPorId(o.linhaId); if (!l) return;
+        const pode = ehAdmin || o.criadoPorLogin === (sessionStorage.getItem('etb_login') || '');
+        html += `<div class="card" style="border-left:4px solid ${corSev(o.severidade)}"><div class="row"><h4 style="flex:1">${(TIPOS[o.tipo] || TIPOS.outro).join(' ')}</h4><span class="tag ${esc(o.severidade)}">${SEV[o.severidade][0]}</span><span class="tag ${esc(o.status)}">${o.status === 'ativa' ? 'Ativa' : 'Encerrada'}</span></div>
+            <div class="sub">${esc(textoLocal(o, l))}</div><div class="sub">${esc(fmtData(o.dataHora))} · ${esc(String(o.criadoPor || '').replace(/\s*\([^)]*\)\s*$/, ''))}</div>
+            ${o.descricao ? `<div style="font-size:12px;margin-top:5px">${esc(o.descricao)}</div>` : ''}
+            <div class="acts"><button class="btn btn-blue btn-sm" onclick="verOcorrencia('${o.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
+            <button class="btn btn-line btn-sm" onclick="statusOcorrencia('${o.id}','${o.status === 'ativa' ? 'encerrada' : 'ativa'}')"><i class="fa-solid ${o.status === 'ativa' ? 'fa-check' : 'fa-rotate-left'}"></i> ${o.status === 'ativa' ? 'Encerrar' : 'Reabrir'}</button>
+            ${pode ? `<button class="btn btn-danger btn-sm" onclick="excluirOcorrencia('${o.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
+    });
+    box.innerHTML = html;
+}
+function verOcorrencia(id) {
+    const o = estado.ocorrencias.find(x => x.id === id); if (!o) return;
+    const l = linhaPorId(o.linhaId); if (!l) return;
+    visiveis.add(l.id); renderMapa(); renderLinhas();
+    const c = o.escopo === 'trecho' ? trechoCoords(l, o.torreIni, o.torreFim) : [[l.torres[idxTorre(l, o.torreIni)].la, l.torres[idxTorre(l, o.torreIni)].lo]];
+    if (c && c.length) { c.length > 1 ? map.fitBounds(L.latLngBounds(c).pad(0.5), { maxZoom: 15 }) : map.setView(c[0], 14); setTimeout(() => abrirPopupOc(id), 350); }
+}
+function renderTudo() { renderStats(); renderLinhas(); renderOcorrencias(); renderMapa(); }
+
+// ============================================================
+// Dados
+// ============================================================
+async function carregar(primeira) {
+    try {
+        const d = await api('/api/clima');
+        const sig = JSON.stringify(d);
+        setStatus(true, `Banco online • ${d.linhas.length} linha(s)`);
+        if (sig === assinatura) return;
+        assinatura = sig;
+        estado = { linhas: d.linhas || [], ocorrencias: d.ocorrencias || [] };
+        const ids = new Set(estado.linhas.map(l => l.id));
+        [...visiveis].forEach(id => { if (!ids.has(id)) visiveis.delete(id); });
+        estado.linhas.forEach(l => { if (primeira || !jaVistas.has(l.id)) visiveis.add(l.id); jaVistas.add(l.id); });
+        renderTudo();
+        if (primeira) verTodasSeHouver();
+    } catch (e) { setStatus(false, 'Banco indisponível'); if (primeira) toast('Não foi possível carregar os dados: ' + e.message, 'err'); }
+}
+const jaVistas = new Set();
+function verTodasSeHouver() { if (estado.linhas.length) verTodas(); }
+function setStatus(ok, txt) {
+    const p = document.getElementById('statusPill'); p.classList.toggle('off', !ok); p.title = txt;
+    document.getElementById('statusTxt').textContent = txt;
+}
+async function recarregarForcado() { assinatura = ''; await carregar(false); }
+
+// ============================================================
+// Importação de KMZ / KML
+// ============================================================
+let pendentes = [];
+function abrirImportacao() { pendentes = []; document.getElementById('impLista').innerHTML = ''; document.getElementById('btnConfirmaImp').disabled = true; abrirModal('mdImport'); }
+function abrirModal(id) { document.getElementById(id).classList.add('show'); }
+function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show')); cancelarPick(); } });
+const dz = document.getElementById('dropZone');
+['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => lerArquivos(e.dataTransfer.files));
+
+const RE_EMENDA = /emenda|opgw/i;
+function haversine(a, b) {
+    const R = 6371000, r = x => x * Math.PI / 180;
+    const dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+}
+function filhos(no, nome) { return [...no.children].filter(c => c.localName === nome); }
+function textoDe(no, nome) { const c = filhos(no, nome)[0]; return c ? (c.textContent || '').trim() : ''; }
+function analisarKml(xml, nomeArquivo) {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('KML inválido');
+    const grupos = [];
+    function visitar(no, pastaNome) {
+        const proprios = [];
+        [...no.children].forEach(c => {
+            if (c.localName === 'Placemark') {
+                const ponto = [...c.getElementsByTagName('*')].find(x => x.localName === 'Point');
+                if (!ponto) return;
+                const coord = (ponto.textContent || '').trim().split(/\s+/)[0].split(',');
+                const lo = parseFloat(coord[0]), la = parseFloat(coord[1]);
+                if (!isFinite(la) || !isFinite(lo)) return;
+                const nome = textoDe(c, 'name') || '';
+                const alvo = nome + ' ' + textoDe(c, 'description') + ' ' + textoDe(c, 'styleUrl');
+                proprios.push({ n: nome, la, lo, e: RE_EMENDA.test(alvo) ? 1 : 0 });
+            }
+        });
+        if (proprios.length) grupos.push({ pasta: pastaNome, pontos: proprios });
+        [...no.children].forEach(c => { if (c.localName === 'Folder' || c.localName === 'Document') visitar(c, textoDe(c, 'name') || pastaNome); });
+    }
+    const raiz = doc.documentElement;
+    visitar(raiz, textoDe(raiz, 'name') || nomeArquivo);
+    // pastas só de emendas: associa à torre mais próxima
+    const torresG = grupos.filter(g => !RE_EMENDA.test(g.pasta));
+    const emendasG = grupos.filter(g => RE_EMENDA.test(g.pasta));
+    let naoCasadas = 0;
+    if (torresG.length && emendasG.length) {
+        emendasG.forEach(g => g.pontos.forEach(p => {
+            let melhor = null, dist = Infinity;
+            torresG.forEach(tg => tg.pontos.forEach(t => { const d = haversine([p.la, p.lo], [t.la, t.lo]); if (d < dist) { dist = d; melhor = t; } }));
+            if (melhor && dist <= 500) melhor.e = 1; else naoCasadas++;
+        }));
+        return { grupos: torresG, naoCasadas };
+    }
+    return { grupos: grupos, naoCasadas: 0 };
+}
+async function lerArquivos(files) {
+    for (const f of files) {
+        try {
+            let xml, base = f.name.replace(/\.(kmz|kml)$/i, '');
+            if (/\.kmz$/i.test(f.name)) {
+                const zip = await JSZip.loadAsync(f);
+                const kml = zip.file('doc.kml') || zip.file(/\.kml$/i)[0];
+                if (!kml) throw new Error('KMZ sem arquivo KML');
+                xml = await kml.async('string');
+            } else xml = await f.text();
+            const r = analisarKml(xml, base);
+            if (!r.grupos.length) { toast(`${f.name}: nenhuma torre (ponto) encontrada.`, 'warn'); continue; }
+            r.grupos.forEach((g, i) => {
+                const nomePadrao = r.grupos.length === 1 ? base : (g.pasta || `${base} ${i + 1}`);
+                const existente = estado.linhas.find(l => l.nome.toLowerCase() === nomePadrao.toLowerCase());
+                pendentes.push({ arquivo: f.name, nome: nomePadrao, tensao: (nomePadrao.match(/(\d{2,3})\s*k?v/i) || [])[1] || '', pontos: g.pontos, marcada: true, existenteId: existente ? existente.id : '', naoCasadas: r.naoCasadas });
+            });
+        } catch (e) { toast(`${f.name}: ${e.message}`, 'err'); }
+    }
+    renderPendentes();
+}
+function renderPendentes() {
+    const box = document.getElementById('impLista');
+    box.innerHTML = pendentes.map((p, i) => {
+        const em = p.pontos.filter(t => t.e).length;
+        return `<div class="imp-item"><div class="row"><input type="checkbox" ${p.marcada ? 'checked' : ''} onchange="pendentes[${i}].marcada=this.checked;atualizarBotaoImp()" aria-label="Importar">
+            <input type="text" value="${esc(p.nome)}" maxlength="80" oninput="pendentes[${i}].nome=this.value" aria-label="Nome da linha">
+            <input type="text" class="kv" value="${esc(p.tensao)}" maxlength="12" placeholder="kV" oninput="pendentes[${i}].tensao=this.value" aria-label="Tensão em kV"></div>
+            <div class="imp-meta">${esc(p.arquivo)} · <b>${p.pontos.length}</b> torres · ${em ? `<span class="tag emenda"><i class="fa-solid fa-diamond"></i> ${em} emenda(s) OPGW detectada(s)</span>` : 'nenhuma emenda detectada'}
+            ${p.existenteId ? ' · <span class="tag ativa" style="background:#e0ecff;color:#1d4ed8">atualiza a linha existente</span>' : ''}${p.naoCasadas ? ` · ${p.naoCasadas} ponto(s) de emenda a mais de 500 m de qualquer torre foram ignorados` : ''}</div></div>`;
+    }).join('');
+    atualizarBotaoImp();
+}
+function atualizarBotaoImp() { document.getElementById('btnConfirmaImp').disabled = !pendentes.some(p => p.marcada && p.nome.trim()); }
+async function confirmarImportacao() {
+    const btn = document.getElementById('btnConfirmaImp'); btn.disabled = true;
+    let ok = 0;
+    for (const p of pendentes.filter(x => x.marcada)) {
+        const ex = estado.linhas.find(l => l.nome.toLowerCase() === p.nome.trim().toLowerCase());
+        const cor = ex ? ex.cor : PALETA[(estado.linhas.length + ok) % PALETA.length];
+        try {
+            await api('/api/clima/linha', { linha: { id: ex ? ex.id : undefined, nome: p.nome.trim(), tensao: p.tensao.trim(), cor, torres: p.pontos } });
+            ok++;
+        } catch (e) { toast(`${p.nome}: ${e.message}`, 'err'); }
+    }
+    if (ok) { toast(`${ok} linha(s) importada(s).`, 'ok'); fecharModal('mdImport'); await recarregarForcado(); verTodas(); }
+    btn.disabled = false;
+}
+async function excluirLinha(id) {
+    const l = linhaPorId(id); if (!l) return;
+    if (!confirm(`Excluir a linha "${l.nome}" e todas as suas ocorrências? Esta ação não pode ser desfeita.`)) return;
+    try { await api('/api/clima/linha/excluir', { id }); toast('Linha excluída.', 'ok'); await recarregarForcado(); } catch (e) { toast(e.message, 'err'); }
+}
+
+// ============================================================
+// Emendas de OPGW
+// ============================================================
+let emLinha = null, emMarcadas = new Set();
+function abrirEmendas(id) {
+    const l = linhaPorId(id); if (!l) return; emLinha = l;
+    emMarcadas = new Set(l.torres.filter(t => t.e).map(t => t.n));
+    document.getElementById('emLinhaNome').textContent = l.nome; document.getElementById('emBusca').value = '';
+    renderEmenda(); abrirModal('mdEmenda');
+}
+function renderEmenda() {
+    const q = document.getElementById('emBusca').value.trim().toLowerCase();
+    const lista = emLinha.torres.filter(t => !q || t.n.toLowerCase().includes(q)).slice(0, 600);
+    document.getElementById('emLista').innerHTML = lista.map(t => `<label><input type="checkbox" ${emMarcadas.has(t.n) ? 'checked' : ''} data-n="${esc(t.n)}" onchange="marcarEm(this)"> Torre ${esc(t.n)}</label>`).join('') || '<div class="empty">Nenhuma torre encontrada.</div>';
+    document.getElementById('emCont').textContent = `${emMarcadas.size} torre(s) com emenda selecionada(s)` + (emLinha.torres.length > 600 && !q ? ' — use a busca para achar outras torres' : '');
+}
+function filtrarEmenda() { renderEmenda(); }
+function marcarEm(el) { if (el.checked) emMarcadas.add(el.dataset.n); else emMarcadas.delete(el.dataset.n); document.getElementById('emCont').textContent = `${emMarcadas.size} torre(s) com emenda selecionada(s)`; }
+async function salvarEmendas() {
+    const antes = new Set(emLinha.torres.filter(t => t.e).map(t => t.n));
+    const add = [...emMarcadas].filter(n => !antes.has(n)), rem = [...antes].filter(n => !emMarcadas.has(n));
+    try {
+        if (add.length) await api('/api/clima/emenda', { linhaId: emLinha.id, torres: add, e: 1 });
+        if (rem.length) await api('/api/clima/emenda', { linhaId: emLinha.id, torres: rem, e: 0 });
+        toast('Emendas de OPGW atualizadas.', 'ok'); fecharModal('mdEmenda'); await recarregarForcado();
+    } catch (e) { toast(e.message, 'err'); }
+}
+async function alternarEmenda(linhaId, nome, valor) {
+    try { await api('/api/clima/emenda', { linhaId, torre: nome, e: valor }); map.closePopup(); toast(valor ? 'Emenda de OPGW marcada.' : 'Emenda de OPGW removida.', 'ok'); await recarregarForcado(); } catch (e) { toast(e.message, 'err'); }
+}
+
+// ============================================================
+// Ocorrências
+// ============================================================
+let pick = null;      // {campo}
+let ocRascunho = null;
+function dtLocalAgora() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+function abrirOcorrencia(pre) {
+    if (!estado.linhas.length) { toast('Importe ao menos uma linha antes de registrar ocorrências.', 'warn'); return; }
+    map.closePopup();
+    const p = pre || {};
+    if (!ocRascunho || p.linhaId || p.escopo) ocRascunho = null;
+    const r = ocRascunho || {};
+    document.getElementById('ocLinha').innerHTML = estado.linhas.map(l => `<option value="${l.id}">${esc(l.nome)}</option>`).join('');
+    document.getElementById('ocLinha').value = p.linhaId || r.linhaId || estado.linhas[0].id;
+    document.querySelector(`input[name=ocEscopo][value=${p.escopo || r.escopo || 'torre'}]`).checked = true;
+    if (!r.tipo) { document.getElementById('ocTipo').value = 'queimada'; document.getElementById('ocData').value = dtLocalAgora(); document.getElementById('ocDesc').value = ''; document.querySelector('input[name=ocSev][value=media]').checked = true; }
+    else { document.getElementById('ocTipo').value = r.tipo; document.getElementById('ocData').value = r.data; document.getElementById('ocDesc').value = r.desc; document.querySelector(`input[name=ocSev][value=${r.sev}]`).checked = true; }
+    linhaOcMudou(p.torreIni || r.ini, r.fim);
+    escopoMudou();
+    abrirModal('mdOc');
+}
+function linhaOcMudou(ini, fim) {
+    const l = linhaPorId(document.getElementById('ocLinha').value); if (!l) return;
+    const ops = l.torres.map(t => `<option value="${esc(t.n)}">${esc(t.n)}</option>`).join('');
+    const a = document.getElementById('ocIni'), b = document.getElementById('ocFim');
+    a.innerHTML = ops; b.innerHTML = ops;
+    if (typeof ini === 'string' && idxTorre(l, ini) >= 0) a.value = ini;
+    b.value = (typeof fim === 'string' && idxTorre(l, fim) >= 0) ? fim : l.torres[Math.min(l.torres.length - 1, Math.max(0, a.selectedIndex) + 1)].n;
+}
+function escopoMudou() {
+    const trecho = document.querySelector('input[name=ocEscopo]:checked').value === 'trecho';
+    document.getElementById('boxFim').style.display = trecho ? '' : 'none';
+    document.getElementById('lblIni').textContent = trecho ? 'Torre inicial do trecho' : 'Torre';
+}
+function guardarRascunho() {
+    ocRascunho = { tipo: document.getElementById('ocTipo').value, sev: document.querySelector('input[name=ocSev]:checked').value, escopo: document.querySelector('input[name=ocEscopo]:checked').value,
+        linhaId: document.getElementById('ocLinha').value, ini: document.getElementById('ocIni').value, fim: document.getElementById('ocFim').value, data: document.getElementById('ocData').value, desc: document.getElementById('ocDesc').value };
+}
+function iniciarPick(campo) {
+    guardarRascunho(); pick = { campo };
+    fecharModal('mdOc');
+    document.getElementById('pickTxt').textContent = campo === 'ini' ? 'Clique na torre ' + (ocRascunho.escopo === 'trecho' ? 'inicial do trecho' : 'da ocorrência') : 'Clique na torre final do trecho';
+    document.getElementById('pickBanner').classList.add('show');
+    const l = linhaPorId(ocRascunho.linhaId); if (l) { visiveis.add(l.id); renderMapa(); }
+}
+function aplicarPick(linhaId, nome) {
+    const campo = pick.campo; pick = null;
+    document.getElementById('pickBanner').classList.remove('show');
+    if (ocRascunho.linhaId !== linhaId) { ocRascunho.linhaId = linhaId; ocRascunho.ini = ''; ocRascunho.fim = ''; }
+    ocRascunho[campo] = nome;
+    abrirOcorrencia({});
+}
+function cancelarPick() {
+    if (!pick) return; pick = null;
+    document.getElementById('pickBanner').classList.remove('show');
+    abrirOcorrencia({});
+}
+async function salvarOcorrencia() {
+    const escopo = document.querySelector('input[name=ocEscopo]:checked').value;
+    const corpo = { tipo: document.getElementById('ocTipo').value, severidade: document.querySelector('input[name=ocSev]:checked').value, escopo, linhaId: document.getElementById('ocLinha').value,
+        torreIni: document.getElementById('ocIni').value, torreFim: escopo === 'trecho' ? document.getElementById('ocFim').value : '',
+        dataHora: new Date(document.getElementById('ocData').value || Date.now()).toISOString(), descricao: document.getElementById('ocDesc').value.trim() };
+    if (escopo === 'trecho' && corpo.torreIni === corpo.torreFim) { toast('Para um trecho, escolha duas torres diferentes.', 'warn'); return; }
+    const btn = document.getElementById('btnSalvarOc'); btn.disabled = true;
+    try {
+        const r = await api('/api/clima/ocorrencia', { ocorrencia: corpo });
+        ocRascunho = null; fecharModal('mdOc'); toast('Ocorrência registrada.', 'ok');
+        await recarregarForcado(); abrirAba('ocorrencias'); verOcorrencia(r.ocorrencia.id);
+    } catch (e) { toast(e.message, 'err'); }
+    btn.disabled = false;
+}
+async function statusOcorrencia(id, status) { try { await api('/api/clima/ocorrencia/status', { id, status }); await recarregarForcado(); map.closePopup(); } catch (e) { toast(e.message, 'err'); } }
+async function excluirOcorrencia(id) { if (!confirm('Excluir esta ocorrência?')) return; try { await api('/api/clima/ocorrencia/excluir', { id }); await recarregarForcado(); map.closePopup(); } catch (e) { toast(e.message, 'err'); } }
+
+// ============================================================
+// Início
+// ============================================================
+renderTudo();
+carregar(true);
+setInterval(() => { if (!document.hidden) carregar(false); }, 60000);
+</script>
+</body>
+</html>
