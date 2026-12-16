@@ -359,17 +359,19 @@
                 display: none !important;
             }
         }
+            /* Cabeçalho compacto: status só com o ponto/ícone em telas menores (texto no tooltip) */
+        @media (max-width: 1599px) { .hdr-compact .hdr-lbl { display: none; } }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
 
     <!-- Top Application Bar (Identidade Visual Alupar igual ao Portal/Férias) -->
     <header class="no-print shrink-0 bg-[#183482] border-b-4 border-[#2ea843] text-white sticky top-0 z-30 shadow-md">
-        <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-1.5 flex flex-nowrap items-center justify-between gap-2">
             <!-- Brand & Title -->
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5 shrink-0">
                 <a href="index.html#portal" onclick="event.preventDefault(); voltarAoPortal();" id="topbar-alupar-logo" class="flex items-center justify-center cursor-pointer hover:opacity-90 transition" title="Voltar ao portal de módulos">
-                    <svg viewBox="0 0 305 100" class="h-8 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="Alupar">
+                    <svg viewBox="0 0 305 100" class="h-6 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="Alupar">
                         <path d="M8 82 L31 18 H46 L69 82 H54 L49 67 H28 L23 82 Z M32 55 H45 L38.5 34 Z" fill="#FFFFFF"/>
                         <rect x="74" y="18" width="13" height="64" rx="2" fill="#FFFFFF"/>
                         <rect x="94" y="18" width="198" height="12" rx="2" fill="#2ea843"/>
@@ -380,54 +382,54 @@
                     </svg>
                 </a>
                 <div class="flex items-center">
-                    <h1 class="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                    <h1 class="text-sm font-extrabold text-white tracking-tight hidden md:block whitespace-nowrap">
                         Gerador de Relatórios
                     </h1>
                 </div>
             </div>
 
             <!-- Center/Right Controls -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <div class="hdr-compact flex flex-nowrap items-center justify-end gap-1.5 min-w-0">
                 <!-- Voltar ao Portal de Módulos -->
-                <button type="button" onclick="voltarAoPortal()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-bold flex items-center gap-2 shadow-xs transition" title="Voltar ao portal de módulos">
+                <button type="button" onclick="voltarAoPortal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0" title="Voltar ao portal de módulos">
                     <i class="fa-solid fa-arrow-left text-blue-200"></i>
-                    <span>Portal</span>
+                    <span class="hidden xl:inline">Portal</span>
                 </button>
 
                 <!-- Operador autenticado -->
-                <div id="rel-user-pill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/20 text-[11px] font-bold text-white max-w-[220px]" title="Sessão autenticada">
-                    <i class="fa-solid fa-user-shield text-emerald-300"></i>
-                    <span class="truncate">…</span>
+                <div id="rel-user-pill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/20 text-[11px] font-bold text-white max-w-[200px] min-w-0" title="Sessão autenticada">
+                    <i class="fa-solid fa-user-shield text-emerald-300 shrink-0"></i>
+                    <span class="truncate hidden xl:inline">…</span>
                 </div>
 
                 <!-- Repository Status Pill -->
-                <div id="cloud-status-badge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                <div id="cloud-status-badge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold shrink-0" title="Conectando ao banco…">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span id="cloud-status-text">Conectando ao banco…</span>
+                    <span id="cloud-status-text" class="hdr-lbl">Conectando ao banco…</span>
                 </div>
 
                 <!-- Google Drive Status Pill (arquivamento do PDF e das fotos) -->
                 <div id="drive-status-badge" onclick="testarDrive()" role="button" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-400 text-[11px] font-semibold cursor-pointer" title="Arquivamento do PDF e das fotos no Google Drive da equipe (clique para testar)">
                     <i id="drive-status-icon" class="fa-brands fa-google-drive"></i>
-                    <span id="drive-status-text">Drive não configurado</span>
+                    <span id="drive-status-text" class="hdr-lbl">Drive não configurado</span>
                 </div>
 
                 <!-- Notificações de Revisão Pendente -->
-                <button type="button" id="btn-review-notifications" onclick="openReviewNotificationsModal()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-bold flex items-center gap-2 shadow-xs transition" title="Relatórios aguardando sua revisão">
+                <button type="button" id="btn-review-notifications" onclick="openReviewNotificationsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0" title="Relatórios aguardando sua revisão">
                     <i id="review-notif-icon" class="fa-solid fa-bell text-slate-200"></i>
-                    <span class="hidden sm:inline">Revisões</span>
+                    <span class="hidden xl:inline">Revisões</span>
                     <span id="review-notif-count-badge" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
                 </button>
 
                 <!-- Online Repository Button -->
-                <button type="button" onclick="openRepositoryModal()" class="px-3 py-2 rounded-lg bg-slate-900/80 hover:bg-slate-900 text-white border border-white/20 text-xs font-bold flex items-center gap-2 shadow-xs transition">
+                <button type="button" onclick="openRepositoryModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-900 text-white border border-white/20 text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0" title="Repositório de documentos">
                     <i class="fa-solid fa-folder-open text-amber-400"></i>
-                    <span>Repositório</span>
+                    <span class="hidden xl:inline">Repositório</span>
                     <span id="repo-count-badge" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
                 </button>
 
                 <!-- Direct PDF Export Button -->
-                <button type="button" id="btn-export-pdf" onclick="exportDocumentToPDF()" class="px-3.5 py-2 rounded-lg bg-[#2ea843] hover:bg-[#217d31] text-white text-xs font-bold flex items-center gap-2 shadow-sm transition" title="Gerar e baixar documento em PDF de alta definição">
+                <button type="button" id="btn-export-pdf" onclick="exportDocumentToPDF()" class="px-3 py-1.5 rounded-lg bg-[#2ea843] hover:bg-[#217d31] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition shrink-0" title="Gerar e baixar documento em PDF de alta definição">
                     <i id="btn-export-pdf-icon" class="fa-solid fa-file-pdf text-white"></i>
                     <span id="btn-export-pdf-label">Gerar PDF</span>
                 </button>
@@ -917,7 +919,7 @@
             </div>
 
             <!-- Trilha do fluxo de aprovação (PEX) -->
-            <div id="flow-track" class="no-print hidden w-full rounded-xl bg-white border border-slate-200 px-3 py-2 shadow-2xs"></div>
+            <div id="flow-track" class="no-print hidden w-full rounded-xl bg-white border border-slate-200 px-3 py-1.5 shadow-2xs"></div>
 
             <!-- Independently Scrollable Zoomable A4 Sheets Container -->
             <div id="a4-zoom-wrapper" class="w-full flex-1 min-h-0 overflow-y-auto overflow-x-auto rounded-2xl bg-slate-200/70 border border-slate-300/80 p-3 sm:p-5 shadow-inner flex flex-col items-center">
@@ -2008,7 +2010,8 @@
             const el = document.getElementById('rel-user-pill');
             if (el) {
                 const nome = sessionStorage.getItem('etb_operador') || 'Operador';
-                el.innerHTML = `<i class="fa-solid fa-user-shield text-[#1B3888]"></i><span class="truncate">${escapeHtml(nome)}</span>`;
+                el.title = nome;
+                el.innerHTML = `<i class="fa-solid fa-user-shield text-emerald-300 shrink-0"></i><span class="truncate hidden xl:inline">${escapeHtml(nome)}</span>`;
             }
         })();
 
@@ -2220,13 +2223,11 @@
             isCloudConnected = !!online;
             const badge = document.getElementById('cloud-status-badge');
             if (!badge) return;
-            if (online) {
-                badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Banco Online Ativo${detalhe ? ' • ' + escapeHtml(detalhe) : ''}</span>`;
-            } else {
-                badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Modo Local (Navegador)${detalhe ? ' • ' + escapeHtml(detalhe) : ''}</span>`;
-            }
+            const msg = online ? `Banco Online Ativo${detalhe ? ' • ' + detalhe : ''}` : `Modo Local (Navegador)${detalhe ? ' • ' + detalhe : ''}`;
+            const cor = online ? ['bg-emerald-50 border-emerald-200 text-emerald-800', 'bg-emerald-500'] : ['bg-amber-50 border-amber-200 text-amber-800', 'bg-amber-500'];
+            badge.className = `flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border ${cor[0]} text-[11px] font-semibold shrink-0`;
+            badge.title = msg;
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full ${cor[1]}"></span><span id="cloud-status-text" class="hdr-lbl">${escapeHtml(msg)}</span>`;
             atualizarSubtituloRepositorio();
         }
 
@@ -2430,6 +2431,20 @@
             }
             return false;
         }
+        // Confirmação de leitura: minha entrada na lista de leituras da PEX aprovada
+        function minhaLeituraFluxo(rep) {
+            const f = fluxoDe(rep);
+            if (!f || f.status !== 'aprovado' || !Array.isArray(f.leituras)) return null;
+            const meu = loginAtual();
+            return f.leituras.find(l => l.login && l.login === meu) || null;
+        }
+        function resumoLeiturasFluxo(rep) {
+            const f = fluxoDe(rep);
+            const ls = (f && Array.isArray(f.leituras)) ? f.leituras : [];
+            const lidos = ls.filter(l => l.status === 'lido').length;
+            const pend = ls.filter(l => l.status === 'pendente').length;
+            return { total: ls.length, lidos, pend, semConta: ls.filter(l => l.status === 'sem_conta').length };
+        }
         // 'acao' (é a minha vez) | 'ajustes' (devolvida ao elaborador) | 'acompanhar' | ''
         function pendenciaFluxoDe(rep) {
             const f = fluxoDe(rep);
@@ -2440,11 +2455,13 @@
             }
             if (f.status === 'ajustes' && podeEditarOuExcluirRelatorio(rep)
                 && String(rep.criadoPorLogin || '').toLowerCase() === loginAtual()) return 'ajustes';
+            const ml = minhaLeituraFluxo(rep);
+            if (ml && ml.status === 'pendente') return 'leitura';
             return '';
         }
         function obterRevisoesPendentes() {
             const legado = repositoryReports.filter(ehMinhaRevisaoPendente);
-            const fluxo = repositoryReports.filter(r => { const t = pendenciaFluxoDe(r); return t === 'acao' || t === 'ajustes'; });
+            const fluxo = repositoryReports.filter(r => { const t = pendenciaFluxoDe(r); return t === 'acao' || t === 'ajustes' || t === 'leitura'; });
             return legado.concat(fluxo);
         }
         function obterPexEmAcompanhamento() {
@@ -2455,7 +2472,11 @@
         function fluxoResumoHtml(rep) {
             const f = fluxoDe(rep);
             if (!f || !f.status) return '';
-            if (f.status === 'aprovado') return '<p class="text-[10px] font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Aprovada em todas as etapas</p>';
+            if (f.status === 'aprovado') {
+                const r = resumoLeiturasFluxo(rep);
+                const lei = (r.lidos + r.pend) ? ` • Leitura: ${r.lidos}/${r.lidos + r.pend}` : '';
+                return `<p class="text-[10px] font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Aprovada em todas as etapas${lei}</p>`;
+            }
             if (f.status === 'ajustes') {
                 const et = f.etapas.find(e => e.status === 'ajustes');
                 return `<p class="text-[10px] font-semibold text-rose-700"><i class="fa-solid fa-rotate-left"></i> Ajustes solicitados${et ? ' (' + escapeHtml(et.rotulo) + ')' : ''}</p>`;
@@ -2517,11 +2538,9 @@
             const linha = (ok) => `<span class="flex-1 min-w-3 h-0.5 rounded ${ok ? 'bg-emerald-500' : 'bg-slate-300'}"></span>`;
             const ui = calcularFluxoUi();
             const tons = { amber: 'bg-amber-400 hover:bg-amber-500 text-amber-950 border-amber-500', navy: 'bg-[#1B3888] hover:bg-[#142864] text-white border-[#1B3888]', slate: 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300' };
-            let html = `<div class="flex items-center justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-2 min-w-0"><i class="fa-solid fa-route text-[#1B3888] text-xs"></i><span class="text-[11px] font-extrabold text-alupar-navy">Fluxo de aprovação</span>${ui ? ui.selo : ''}</div>
-                    ${ui && ui.botao ? `<button type="button" onclick="abrirPopupAcoesFluxo()" class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition ${tons[ui.botao.tom] || tons.slate}"><i class="fa-solid ${ui.botao.icone}"></i><span>${escapeHtml(ui.botao.label)}</span></button>` : ''}
-                </div>`;
-            html += '<div class="flex items-center gap-1.5 w-full" role="list" aria-label="Fluxo de aprovação">';
+            let html = `<div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center gap-1.5 shrink-0"><i class="fa-solid fa-route text-[#1B3888] text-xs"></i><span class="text-[11px] font-extrabold text-alupar-navy hidden xl:inline">Fluxo de aprovação</span>${ui ? ui.selo : ''}</div>
+                <div class="flex items-center gap-1.5 flex-1 min-w-0" role="list" aria-label="Fluxo de aprovação">`;
             etapas.forEach((et, i) => {
                 const atual = status === 'em_andamento' && f.etapaAtual === i;
                 let circ = 'bg-white border-slate-300 text-slate-400', icone = '', txt = 'text-slate-500';
@@ -2541,6 +2560,8 @@
                         <span class="w-7 h-7 rounded-full border-2 flex items-center justify-center transition ${ok ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-400'}"><i class="fa-solid fa-circle-check text-[11px]"></i></span>
                         <span class="text-[9px] font-bold leading-none ${ok ? 'text-emerald-800' : 'text-slate-500'}">Aprovada</span>
                      </button>`;
+            html += '</div>';
+            if (ui && ui.botao) html += `<button type="button" onclick="abrirPopupAcoesFluxo()" title="${escapeHtml(ui.botao.label)}" class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition ${tons[ui.botao.tom] || tons.slate}"><i class="fa-solid ${ui.botao.icone}"></i><span class="hidden 2xl:inline">${escapeHtml(ui.botao.label)}</span></button>`;
             html += '</div>';
             box.innerHTML = html;
         }
@@ -2580,9 +2601,9 @@
             const linhaInfo = (rot, val) => val ? `<div><dt class="text-[10px] font-bold text-slate-500">${rot}</dt><dd class="text-xs font-semibold text-slate-800">${val}</dd></div>` : '';
             if (idx >= 4) {
                 titulo = 'Conclusão';
-                corpo = `<p class="text-xs text-slate-700 leading-relaxed">${status === 'aprovado'
+                corpo = `<p class="text-xs text-slate-700 leading-relaxed ${status === 'aprovado' ? 'mb-3' : ''}">${status === 'aprovado'
                     ? 'A PEX foi aprovada em todas as etapas. O documento está bloqueado para edição (somente administradores podem reabri-lo).'
-                    : 'Quando o 1º revisor, o 2º revisor, o Setor de Segurança e o Coordenador aprovarem, a PEX é concluída e fica bloqueada para edição.'}</p>`;
+                    : 'Quando o 1º revisor, o 2º revisor, o Setor de Segurança e o Coordenador aprovarem, a PEX é concluída e fica bloqueada para edição. Em seguida, todas as pessoas citadas (responsáveis e executantes) recebem o aviso para confirmar a leitura.'}</p>${status === 'aprovado' ? leiturasHtml(currentReport, true) : ''}`;
             } else {
                 const base = ['rev1', 'rev2', 'seg', 'coord'][idx];
                 const et = f ? f.etapas[idx] : { chave: base, status: '', nome: '', login: '' };
@@ -2666,7 +2687,7 @@
                     acoes += '<button type="button" onclick="cancelarFluxo()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">Cancelar fluxo</button>';
                 }
             } else if (status === 'aprovado') {
-                acoes += '<p class="text-[11px] font-bold text-emerald-800">Aprovada em todas as etapas. O documento está bloqueado para edição.</p>';
+                acoes += '<p class="text-[11px] font-bold text-emerald-800">Aprovada em todas as etapas. O documento está bloqueado para edição.</p>' + leiturasHtml(currentReport, true);
                 if (ehAdmin) acoes += '<button type="button" onclick="cancelarFluxo()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">Reabrir documento (Admin)</button>';
             } else if (ehAutor) {
                 const avisoAjustes = status === 'ajustes'
@@ -2684,7 +2705,7 @@
                         <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Coordenador</label>
                             <select id="flow-sel-coord" onchange="fluxoSelecionar('coord', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('coord')}</select></div>
                     </div>
-                    <p class="text-[11px] text-slate-600">Segurança: escolha um usuário do setor SSO${nSso ? ` (${nSso} cadastrado${nSso > 1 ? 's' : ''})` : ' — nenhum cadastrado ainda'} ou deixe “Qualquer usuário SSO” para avisar e permitir a aprovação por qualquer um deles.</p>
+                    
                     ${status === 'ajustes'
                         ? `<button type="button" id="btn-flow-enviar" onclick="enviarFluxoAprovacao()" class="px-3.5 py-2 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-paper-plane"></i><span>Reenviar para aprovação</span></button>`
                         : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Preencha os três campos: ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
@@ -2704,6 +2725,7 @@
             let botao = null;
             if (status === 'em_andamento' && sou) botao = { label: 'Analisar: é a sua vez', tom: 'amber', icone: 'fa-pen-to-square' };
             else if (status === 'em_andamento' && (ehAutor || ehAdmin)) botao = { label: 'Gerenciar fluxo', tom: 'slate', icone: 'fa-sliders' };
+            else if (status === 'aprovado' && minhaLeituraFluxo(currentReport) && minhaLeituraFluxo(currentReport).status === 'pendente') botao = { label: 'Confirmar leitura', tom: 'amber', icone: 'fa-book-open-reader' };
             else if (status === 'aprovado' && ehAdmin) botao = { label: 'Reabrir documento', tom: 'slate', icone: 'fa-lock-open' };
             else if ((!status || status === 'ajustes') && ehAutor) botao = { label: status === 'ajustes' ? 'Reenviar para aprovação' : 'Definir aprovadores', tom: 'navy', icone: status === 'ajustes' ? 'fa-paper-plane' : 'fa-user-check' };
             else if (f && f.historico && f.historico.length) botao = { label: 'Histórico', tom: 'slate', icone: 'fa-clock-rotate-left' };
@@ -2747,6 +2769,45 @@
             if (!resp.ok || !dados || !dados.ok) throw new Error((dados && dados.erro) || ('HTTP ' + resp.status));
             aplicarFluxoRecebido(dados.rel);
             return dados.rel;
+        }
+
+        window.confirmarLeituraFluxo = async function (id) {
+            const alvo = id || (currentReport && currentReport.id);
+            if (!alvo) return;
+            try {
+                await chamarFluxo({ id: alvo, acao: 'lido' });
+                showToast('Leitura confirmada. Obrigado!', 'success');
+            } catch (e) {
+                showToast('Não foi possível confirmar a leitura: ' + e.message, 'error');
+            }
+        };
+        window.reavisarLeituraFluxo = async function () {
+            if (!currentReport || !currentReport.id) return;
+            try {
+                await chamarFluxo({ id: currentReport.id, acao: 'reavisar' });
+                showToast('Aviso de leitura reenviado aos pendentes.', 'success');
+            } catch (e) {
+                showToast('Não foi possível reenviar o aviso: ' + e.message, 'error');
+            }
+        };
+        function leiturasHtml(rep, comAcoes) {
+            const f = fluxoDe(rep);
+            const ls = (f && Array.isArray(f.leituras)) ? f.leituras : [];
+            if (!ls.length) return '<p class="text-xs text-slate-600">Nenhuma pessoa citada na PEX (responsáveis ou executantes) para confirmar leitura.</p>';
+            const r = resumoLeiturasFluxo(rep);
+            const ml = minhaLeituraFluxo(rep);
+            const linhas = ls.map(l => {
+                const chip = l.status === 'lido'
+                    ? `<span class="text-emerald-700 font-bold">Leu em ${escapeHtml(fmtDataFluxo(l.em))}</span>`
+                    : l.status === 'sem_conta' ? '<span class="text-slate-500">Sem conta no portal</span>'
+                    : '<span class="text-amber-700 font-bold">Pendente</span>';
+                return `<li class="flex items-start justify-between gap-2 py-1 border-b border-slate-100 last:border-0"><div class="min-w-0"><p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(l.nome)}</p><p class="text-[10px] text-slate-500">${escapeHtml(l.papel)}</p></div><div class="text-[10px] shrink-0 text-right">${chip}</div></li>`;
+            }).join('');
+            let acoes = '';
+            if (comAcoes && ml && ml.status === 'pendente') acoes += `<button type="button" onclick="confirmarLeituraFluxo()" class="px-3 py-1.5 rounded-lg bg-[#2ea843] hover:bg-[#217d31] text-white text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-book-open-reader"></i><span>Li e estou ciente</span></button>`;
+            const podeReavisar = comAcoes && r.pend > 0 && ((String(rep.criadoPorLogin || '').toLowerCase() === loginAtual()) || ['admin', 'master'].includes(papelAtual()));
+            if (podeReavisar) acoes += `<button type="button" onclick="reavisarLeituraFluxo()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-bell"></i><span>Reenviar aviso aos pendentes</span></button>`;
+            return `<p class="text-[11px] font-bold text-slate-700 mb-1">Confirmação de leitura: ${r.lidos} de ${r.lidos + r.pend} confirmada${r.lidos === 1 ? '' : 's'}${r.semConta ? ` (${r.semConta} sem conta no portal)` : ''}</p><ul class="mb-2">${linhas}</ul>${acoes ? `<div class="flex flex-wrap gap-2">${acoes}</div>` : ''}`;
         }
 
         window.enviarFluxoAprovacao = async function () {
@@ -2867,6 +2928,12 @@
                 borda = 'border-rose-200';
                 botoes = '';
                 if (et) extra = `<p class="text-[11px] text-rose-800"><strong>${escapeHtml(et.rotulo)}:</strong> ${escapeHtml(et.comentario || '')}</p>`;
+            } else if (tipo === 'leitura') {
+                const ml = minhaLeituraFluxo(rep);
+                chip = '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-bold">Confirmar leitura</span>';
+                borda = 'border-emerald-200';
+                botoes = `<button type="button" onclick="confirmarLeituraFluxo('${rep.id}')" class="px-3 py-1.5 rounded-lg bg-[#2ea843] hover:bg-[#217d31] text-white text-[11px] font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-book-open-reader"></i><span>Li e estou ciente</span></button>`;
+                if (ml) extra = `<p class="text-[11px] text-emerald-800">Você é citado(a) nesta PEX como <strong>${escapeHtml(ml.papel)}</strong>.</p>`;
             } else if (tipo === 'acompanhar') {
                 const et = f.etapas[f.etapaAtual];
                 chip = `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-bold">Em análise: ${escapeHtml(et.rotulo)}</span>`;
@@ -2910,7 +2977,7 @@
             }
             let html = '';
             if (pendentes.length) {
-                html += '<p class="text-[11px] font-extrabold text-amber-900 uppercase-none">Precisam da sua ação</p>' + pendentes.map(cartaoPendenciaHtml).join('');
+                html += '<p class="text-[11px] font-extrabold text-amber-900 uppercase-none">Precisam da sua ação (análise, ajustes ou confirmação de leitura)</p>' + pendentes.map(cartaoPendenciaHtml).join('');
             }
             if (acompanhando.length) {
                 html += '<p class="text-[11px] font-extrabold text-blue-900 pt-1">Em acompanhamento (você é participante)</p>' + acompanhando.map(cartaoPendenciaHtml).join('');
