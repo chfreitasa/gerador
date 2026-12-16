@@ -66,9 +66,19 @@ button { cursor: pointer; }
 .stat span { font-size: 10px; color: var(--muted); font-weight: 600; }
 .stat.warn { background: #fff4e5; } .stat.warn b { color: var(--orange); }
 .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; gap: 2px; }
-.tab { flex: 1; background: none; border: none; border-bottom: 3px solid transparent; padding: 9px 6px; font-weight: 700; font-size: 12px; color: var(--muted); }
+.tab { flex: 1; background: none; border: none; border-bottom: 3px solid transparent; padding: 9px 4px; font-weight: 700; font-size: 11.5px; white-space: nowrap; color: var(--muted); }
 .tab.active { color: var(--alupar-blue); border-bottom-color: var(--alupar-green); }
 .tab .badge { background: var(--red); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
+.pill-alert { cursor: pointer; border: 1px solid rgba(255,255,255,.3); }
+.pill-alert.nivel-alerta { background: #dc2626; border-color: #fecaca; color: #fff; animation: pulsaAl 1.6s ease-in-out infinite; }
+.pill-alert.nivel-atencao { background: #eab308; border-color: #fef08a; color: #422006; }
+@keyframes pulsaAl { 50% { box-shadow: 0 0 0 5px rgba(220,38,38,.35); } }
+@media (prefers-reduced-motion: reduce) { .pill-alert.nivel-alerta { animation: none; } }
+.al-card { border-left: 5px solid #94a3b8; }
+.al-card.nivel-alerta { border-left-color: #dc2626; } .al-card.nivel-atencao { border-left-color: #eab308; }
+.tag.lvl-alerta { background: #fde8e8; color: #b91c1c; } .tag.lvl-atencao { background: #fef3c7; color: #854d0e; } .tag.lvl-ok { background: #dcfce7; color: #166534; }
+.cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px 0; }
+.cfg-grid .field { margin: 0; } .cfg-grid input { padding: 6px 8px; }
 .tab-body { flex: 1 1 auto; overflow-y: auto; padding: 12px; display: none; }
 .tab-body.active { display: block; }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 9px; background: #fff; }
@@ -179,6 +189,7 @@ button { cursor: pointer; }
     <div class="tb-actions">
       <button type="button" class="btn btn-ghost" onclick="voltarAoPortal()" title="Voltar ao portal de módulos"><i class="fa-solid fa-arrow-left"></i><span class="lbl">Portal</span></button>
       <div class="pill" id="userPill" title="Sessão autenticada"><i class="fa-solid fa-user-shield" style="color:#6ee7b7"></i><span class="lbl-user">…</span></div>
+      <div class="pill pill-alert" id="alertPill" role="button" tabindex="0" title="Alertas automáticos por linha" onclick="irParaAlertas()" onkeydown="if(event.key==='Enter')irParaAlertas()"><i class="fa-solid fa-bell"></i><span class="lbl" id="alertTxt">Alertas (0)</span></div>
       <div class="pill" id="statusPill" title="Conectando ao banco…"><span class="dot"></span><span class="lbl" id="statusTxt">Conectando…</span></div>
       <button type="button" class="btn btn-green" id="btnImport" onclick="abrirImportacao()" title="Importar KMZ/KML das torres"><i class="fa-solid fa-file-import"></i><span>Importar KMZ</span></button>
       <button type="button" class="btn btn-amber" id="btnNovaOc" onclick="abrirOcorrencia()" title="Registrar ocorrência"><i class="fa-solid fa-triangle-exclamation"></i><span>Nova ocorrência</span></button>
@@ -194,16 +205,21 @@ button { cursor: pointer; }
     <div class="legend-row"><span class="ico"><span class="mk-emenda" style="width:20px;height:20px;display:inline-block"></span></span>Torre com emenda de OPGW</div>
     <div class="legend-row"><span class="ico"><span style="width:16px;height:16px;border-radius:50%;border:2.5px solid #d32f2f;display:inline-block;background:#fff"></span></span>Ocorrência em torre</div>
     <div class="legend-row"><span class="ico"><span style="width:20px;height:5px;border-radius:3px;background:#d32f2f;opacity:.6;display:inline-block"></span></span>Ocorrência em trecho</div>
+    <div class="legend-row"><span class="ico"><span style="width:12px;height:12px;border-radius:50%;background:#ef4444;border:1.5px solid #7f1d1d;display:inline-block"></span></span>Foco de queimada (recente)</div>
+    <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#eab308;display:inline-block"></span></span>Linha em atenção</div>
+    <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#dc2626;display:inline-block"></span></span>Linha em alerta</div>
   </div>
 
   <aside class="panel" id="panel">
     <div class="stats" id="stats"></div>
     <div class="tabs" role="tablist">
       <button class="tab active" data-tab="linhas" onclick="abrirAba('linhas')"><i class="fa-solid fa-bolt"></i> Linhas</button>
+      <button class="tab" data-tab="alertas" onclick="abrirAba('alertas')"><i class="fa-solid fa-bell"></i> Alertas<span class="badge" id="badgeAl" style="display:none">0</span></button>
       <button class="tab" data-tab="ocorrencias" onclick="abrirAba('ocorrencias')"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrências<span class="badge" id="badgeOc" style="display:none">0</span></button>
       <button class="tab" data-tab="camadas" onclick="abrirAba('camadas')"><i class="fa-solid fa-layer-group"></i> Camadas</button>
     </div>
     <div class="tab-body active" id="tab-linhas"></div>
+    <div class="tab-body" id="tab-alertas"></div>
     <div class="tab-body" id="tab-ocorrencias"></div>
     <div class="tab-body" id="tab-camadas">
       <div class="section-t" style="margin-top:0">Mapa base</div>
@@ -217,7 +233,20 @@ button { cursor: pointer; }
       <div class="imp-meta" style="margin:0 0 8px 26px" id="fogoInfo">Carregando focos…</div>
       <label class="opt"><input type="checkbox" id="chkChuva" checked onchange="alternarChuva()"> <i class="fa-solid fa-cloud-showers-heavy" style="color:#2563eb"></i> Precipitação (NASA IMERG)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="chuvaInfo">Estimativa por satélite, atualizada a cada 30 minutos.</div>
+      <div class="section-t">Satélite (nuvens)</div>
+      <label class="opt"><input type="radio" name="sat" value="" checked onchange="alternarSatelite()"> Desligado</label>
+      <label class="opt"><input type="radio" name="sat" value="geocolor" onchange="alternarSatelite()"> Colorido (GOES-East GeoColor)</label>
+      <label class="opt"><input type="radio" name="sat" value="ir" onchange="alternarSatelite()"> Infravermelho (topos de nuvem frios)</label>
+      <div class="imp-meta" style="margin:0 0 8px 26px" id="satInfo">Imagem de satélite atualizada a cada 10 minutos.</div>
       <div class="field" style="margin:2px 0 8px 26px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
+      <div class="section-t">Regras dos alertas automáticos</div>
+      <div class="cfg-grid">
+        <div class="field"><label for="cfgDAlerta">Queimada: Alerta até (km)</label><input type="number" id="cfgDAlerta" min="0.5" max="100" step="0.5" oninput="salvarCfgAlertas()"></div>
+        <div class="field"><label for="cfgDAtencao">Queimada: Atenção até (km)</label><input type="number" id="cfgDAtencao" min="1" max="200" step="0.5" oninput="salvarCfgAlertas()"></div>
+        <div class="field"><label for="cfgChAlerta">Chuva: Alerta a partir de (mm)</label><input type="number" id="cfgChAlerta" min="1" max="200" step="1" oninput="salvarCfgAlertas()"></div>
+        <div class="field"><label for="cfgChAtencao">Chuva: Atenção a partir de (mm)</label><input type="number" id="cfgChAtencao" min="0.5" max="200" step="0.5" oninput="salvarCfgAlertas()"></div>
+      </div>
+      <label class="opt"><input type="checkbox" id="chkSom" checked onchange="salvarCfgAlertas()"> Tocar um aviso sonoro em novos alertas</label>
       <div class="section-t">Exibição</div>
       <label class="opt"><input type="checkbox" id="chkTorres" checked onchange="renderMapa()"> Mostrar torres</label>
       <label class="opt"><input type="checkbox" id="chkLegenda" checked onchange="document.getElementById('mapLegend').style.display = this.checked ? '' : 'none'"> Mostrar legenda no mapa</label>
@@ -382,6 +411,7 @@ async function carregarFocos() {
         focosCache = (j.features || []).filter(f => f.geometry && f.geometry.type === 'Point').map(f => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], p: f.properties || {} }));
         focosAtualizadoEm = new Date();
         desenharFocos();
+        if (typeof calcularAlertas === 'function') calcularAlertas();
     } catch (e) {
         if (info) info.textContent = 'Não foi possível carregar os focos agora. Nova tentativa em instantes.';
     }
@@ -408,6 +438,7 @@ function desenharFocos() {
 }
 function alternarFogo() {
     clearInterval(timerFogo);
+    if (typeof calcularAlertas === 'function' && focosCache.length) calcularAlertas();
     if (!document.getElementById('chkFogo').checked) { desenharFocos(); return; }
     if (focosCache.length) desenharFocos(); else document.getElementById('fogoInfo').textContent = 'Carregando focos…';
     carregarFocos();
@@ -436,8 +467,221 @@ async function alternarChuva() {
     info.textContent = 'Estimativa por satélite referente a ' + fmtData(achou.toISOString()) + ' (hora local). Atualiza sozinha.';
     timerChuva = setInterval(() => { if (!document.hidden && document.getElementById('chkChuva').checked) alternarChuva(); }, 15 * 60 * 1000);
 }
+
+// ============================================================
+// Satélite (nuvens) - NASA GIBS / GOES-East
+// ============================================================
+let camadaSat = null, timerSat = null;
+const SAT = {
+    geocolor: { id: 'GOES-East_ABI_GeoColor', nivel: 'GoogleMapsCompatible_Level7', zoom: 7, nome: 'GeoColor' },
+    ir: { id: 'GOES-East_ABI_Band13_Clean_Infrared', nivel: 'GoogleMapsCompatible_Level6', zoom: 6, nome: 'Infravermelho' }
+};
+function urlSat(s, t) { return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${s.id}/default/${t.toISOString().slice(0, 19)}Z/${s.nivel}/{z}/{y}/{x}.png`; }
+async function alternarSatelite() {
+    clearInterval(timerSat);
+    if (camadaSat) { map.removeLayer(camadaSat); camadaSat = null; }
+    const info = document.getElementById('satInfo');
+    const k = (document.querySelector('input[name=sat]:checked') || {}).value;
+    if (!k) { info.textContent = 'Imagem de satélite atualizada a cada 10 minutos.'; return; }
+    const s = SAT[k];
+    let t = new Date(Date.now() - 10 * 60 * 1000); t.setUTCMinutes(Math.floor(t.getUTCMinutes() / 10) * 10, 0, 0);
+    let achou = null;
+    for (let i = 0; i < 18 && !achou; i++, t = new Date(t.getTime() - 10 * 60 * 1000)) {
+        const ok = await new Promise(res => { const img = new Image(); img.onload = () => res(true); img.onerror = () => res(false); img.src = urlSat(s, t).replace('{z}', '4').replace('{y}', '8').replace('{x}', '6'); });
+        if (ok) achou = new Date(t);
+    }
+    const atual = (document.querySelector('input[name=sat]:checked') || {}).value;
+    if (atual !== k) return;
+    if (!achou) { info.textContent = 'Satélite indisponível no momento.'; return; }
+    camadaSat = L.tileLayer(urlSat(s, achou), { maxNativeZoom: s.zoom, maxZoom: 19, opacity: Math.min(1, opac + 0.1), zIndex: 430, attribution: 'NASA GIBS / GOES-East' }).addTo(map);
+    info.textContent = s.nome + ' - imagem de ' + fmtData(achou.toISOString()) + ' (hora local). Atualiza sozinha.';
+    timerSat = setInterval(() => { if (!document.hidden) alternarSatelite(); }, 10 * 60 * 1000);
+}
+
+// ============================================================
+// Alertas automáticos por linha (queimadas e chuva)
+// ============================================================
+const NIVEL = { alerta: ['Alerta', '#dc2626'], atencao: ['Atenção', '#eab308'] };
+const cfgAl = { dAlerta: 3, dAtencao: 10, chAlerta: 10, chAtencao: 2, som: true };
+try { const s = JSON.parse(localStorage.getItem('geolt_alertas') || 'null'); if (s && typeof s === 'object') Object.keys(cfgAl).forEach(k => { if (s[k] != null) cfgAl[k] = s[k]; }); } catch (e) { /* sem armazenamento */ }
+let alertas = [], chuvaPts = [], chuvaEm = null, chuvaChave = '', timerChuvaLn = null, alertasVistos = new Set(), primeiroCalculo = true;
+map.createPane('alertas'); map.getPane('alertas').style.zIndex = 390;
+const rendAl = L.canvas({ pane: 'alertas', padding: 0.5 });
+const grpAlertas = L.layerGroup().addTo(map);
+function preencherCfg() {
+    document.getElementById('cfgDAlerta').value = cfgAl.dAlerta; document.getElementById('cfgDAtencao').value = cfgAl.dAtencao;
+    document.getElementById('cfgChAlerta').value = cfgAl.chAlerta; document.getElementById('cfgChAtencao').value = cfgAl.chAtencao;
+    document.getElementById('chkSom').checked = !!cfgAl.som;
+}
+function salvarCfgAlertas() {
+    const n = (id, min, max, def) => { const v = parseFloat(document.getElementById(id).value); return isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
+    cfgAl.dAlerta = n('cfgDAlerta', 0.5, 100, 3); cfgAl.dAtencao = Math.max(cfgAl.dAlerta, n('cfgDAtencao', 1, 200, 10));
+    cfgAl.chAlerta = n('cfgChAlerta', 1, 200, 10); cfgAl.chAtencao = Math.min(cfgAl.chAlerta, n('cfgChAtencao', 0.5, 200, 2));
+    cfgAl.som = document.getElementById('chkSom').checked;
+    try { localStorage.setItem('geolt_alertas', JSON.stringify(cfgAl)); } catch (e) { /* ok */ }
+    calcularAlertas();
+}
+// distância (km) de um ponto a um segmento, em projeção local
+function kmPontoSegmento(p, a, b) {
+    const k = Math.cos(p.la * Math.PI / 180);
+    const ax = (a.lo - p.lo) * 111.32 * k, ay = (a.la - p.la) * 110.57, bx = (b.lo - p.lo) * 111.32 * k, by = (b.la - p.la) * 110.57;
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+    return { km: Math.hypot(ax + t * dx, ay + t * dy), t };
+}
+function fmtKm(v) { return (Math.round(v * 10) / 10).toLocaleString('pt-BR') + ' km'; }
+function alertasQueimada(l) {
+    const mg = cfgAl.dAtencao / 100 + 0.02;
+    let mnLa = 90, mxLa = -90, mnLo = 180, mxLo = -180;
+    l.torres.forEach(t => { mnLa = Math.min(mnLa, t.la); mxLa = Math.max(mxLa, t.la); mnLo = Math.min(mnLo, t.lo); mxLo = Math.max(mxLo, t.lo); });
+    const horas = Number(document.getElementById('janFogo').value) || 12;
+    const corte = Date.now() - horas * 3600 * 1000;
+    let melhor = null; const perto = [];
+    const segs = l.torres.length > 1 ? l.torres.length - 1 : 0;
+    focosCache.forEach(f => {
+        if (f.lat < mnLa - mg || f.lat > mxLa + mg || f.lng < mnLo - mg * 1.1 || f.lng > mxLo + mg * 1.1) return;
+        const tt = Date.parse(f.p.data_hora_gmt || ''); if (isFinite(tt) && tt < corte) return;
+        const p = { la: f.lat, lo: f.lng };
+        let d = Infinity, idx = 0;
+        if (!segs) d = kmPontoSegmento(p, l.torres[0], l.torres[0]).km;
+        for (let i = 0; i < segs; i++) { const r = kmPontoSegmento(p, l.torres[i], l.torres[i + 1]); if (r.km < d) { d = r.km; idx = r.t > 0.5 ? i + 1 : i; } }
+        if (d <= cfgAl.dAtencao) { perto.push([f.lat, f.lng, d]); if (!melhor || d < melhor.d) melhor = { d, torre: l.torres[idx].n, f }; }
+    });
+    if (!melhor) return null;
+    const nivel = melhor.d <= cfgAl.dAlerta ? 'alerta' : 'atencao';
+    const nAl = perto.filter(x => x[2] <= cfgAl.dAlerta).length;
+    return {
+        id: l.id + '|queimada', linhaId: l.id, tipo: 'queimada', nivel, ref: melhor.torre,
+        titulo: `Queimada a ${fmtKm(melhor.d)} da linha`,
+        detalhe: `${perto.length} foco${perto.length > 1 ? 's' : ''} em até ${cfgAl.dAtencao} km${nAl ? ` (${nAl} em até ${cfgAl.dAlerta} km)` : ''}. Mais próximo: ${esc(melhor.f.p.municipio || '')}${melhor.f.p.estado ? ' - ' + esc(melhor.f.p.estado) : ''}, perto de ${esc(melhor.torre)}.`,
+        pos: [melhor.f.lat, melhor.f.lng], pontos: perto.slice(0, 60).map(x => [x[0], x[1]])
+    };
+}
+function alertasChuva(l) {
+    const pts = chuvaPts.filter(p => p.linhaId === l.id && p.mm != null);
+    if (!pts.length) return null;
+    const m = pts.reduce((a, b) => (b.mm > a.mm ? b : a));
+    if (m.mm < cfgAl.chAtencao) return null;
+    const nivel = m.mm >= cfgAl.chAlerta ? 'alerta' : 'atencao';
+    const acima = pts.filter(p => p.mm >= cfgAl.chAtencao);
+    return {
+        id: l.id + '|chuva', linhaId: l.id, tipo: 'chuva', nivel, ref: m.torre,
+        titulo: `Chuva de ${m.mm.toLocaleString('pt-BR')} mm sobre a linha`,
+        detalhe: `Maior volume perto de ${esc(m.torre)}; ${acima.length} de ${pts.length} pontos amostrados com ${cfgAl.chAtencao} mm ou mais. Fonte: Open-Meteo.`,
+        pos: [m.la, m.lo], pontos: acima.map(p => [p.la, p.lo])
+    };
+}
+function nivelDaLinha(id) {
+    const a = alertas.filter(x => x.linhaId === id);
+    return a.some(x => x.nivel === 'alerta') ? 'alerta' : (a.length ? 'atencao' : 'ok');
+}
+function calcularAlertas() {
+    const novos = [];
+    estado.linhas.forEach(l => { const q = alertasQueimada(l); if (q) novos.push(q); const c = alertasChuva(l); if (c) novos.push(c); });
+    novos.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'alerta' ? -1 : 1));
+    // aviso sonoro: só para alertas novos (ou que subiram de nível) depois da primeira carga
+    const chaves = new Set(novos.map(a => a.id + ':' + a.nivel));
+    const surgiu = novos.some(a => a.nivel === 'alerta' && !alertasVistos.has(a.id + ':alerta'));
+    alertasVistos = chaves;
+    alertas = novos;
+    if (surgiu && !primeiroCalculo && cfgAl.som) tocarAviso();
+    if ((focosAtualizadoEm || chuvaEm) && estado.linhas.length) primeiroCalculo = false;
+    renderAlertas(); desenharAlertas(); atualizarPillAlertas(); renderLinhas();
+}
+function tocarAviso() {
+    try {
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+        const ctx = new C(); const g = ctx.createGain(); g.connect(ctx.destination); g.gain.value = 0.08;
+        [880, 660, 880].forEach((f, i) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(ctx.currentTime + i * 0.28); o.stop(ctx.currentTime + i * 0.28 + 0.2); });
+        setTimeout(() => { try { ctx.close(); } catch (e) { /* ok */ } }, 1500);
+    } catch (e) { /* navegador sem áudio */ }
+}
+function atualizarPillAlertas() {
+    const n = alertas.length, temAl = alertas.some(a => a.nivel === 'alerta');
+    const p = document.getElementById('alertPill');
+    p.classList.toggle('nivel-alerta', temAl); p.classList.toggle('nivel-atencao', n > 0 && !temAl);
+    document.getElementById('alertTxt').textContent = `Alertas (${n})`;
+    const b = document.getElementById('badgeAl'); b.textContent = n; b.style.display = n ? '' : 'none';
+}
+function irParaAlertas() {
+    document.getElementById('panel').classList.remove('collapsed'); setTimeout(() => map.invalidateSize(), 230);
+    abrirAba('alertas');
+}
+function renderAlertas() {
+    const box = document.getElementById('tab-alertas');
+    const horas = Number(document.getElementById('janFogo').value) || 12;
+    let html = `<div class="imp-meta" style="margin-bottom:10px">Cálculo automático a partir dos focos de queimada (últimas ${horas} h, INPE) e da chuva medida sobre as linhas (Open-Meteo). Distâncias e limites em Camadas.</div>`;
+    if (!estado.linhas.length) html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Importe uma linha para acompanhar os alertas.</div>`;
+    else if (!alertas.length) html += `<div class="empty"><i class="fa-solid fa-circle-check" style="color:#16a34a"></i>Nenhuma linha em atenção ou alerta agora.${(focosAtualizadoEm || chuvaEm) ? '' : '<br>Carregando dados…'}</div>`;
+    alertas.forEach(a => {
+        const l = linhaPorId(a.linhaId); if (!l) return;
+        const [rot, cor] = NIVEL[a.nivel];
+        html += `<div class="card al-card nivel-${a.nivel}"><div class="row"><span class="tag lvl-${a.nivel}">${rot}</span><h4 style="flex:1;min-width:0">${esc(l.nome)}</h4></div>
+            <div style="font-size:12px;font-weight:700;color:#1f2937;margin-top:5px">${a.tipo === 'queimada' ? '🔥' : '🌧️'} ${a.titulo}</div>
+            <div class="sub" style="font-size:11.5px">${a.detalhe}</div>
+            <div class="acts"><button class="btn btn-blue btn-sm" onclick="verAlerta('${a.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
+            <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}', tipo:'${a.tipo}'})"><i class="fa-solid fa-triangle-exclamation"></i> Registrar ocorrência</button></div></div>`;
+    });
+    const quando = [];
+    if (focosAtualizadoEm) quando.push('focos às ' + focosAtualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    if (chuvaEm) quando.push('chuva às ' + chuvaEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    if (quando.length) html += `<div class="imp-meta">Última atualização: ${quando.join(' · ')}.</div>`;
+    box.innerHTML = html;
+}
+function verAlerta(id) {
+    const a = alertas.find(x => x.id === id); if (!a) return;
+    const l = linhaPorId(a.linhaId); if (l) visiveis.add(l.id);
+    renderMapa();
+    const c = [a.pos].concat(a.pontos || []);
+    const trecho = l ? l.torres.filter(t => t.n === a.ref).map(t => [t.la, t.lo]) : [];
+    map.fitBounds(L.latLngBounds(c.concat(trecho)).pad(0.5), { maxZoom: 12 });
+}
+function desenharAlertas() {
+    grpAlertas.clearLayers();
+    alertas.forEach(a => {
+        const l = linhaPorId(a.linhaId); if (!l || !visiveis.has(l.id)) return;
+        const cor = NIVEL[a.nivel][1];
+        (a.pontos || []).forEach(p => L.circleMarker(p, { radius: a.tipo === 'chuva' ? 16 : 11, color: cor, weight: 2.5, fillColor: cor, fillOpacity: a.tipo === 'chuva' ? 0.22 : 0.1, interactive: false }).addTo(grpAlertas));
+    });
+    // realce das linhas (por baixo das linhas normais)
+    estado.linhas.forEach(l => {
+        const n = nivelDaLinha(l.id); if (n === 'ok' || !visiveis.has(l.id)) return;
+        L.polyline(l.torres.map(t => [t.la, t.lo]), { pane: 'alertas', renderer: rendAl, color: NIVEL[n][1], weight: 10, opacity: 0.5, lineCap: 'round', interactive: false }).addTo(grpAlertas);
+    });
+}
+// Chuva sobre as linhas: amostra alguns pontos de cada linha no Open-Meteo
+function amostrasDaLinha(l) {
+    const n = l.torres.length, max = 6; const idx = new Set();
+    for (let i = 0; i < Math.min(max, n); i++) idx.add(Math.round(i * (n - 1) / Math.max(1, Math.min(max, n) - 1)));
+    return [...idx].map(i => ({ linhaId: l.id, torre: l.torres[i].n, la: l.torres[i].la, lo: l.torres[i].lo, mm: null }));
+}
+async function carregarChuvaLinhas(forcar) {
+    const pts = []; estado.linhas.forEach(l => amostrasDaLinha(l).forEach(p => pts.push(p)));
+    const chave = pts.map(p => p.linhaId + p.torre).join('|');
+    if (!pts.length) { chuvaPts = []; chuvaEm = null; calcularAlertas(); return; }
+    if (!forcar && chave === chuvaChave && chuvaEm && Date.now() - chuvaEm.getTime() < 25 * 60 * 1000) return;
+    try {
+        for (let i = 0; i < pts.length; i += 40) {
+            const lote = pts.slice(i, i + 40);
+            const u = `https://api.open-meteo.com/v1/forecast?latitude=${lote.map(p => p.la.toFixed(3)).join(',')}&longitude=${lote.map(p => p.lo.toFixed(3)).join(',')}&current=precipitation&timezone=auto`;
+            const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+            const j = await r.json(); const arr = Array.isArray(j) ? j : [j];
+            lote.forEach((p, k) => { const v = arr[k] && arr[k].current ? arr[k].current.precipitation : null; p.mm = (typeof v === 'number') ? Math.round(v * 10) / 10 : null; });
+        }
+        chuvaPts = pts; chuvaChave = chave; chuvaEm = new Date();
+        calcularAlertas();
+    } catch (e) { /* tenta de novo no próximo ciclo */ }
+}
+function iniciarAlertas() {
+    preencherCfg();
+    carregarChuvaLinhas(true);
+    clearInterval(timerChuvaLn);
+    timerChuvaLn = setInterval(() => { if (!document.hidden) carregarChuvaLinhas(true); }, 30 * 60 * 1000);
+}
+
+iniciarAlertas();
 alternarFogo(); alternarChuva();
-function ajustarOpacidade(v) { opac = v / 100; if (camadaChuva) camadaChuva.setOpacity(opac); if (camadaFogo) camadaFogo.eachLayer(l => l.setStyle({ fillOpacity: Math.min(1, opac + 0.15) })); }
+function ajustarOpacidade(v) { opac = v / 100; if (camadaSat) camadaSat.setOpacity(Math.min(1, opac + 0.1)); if (camadaChuva) camadaChuva.setOpacity(opac); if (camadaFogo) camadaFogo.eachLayer(l => l.setStyle({ fillOpacity: Math.min(1, opac + 0.15) })); }
 
 // Camadas das linhas
 const renderer = L.canvas({ padding: 0.5 });
@@ -491,6 +735,7 @@ function renderMapa() {
         const ic = L.divIcon({ className: '', html: `<div class="mk-oc ${esc(o.severidade)}">${emoji}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
         L.marker(pos, { icon: ic, zIndexOffset: 1000 }).on('click', () => abrirPopupOc(o.id)).addTo(grpOc);
     });
+    if (typeof desenharAlertas === 'function') desenharAlertas();
 }
 
 function enquadrar(coords) {
@@ -581,7 +826,7 @@ function renderLinhas() {
         const vis = visiveis.has(l.id);
         html += `<div class="card"><div class="row"><span class="swatch" style="background:${esc(l.cor)}"></span><h4 style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.nome)}</h4>
             <button class="btn btn-line btn-sm" onclick="alternarLinha('${l.id}')" title="${vis ? 'Ocultar' : 'Mostrar'} no mapa"><i class="fa-solid ${vis ? 'fa-eye' : 'fa-eye-slash'}"></i></button></div>
-            <div class="sub">${l.tensao ? esc(fmtKv(l.tensao)) + ' · ' : ''}${l.torres.length} torres${em ? ` · <span class="tag emenda"><i class="fa-solid fa-diamond"></i> ${em} emenda${em > 1 ? 's' : ''} OPGW</span>` : ''}${at ? ` · <span class="tag ativa">${at} ocorrência${at > 1 ? 's' : ''}</span>` : ''}</div>
+            <div class="sub">${(() => { const n = nivelDaLinha(l.id); return `<span class="tag lvl-${n}">${n === 'ok' ? 'Sem alerta' : NIVEL[n][0]}</span> · `; })()}${l.tensao ? esc(fmtKv(l.tensao)) + ' · ' : ''}${l.torres.length} torres${em ? ` · <span class="tag emenda"><i class="fa-solid fa-diamond"></i> ${em} emenda${em > 1 ? 's' : ''} OPGW</span>` : ''}${at ? ` · <span class="tag ativa">${at} ocorrência${at > 1 ? 's' : ''}</span>` : ''}</div>
             <div class="acts"><button class="btn btn-blue btn-sm" onclick="zoomLinha('${l.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
             <button class="btn btn-line btn-sm" onclick="abrirEmendas('${l.id}')"><i class="fa-solid fa-diamond"></i> Emendas OPGW</button>
             <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}'})"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrência</button>
@@ -617,7 +862,7 @@ function verOcorrencia(id) {
     const c = o.escopo === 'trecho' ? trechoCoords(l, o.torreIni, o.torreFim) : [[l.torres[idxTorre(l, o.torreIni)].la, l.torres[idxTorre(l, o.torreIni)].lo]];
     if (c && c.length) { c.length > 1 ? map.fitBounds(L.latLngBounds(c).pad(0.5), { maxZoom: 15 }) : map.setView(c[0], 14); setTimeout(() => abrirPopupOc(id), 350); }
 }
-function renderTudo() { renderStats(); renderLinhas(); renderOcorrencias(); renderMapa(); }
+function renderTudo() { renderStats(); renderLinhas(); renderOcorrencias(); renderMapa(); if (typeof iniciarAlertas === 'function' && typeof carregarChuvaLinhas === 'function') { carregarChuvaLinhas(false); calcularAlertas(); } }
 
 // ============================================================
 // Dados
@@ -808,6 +1053,7 @@ function abrirOcorrencia(pre) {
     else { document.getElementById('ocTipo').value = r.tipo; document.getElementById('ocData').value = r.data; document.getElementById('ocDesc').value = r.desc; document.querySelector(`input[name=ocSev][value=${r.sev}]`).checked = true; }
     linhaOcMudou(p.torreIni || r.ini, r.fim);
     escopoMudou();
+    if (p.tipo) document.getElementById('ocTipo').value = p.tipo;
     abrirModal('mdOc');
 }
 function linhaOcMudou(ini, fim) {
