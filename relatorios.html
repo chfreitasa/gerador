@@ -7795,12 +7795,12 @@
 
             if (cidade || hospitais.length) {
                 html += `
-                    <table class="pex-table" style="margin-top:-1px; margin-bottom:${telefones.length ? '0' : '10px'}; font-size:7.6pt;">
+                    <table class="pex-table" style="margin-top:-1px; margin-bottom:${telefones.length ? '0' : '10px'}; font-size:7.6pt; table-layout:fixed;">
                         <thead>
                             <tr>
-                                <th class="pex-subhdr" style="width:28%; text-align:left;">LOCAL / HOSPITAL</th>
-                                <th class="pex-subhdr" style="width:9%;">DIST.</th>
-                                ${PEX_HOSPITAL_COLS.map(col => `<th class="pex-subhdr" style="width:7%;">${col.label}</th>`).join('')}
+                                <th class="pex-subhdr" style="width:24%; text-align:left;">LOCAL / HOSPITAL</th>
+                                <th class="pex-subhdr" style="width:8%; white-space:nowrap; word-break:normal; overflow-wrap:normal; padding:3px 2px; font-size:7pt;">DIST.</th>
+                                ${PEX_HOSPITAL_COLS.map(col => `<th class="pex-subhdr" style="width:7.5%; white-space:nowrap; word-break:normal; overflow-wrap:normal; padding:3px 1px; font-size:7pt;">${col.label}</th>`).join('')}
                             </tr>
                         </thead>
                         <tbody>
