@@ -1411,6 +1411,7 @@
                         <option value="OPERAÇÃO">OPERAÇÃO</option>
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
+                        <option value="GESTÃO">GESTÃO</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -1823,6 +1824,7 @@
                         <option value="OPERAÇÃO">OPERAÇÃO</option>
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
+                        <option value="GESTÃO">GESTÃO</option>
                     </select>
                 </div>
                 <div class="form-group" style="margin:0">
@@ -1886,6 +1888,7 @@
                     <option value="OPERAÇÃO">OPERAÇÃO</option>
                     <option value="EAT">EAT</option>
                     <option value="LT">LT</option>
+                    <option value="GESTÃO">GESTÃO</option>
                 </select>
             </div>
             <div class="filter-item">
@@ -2018,6 +2021,7 @@
                         <option value="OPERAÇÃO">OPERAÇÃO</option>
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
+                        <option value="GESTÃO">GESTÃO</option>
                     </select>
                 </div>
                 <div>
@@ -2063,16 +2067,19 @@
                 <div>
                     <label>Equipe</label>
                     <select id="novoUserSetor">
+                        <option value="">Não definido</option>
                         <option value="TELECOM">TELECOM</option>
                         <option value="SPCS">SPCS</option>
                         <option value="OPERAÇÃO">OPERAÇÃO</option>
                         <option value="EAT">EAT</option>
                         <option value="LT">LT</option>
+                        <option value="GESTÃO">GESTÃO</option>
                     </select>
                 </div>
                 <div>
                     <label>Subestação</label>
                     <select id="novoUserSubestacao">
+                        <option value="">Não definida</option>
                         <option value="SE JZT">SE JZT</option>
                         <option value="SE GOR">SE GOR</option>
                         <option value="SE OUR">SE OUR</option>
@@ -2264,7 +2271,7 @@
 const API_URL = 'https://plataforma.nordeste.workers.dev'; // ex.: https://ferias-alupar.sua-conta.workers.dev
 
 const ITERACOES_PBKDF2 = 150000;
-const LISTA_SETORES = ['TELECOM', 'SPCS', 'OPERAÇÃO', 'EAT', 'LT'];
+const LISTA_SETORES = ['TELECOM', 'SPCS', 'OPERAÇÃO', 'EAT', 'LT', 'GESTÃO'];
 const LISTA_SES = ['SE JZT', 'SE GOR', 'SE OUR', 'SE BJD', 'SE SDS', 'SE RDE', 'SE RGD', 'SE JCT', 'SE JCD', 'SE BRA', 'SE BRD'];
 const LISTA_PROJETOS = ['ETB', 'TBO', 'ETAP'];
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -2589,8 +2596,8 @@ function obterMapaUsuarios() {
         mapa[loginKey] = {
             ...u,
             label: (u.label && String(u.label).trim() !== '') ? String(u.label).trim() : loginKey,
-            setor: u.setor || 'TELECOM',
-            subestacao: u.subestacao || 'SE JZT'
+            setor: u.setor || '',
+            subestacao: u.subestacao || ''
         };
     });
     // Convenção do sistema: o login 'alupar' é sempre o Administrador Master
@@ -3526,14 +3533,14 @@ function aplicarLotacaoUsuarioNoFormulario() {
         gridForm.classList.remove('admin-mode');
         grupoColabAdmin.style.display = 'none';
         boxOutro.style.display = 'none';
-        if (conta) {
-            selectSetor.value = conta.setor || 'TELECOM';
-            selectSE.value = conta.subestacao || 'SE JZT';
-        }
-        selectSetor.disabled = true;
-        selectSE.disabled = true;
-        labelSetor.innerText = 'Setor / Equipe 🔒';
-        labelSE.innerText = 'Subestação 🔒';
+        const contaTemSetor = !!(conta && conta.setor);
+        const contaTemSE = !!(conta && conta.subestacao);
+        if (contaTemSetor) selectSetor.value = conta.setor;
+        if (contaTemSE) selectSE.value = conta.subestacao;
+        selectSetor.disabled = contaTemSetor;
+        selectSE.disabled = contaTemSE;
+        labelSetor.innerText = contaTemSetor ? 'Setor / Equipe 🔒' : 'Setor / Equipe';
+        labelSE.innerText = contaTemSE ? 'Subestação 🔒' : 'Subestação';
     }
 }
 
@@ -3865,6 +3872,7 @@ function normalizarSetorFerias(s) {
     const u = String(s || '').toUpperCase().trim();
     if (u === 'TELECOMUNICAÇÕES' || u === 'TELECOMUNICACOES') return 'TELECOM';
     if (u === 'OPERACAO') return 'OPERAÇÃO';
+    if (u === 'GESTAO') return 'GESTÃO';
     return u;
 }
 
@@ -4556,8 +4564,8 @@ async function criarNovoUsuario() {
     const senhaNova = document.getElementById('novoUserSenha').value.trim();
     const definirComoAdmin = isMaster() && document.getElementById('novoUserAdminCheck').checked;
 
-    if (!loginNovo || !nomeSobrenome || !setorNovo || !seNova || !projetoNovo || !senhaNova) {
-        return mostrarErroUsuario("Preencha login, nome completo, equipe, subestação, projeto e senha inicial.");
+    if (!loginNovo || !nomeSobrenome || !projetoNovo || !senhaNova) {
+        return mostrarErroUsuario("Preencha login, nome completo, projeto e senha inicial.");
     }
     if (emailNovo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNovo)) {
         return mostrarErroUsuario("Informe um e-mail válido.");
@@ -4673,8 +4681,8 @@ async function salvarDadosUsuario(loginAlvo) {
         }
     };
 
-    const novoSetor = selectSetor ? selectSetor.value : (alvo.setor || 'TELECOM');
-    const novaSE = selectSE ? selectSE.value : (alvo.subestacao || 'SE JZT');
+    const novoSetor = selectSetor ? selectSetor.value : (alvo.setor || '');
+    const novaSE = selectSE ? selectSE.value : (alvo.subestacao || '');
     const novoProjeto = selectProjeto ? selectProjeto.value : (alvo.projeto || '');
     const novoCelular = inputCelular ? inputCelular.value.trim() : (alvo.celular || '');
     const novoEmail = inputEmail ? inputEmail.value.trim().toLowerCase() : (alvo.email || '');
@@ -4849,7 +4857,7 @@ function renderListaUsuariosModal() {
     const chaves = todasChaves.filter(loginKey => {
         const u = mapa[loginKey];
         if (!u) return false;
-        const setorU = u.setor || 'TELECOM';
+        const setorU = u.setor || '';
         const projU = u.projeto || '';
         if (filtroSetor !== 'TODOS' && setorU !== filtroSetor) return false;
         if (filtroProjeto === 'SEM' && projU !== '') return false;
@@ -4977,12 +4985,12 @@ function abrirModalEditarUsuario(loginKey) {
     if (wrapPass) wrapPass.style.display = masterLogado ? 'flex' : 'none';
     if (inpPass) inpPass.value = '';
     if (selSetor) {
-        selSetor.innerHTML = LISTA_SETORES.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
-        selSetor.value = u.setor || 'TELECOM';
+        selSetor.innerHTML = `<option value="">Não definido</option>` + LISTA_SETORES.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
+        selSetor.value = u.setor || '';
     }
     if (selSE) {
-        selSE.innerHTML = LISTA_SES.map(se => `<option value="${escapeHtml(se)}">${escapeHtml(se)}</option>`).join('');
-        selSE.value = u.subestacao || 'SE JZT';
+        selSE.innerHTML = `<option value="">Não definida</option>` + LISTA_SES.map(se => `<option value="${escapeHtml(se)}">${escapeHtml(se)}</option>`).join('');
+        selSE.value = u.subestacao || '';
     }
     if (selProjeto) {
         selProjeto.innerHTML = `<option value="">Sem projeto</option>` + LISTA_PROJETOS.map(pj => `<option value="${escapeHtml(pj)}">${escapeHtml(pj)}</option>`).join('');
