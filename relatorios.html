@@ -1995,7 +1995,7 @@
         (function exigirModuloRelatorios() {
             try {
                 const role = (sessionStorage.getItem('etb_role') || 'user').toLowerCase();
-                if (role === 'admin' || role === 'master') return;
+                if (role === 'master') return;
                 const lista = JSON.parse(sessionStorage.getItem('etb_modulos') || 'null');
                 if (Array.isArray(lista) && !lista.includes('relatorios')) {
                     alert('Você não tem acesso ao módulo Gerador de Relatórios. Fale com o Administrador Master.');

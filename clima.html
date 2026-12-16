@@ -304,7 +304,7 @@ const API_URL = 'https://plataforma.nordeste.workers.dev';
     if (!valido) { location.replace('index.html#login'); throw new Error('Sessão inválida'); }
     try {
         const role = (sessionStorage.getItem('etb_role') || 'user').toLowerCase();
-        if (role !== 'admin' && role !== 'master') {
+        if (role !== 'master') {
             const lista = JSON.parse(sessionStorage.getItem('etb_modulos') || 'null');
             if (Array.isArray(lista) && !lista.includes('clima')) { alert('Você não tem acesso ao módulo Clima e Queimadas. Fale com o Administrador Master.'); location.replace('index.html#portal'); throw new Error('Sem acesso'); }
         }

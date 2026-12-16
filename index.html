@@ -2137,7 +2137,7 @@
                     <label class="ue-mod"><input type="checkbox" id="novoMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_clima" checked><span class="ue-mod-ico">🔥</span>Clima e Queimadas</label>
                 </div>
-                <div id="boxNovoUserModulosNota" class="ue-nota">Administradores e Master sempre têm acesso a todos os módulos.</div>
+                <div id="boxNovoUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
             </div>
             <label class="master-role-check" id="boxMasterRoleCheck" style="padding-top:0;">
                 <input type="checkbox" id="novoUserAdminCheck">
@@ -2214,7 +2214,7 @@
                         <label class="ue-mod"><input type="checkbox" id="editMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_clima" checked><span class="ue-mod-ico">🔥</span>Clima e Queimadas</label>
                     </div>
-                    <div id="boxEditUserModulosNota" class="ue-nota">Administradores e Master sempre têm acesso a todos os módulos.</div>
+                    <div id="boxEditUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
                 </section>
                 <div class="error-msg" id="msgErroEditarUsuario"></div>
             </div>
@@ -2711,12 +2711,13 @@ const MODULOS_PORTAL = [
 
 function modulosLiberadosDe(u) {
     const todos = MODULOS_PORTAL.map(m => m.id);
-    if (!u || u.role === 'admin' || u.role === 'master' || !Array.isArray(u.modulos)) return todos;
+    // Somente o Master vê todos os módulos; Admin e usuário seguem a lista definida pelo Master.
+    if (!u || u.role === 'master' || !Array.isArray(u.modulos)) return todos;
     return todos.filter(id => u.modulos.includes(id));
 }
 
 function temAcessoModulo(modId) {
-    if (isAdmin()) return true;
+    if (isMaster()) return true;
     return modulosLiberadosDe(obterMapaUsuarios()[obterLoginAtual()]).includes(modId);
 }
 
@@ -2730,7 +2731,7 @@ function bloquearSeSemAcesso(modId) {
 
 function aplicarPermissoesModulosPortal() {
     const liberados = modulosLiberadosDe(obterMapaUsuarios()[obterLoginAtual()]);
-    if (isAdmin()) liberados.splice(0, liberados.length, ...MODULOS_PORTAL.map(m => m.id));
+    if (isMaster()) liberados.splice(0, liberados.length, ...MODULOS_PORTAL.map(m => m.id));
     try { sessionStorage.setItem('etb_modulos', JSON.stringify(liberados)); } catch (_) {}
     let visiveis = 0;
     document.querySelectorAll('#page-portal [data-modulo]').forEach(card => {
@@ -4612,7 +4613,7 @@ async function criarNovoUsuario() {
     }
 
     const roleAtribuida = definirComoAdmin ? 'admin' : 'user';
-    const modulosNovo = (isMaster() && !definirComoAdmin) ? lerModulosMarcados('novoMod') : null;
+    const modulosNovo = isMaster() ? lerModulosMarcados('novoMod') : null;
     const salt = gerarSaltHex();
     const k = await derivarHash(senhaNova, salt, ITERACOES_PBKDF2);
 
@@ -4760,7 +4761,7 @@ async function salvarDadosUsuario(loginAlvo) {
     delete entrada.pass;
 
     let textoModulos = '';
-    if (isMaster() && alvo.role === 'user' && document.getElementById('boxEditUserModulos')) {
+    if (isMaster() && alvo.role !== 'master' && document.getElementById('boxEditUserModulos')) {
         const modulosEdit = lerModulosMarcados('editMod');
         const antes = JSON.stringify(Array.isArray(alvo.modulos) ? alvo.modulos : null);
         if (modulosEdit) entrada.modulos = modulosEdit; else delete entrada.modulos;
@@ -5040,7 +5041,7 @@ function abrirModalEditarUsuario(loginKey) {
 
     const boxEditMod = document.getElementById('boxEditUserModulos');
     if (boxEditMod) {
-        boxEditMod.style.display = (masterLogado && u.role === 'user') ? 'block' : 'none';
+        boxEditMod.style.display = (masterLogado && u.role !== 'master') ? 'block' : 'none';
         preencherCaixasModulos('editMod', u.modulos);
     }
 
