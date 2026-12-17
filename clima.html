@@ -1126,6 +1126,7 @@ function marcarEm(el) { if (el.checked) emMarcadas.add(el.dataset.n); else emMar
 async function salvarEmendas() {
     const antes = new Set(emLinha.torres.filter(t => t.e).map(t => t.n));
     const add = [...emMarcadas].filter(n => !antes.has(n)), rem = [...antes].filter(n => !emMarcadas.has(n));
+    if (rem.length && !confirm(`Remover ${rem.length} emenda${rem.length > 1 ? 's' : ''} de OPGW da linha "${emLinha.nome}"?`)) return;
     try {
         if (add.length) await api('/api/clima/emenda', { linhaId: emLinha.id, torres: add, e: 1 });
         if (rem.length && ehMaster) await api('/api/clima/emenda', { linhaId: emLinha.id, torres: rem, e: 0 });
@@ -1133,6 +1134,7 @@ async function salvarEmendas() {
     } catch (e) { toast(e.message, 'err'); }
 }
 async function alternarEmenda(linhaId, nome, valor) {
+    if (!valor && !confirm(`Remover a emenda de OPGW da torre "${nome}"?`)) return;
     try { await api('/api/clima/emenda', { linhaId, torre: nome, e: valor }); map.closePopup(); toast(valor ? 'Emenda de OPGW marcada.' : 'Emenda de OPGW removida.', 'ok'); await recarregarForcado(); } catch (e) { toast(e.message, 'err'); }
 }
 
