@@ -594,7 +594,7 @@ async function alternarRaios() {
     clearInterval(timerRaios); const meu = ++raiosToken;
     const info = document.getElementById('raiosInfo');
     const limpar = () => { camadasRaios.forEach(l => map.removeLayer(l)); camadasRaios.clear(); };
-    if (!document.getElementById('chkRaios').checked) { limpar(); info.textContent = 'Camada desligada.'; return; }
+    if (!document.getElementById('chkRaios').checked) { limpar(); raiosPts = []; grpRaios.clearLayers(); raiosEm = null; if (typeof calcularAlertas === 'function') calcularAlertas(); info.textContent = 'Camada desligada. Sem ela, os alertas de raios também ficam desligados.'; return; }
     try {
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
         const r = await fetch(RAIOS_API, { signal: ctl.signal }); clearTimeout(to);
@@ -614,13 +614,149 @@ async function alternarRaios() {
             const l = L.tileLayer(`https://realearth.ssec.wisc.edu/tiles/glmgrouppoints/${dia}/${hora}/{z}/{x}/{y}.png`, { pane: 'raiosPane', maxNativeZoom: 7, maxZoom: 19, opacity: op, className: 'glm-pt', attribution: 'Raios: NOAA GOES GLM / UW-SSEC RealEarth' }).addTo(map);
             camadasRaios.set(x.t, l);
         });
-        info.textContent = `Último dado às ${new Date(fim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (hora local) · últimos ${min} min. Atualiza sozinha.`;
+        raiosUltimo = new Date(fim); raiosInfoBase = `Último dado às ${raiosUltimo.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (hora local) · últimos ${min} min. Atualiza sozinha.`;
+        info.textContent = raiosInfoBase;
+        atualizarPontosRaios(todos.filter(x => fim - x.d.getTime() <= Math.max(RAIOS_JAN_ALERTA, min) * 60000), meu);
         timerRaios = setInterval(() => { if (!document.hidden && document.getElementById('chkRaios').checked) alternarRaios(); }, 2 * 60 * 1000);
     } catch (e) { if (meu === raiosToken) info.textContent = 'Dados de raios indisponíveis no momento. Tentando de novo em instantes.'; timerRaios = setInterval(() => { if (!document.hidden) alternarRaios(); }, 2 * 60 * 1000); }
 }
 
+
+// ---- Posição de cada raio (para alertas e ícones): lê os pontos das imagens via Worker ----
+const RAIOS_JAN_ALERTA = 15; // minutos considerados nos alertas
+const RAIOS_Z = 7, RAIOS_N = 256 * Math.pow(2, RAIOS_Z);
+let raiosPts = [], raiosEm = null, raiosUltimo = null, raiosInfoBase = '', raiosPendente = false, raiosErro = '';
+const cacheRaiosTile = new Map();
+const grpRaios = L.layerGroup().addTo(map);
+function tilesRaiosNecessarios() {
+    let mnLa = 90, mxLa = -90, mnLo = 180, mxLo = -180;
+    estado.linhas.forEach(l => l.torres.forEach(t => { mnLa = Math.min(mnLa, t.la); mxLa = Math.max(mxLa, t.la); mnLo = Math.min(mnLo, t.lo); mxLo = Math.max(mxLo, t.lo); }));
+    if (mnLa > mxLa) return [];
+    const mg = (cfgAl.dAtencao + 4) / 100, n = Math.pow(2, RAIOS_Z);
+    const tx = lo => Math.floor((lo + 180) / 360 * n);
+    const ty = la => Math.floor((1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * n);
+    const x0 = tx(mnLo - mg * 1.1), x1 = tx(mxLo + mg * 1.1), y0 = ty(mxLa + mg), y1 = ty(mnLa - mg);
+    const r = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) r.push([x, y]);
+    return r;
+}
+// acha as manchas (raios) em um tile PNG e devolve o centro de cada uma
+async function lerPontosTile(blob, tx, ty) {
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, 256, 256);
+    if (bmp.close) bmp.close();
+    const d = g.getImageData(0, 0, 256, 256).data;
+    const vis = new Uint8Array(65536), pts = [];
+    for (let i = 0; i < 65536; i++) {
+        if (vis[i] || d[i * 4 + 3] < 100) continue;
+        let area = 0, sx = 0, sy = 0; const pilha = [i]; vis[i] = 1;
+        while (pilha.length) {
+            const q = pilha.pop(), x = q & 255, y = q >> 8; area++; sx += x; sy += y;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx > 255 || ny > 255) continue;
+                const k = ny * 256 + nx; if (!vis[k] && d[k * 4 + 3] >= 100) { vis[k] = 1; pilha.push(k); }
+            }
+        }
+        if (area < 3) continue;
+        const wx = tx * 256 + sx / area + 0.5, wy = ty * 256 + sy / area + 0.5;
+        pts.push({ lo: wx / RAIOS_N * 360 - 180, la: Math.atan(Math.sinh(Math.PI * (1 - 2 * wy / RAIOS_N))) * 180 / Math.PI });
+    }
+    return pts;
+}
+async function pontosDoTile(t, x, y) {
+    const chave = t.t + '|' + x + '|' + y;
+    if (cacheRaiosTile.has(chave)) return cacheRaiosTile.get(chave);
+    const [dia, hora] = t.t.split('.');
+    const r = await fetch(`${API_URL}/api/clima/raios-tile?d=${dia}&h=${hora}&z=${RAIOS_Z}&x=${x}&y=${y}`, { headers: { 'Authorization': 'Bearer ' + (sessionStorage.getItem('etb_token') || '') } });
+    if (r.status === 401) { sessionStorage.removeItem('etb_logged'); location.replace('index.html#login'); throw new Error('Sessão expirada'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const pts = await lerPontosTile(await r.blob(), x, y);
+    cacheRaiosTile.set(chave, pts);
+    return pts;
+}
+let raiosTrabalho = 0;
+async function atualizarPontosRaios(frames, meu) {
+    if (!estado.linhas.length) { raiosPendente = true; return; }
+    const tiles = tilesRaiosNecessarios();
+    if (!tiles.length) return;
+    if (tiles.length > 24) { raiosErro = 'Área das linhas grande demais para o alerta de raios.'; raiosPts = []; return; }
+    const meuTrab = ++raiosTrabalho;
+    // descarta cache antigo
+    const corte = Date.now() - 100 * 60000;
+    cacheRaiosTile.forEach((v, k) => { const t = tempoRaio(k.split('|')[0]); if (!t || t.getTime() < corte) cacheRaiosTile.delete(k); });
+    const tarefas = []; frames.forEach(f => tiles.forEach(([x, y]) => tarefas.push([f, x, y])));
+    const res = new Map(); let falhas = 0, i = 0;
+    async function trabalhador() {
+        while (i < tarefas.length) {
+            const [f, x, y] = tarefas[i++];
+            if (meuTrab !== raiosTrabalho) return;
+            try { res.set(f.t + '|' + x + '|' + y, await pontosDoTile(f, x, y)); } catch (e) { falhas++; }
+        }
+    }
+    await Promise.all(Array.from({ length: 6 }, trabalhador));
+    if (meuTrab !== raiosTrabalho || !document.getElementById('chkRaios').checked) return;
+    if (falhas && !res.size) { raiosErro = 'Não consegui ler a posição dos raios (alerta de raios inativo).'; raiosPts = []; raiosEm = null; atualizarInfoRaios(); calcularAlertas(); return; }
+    raiosErro = falhas ? 'Alguns trechos de imagem falharam; o alerta pode estar incompleto.' : '';
+    // junta os quadros, do mais antigo ao mais novo, sem repetir o mesmo raio
+    const todos = [];
+    frames.slice().sort((a, b) => a.d - b.d).forEach(f => {
+        tiles.forEach(([x, y]) => {
+            (res.get(f.t + '|' + x + '|' + y) || []).forEach(p => {
+                if (!todos.some(q => Math.abs(q.la - p.la) < 0.025 && Math.abs(q.lo - p.lo) < 0.025)) todos.push({ la: p.la, lo: p.lo, t: f.d.getTime() });
+            });
+        });
+    });
+    raiosPts = todos; raiosEm = new Date();
+    desenharRaios(); atualizarInfoRaios(); calcularAlertas();
+}
+function atualizarInfoRaios() {
+    const el = document.getElementById('raiosInfo'); if (!el || !raiosInfoBase) return;
+    const alvo = estado.linhas.length ? `${raiosPts.length} raio${raiosPts.length === 1 ? '' : 's'} na região das linhas (últimos ${Math.max(RAIOS_JAN_ALERTA, Number(document.getElementById('janRaios').value))} min).` : '';
+    el.textContent = raiosInfoBase + (alvo ? ' ' + alvo : '') + (raiosErro ? ' ' + raiosErro : '');
+}
+const SVG_RAIO = c => `<svg viewBox="0 0 24 32" width="20" height="26" xmlns="http://www.w3.org/2000/svg"><path d="M14 1 3 18h7l-2 13 13-19h-8z" fill="${c}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+function desenharRaios() {
+    grpRaios.clearLayers();
+    const min = Number(document.getElementById('janRaios').value) || 15;
+    const fim = raiosUltimo ? raiosUltimo.getTime() : Date.now();
+    raiosPts.filter(p => fim - p.t <= min * 60000).slice(-500).forEach(p => {
+        let dmin = Infinity;
+        estado.linhas.forEach(l => { for (let i = 0; i < l.torres.length - 1; i++) dmin = Math.min(dmin, kmPontoSegmento(p, l.torres[i], l.torres[i + 1]).km); });
+        const cor = dmin <= cfgAl.dAlerta ? '#dc2626' : (dmin <= cfgAl.dAtencao ? '#f59e0b' : '#eab308');
+        const op = Math.max(0.45, 1 - (fim - p.t) / (min * 60000 * 1.3));
+        L.marker([p.la, p.lo], { pane: 'raiosPane', interactive: false, opacity: op, icon: L.divIcon({ className: '', html: SVG_RAIO(cor), iconSize: [20, 26], iconAnchor: [10, 13] }) }).addTo(grpRaios);
+    });
+}
+function alertasRaio(l) {
+    if (!raiosPts.length) return null;
+    const fim = raiosUltimo ? raiosUltimo.getTime() : Date.now();
+    const mg = cfgAl.dAtencao / 100 + 0.02;
+    let mnLa = 90, mxLa = -90, mnLo = 180, mxLo = -180;
+    l.torres.forEach(t => { mnLa = Math.min(mnLa, t.la); mxLa = Math.max(mxLa, t.la); mnLo = Math.min(mnLo, t.lo); mxLo = Math.max(mxLo, t.lo); });
+    let melhor = null; const perto = [];
+    const segs = l.torres.length > 1 ? l.torres.length - 1 : 0;
+    raiosPts.forEach(p0 => {
+        if (fim - p0.t > RAIOS_JAN_ALERTA * 60000) return;
+        if (p0.la < mnLa - mg || p0.la > mxLa + mg || p0.lo < mnLo - mg * 1.1 || p0.lo > mxLo + mg * 1.1) return;
+        let d = Infinity, idx = 0;
+        if (!segs) d = kmPontoSegmento(p0, l.torres[0], l.torres[0]).km;
+        for (let i = 0; i < segs; i++) { const r = kmPontoSegmento(p0, l.torres[i], l.torres[i + 1]); if (r.km < d) { d = r.km; idx = r.t > 0.5 ? i + 1 : i; } }
+        if (d <= cfgAl.dAtencao) { perto.push([p0.la, p0.lo, d]); if (!melhor || d < melhor.d) melhor = { d, torre: l.torres[idx].n, p: p0 }; }
+    });
+    if (!melhor) return null;
+    const nivel = melhor.d <= cfgAl.dAlerta ? 'alerta' : 'atencao';
+    const nAl = perto.filter(x => x[2] <= cfgAl.dAlerta).length;
+    const hh = new Date(melhor.p.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return {
+        id: l.id + '|raio', linhaId: l.id, tipo: 'raio', nivel, ref: melhor.torre,
+        titulo: `Raio a ${fmtKm(melhor.d)} da linha`,
+        detalhe: `${perto.length} descarga${perto.length > 1 ? 's' : ''} em até ${cfgAl.dAtencao} km nos últimos ${RAIOS_JAN_ALERTA} min${nAl ? ` (${nAl} em até ${cfgAl.dAlerta} km)` : ''}. Mais próxima perto de ${esc(melhor.torre)}, às ${hh}. Fonte: satélite GOES (posição aproximada, alguns km).`,
+        pos: [melhor.p.la, melhor.p.lo], pontos: perto.slice(0, 60).map(x => [x[0], x[1]])
+    };
+}
+
 // ============================================================
-// Alertas automáticos por linha (queimadas e chuva)
+// Alertas automáticos por linha (queimadas, chuva e raios)
 // ============================================================
 const NIVEL = { alerta: ['Alerta', '#dc2626'], atencao: ['Atenção', '#eab308'] };
 const cfgAl = { dAlerta: 3, dAtencao: 10, chAlerta: 10, chAtencao: 2, som: true };
@@ -741,7 +877,7 @@ function nivelDaLinha(id) {
 }
 function calcularAlertas() {
     const novos = [];
-    estado.linhas.forEach(l => { const q = alertasQueimada(l); if (q) novos.push(q); const c = alertasChuva(l); if (c) novos.push(c); });
+    estado.linhas.forEach(l => { const q = alertasQueimada(l); if (q) novos.push(q); const c = alertasChuva(l); if (c) novos.push(c); const rz = alertasRaio(l); if (rz) novos.push(rz); });
     novos.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'alerta' ? -1 : 1));
     // aviso sonoro: só para alertas novos (ou que subiram de nível) depois da primeira carga
     const chaves = new Set(novos.map(a => a.id + ':' + a.nivel));
@@ -749,7 +885,7 @@ function calcularAlertas() {
     alertasVistos = chaves;
     alertas = novos;
     if (surgiu && !primeiroCalculo && cfgAl.som) tocarAviso();
-    if ((focosAtualizadoEm || chuvaEm) && estado.linhas.length) primeiroCalculo = false;
+    if ((focosAtualizadoEm || chuvaEm || raiosEm) && estado.linhas.length) primeiroCalculo = false;
     renderAlertas(); desenharAlertas(); atualizarPillAlertas(); renderLinhas();
 }
 function tocarAviso() {
@@ -774,21 +910,22 @@ function irParaAlertas() {
 function renderAlertas() {
     const box = document.getElementById('tab-alertas');
     const horas = Number(document.getElementById('janFogo').value) || 1;
-    let html = `<div class="imp-meta" style="margin-bottom:10px">Cálculo automático a partir dos focos de queimada (últimas ${horas} h, INPE) e da chuva medida sobre as linhas (Open-Meteo). Distâncias e limites em Camadas.</div>`;
+    let html = `<div class="imp-meta" style="margin-bottom:10px">Cálculo automático a partir dos focos de queimada (últimas ${horas} h, INPE), da chuva medida sobre as linhas (Open-Meteo) e dos raios detectados por satélite (últimos ${RAIOS_JAN_ALERTA} min, GOES). Distâncias e limites em Camadas.</div>`;
     if (!estado.linhas.length) html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Importe uma linha para acompanhar os alertas.</div>`;
     else if (!alertas.length) html += `<div class="empty"><i class="fa-solid fa-circle-check" style="color:#16a34a"></i>Nenhuma linha em atenção ou alerta agora.${(focosAtualizadoEm || chuvaEm) ? '' : '<br>Carregando dados…'}</div>`;
     alertas.forEach(a => {
         const l = linhaPorId(a.linhaId); if (!l) return;
         const [rot, cor] = NIVEL[a.nivel];
         html += `<div class="card al-card nivel-${a.nivel}"><div class="row"><span class="tag lvl-${a.nivel}">${rot}</span><h4 style="flex:1;min-width:0">${esc(l.nome)}</h4></div>
-            <div style="font-size:12px;font-weight:700;color:#1f2937;margin-top:5px">${a.tipo === 'queimada' ? '🔥' : '🌧️'} ${a.titulo}</div>
+            <div style="font-size:12px;font-weight:700;color:#1f2937;margin-top:5px">${a.tipo === 'queimada' ? '🔥' : (a.tipo === 'raio' ? '⚡' : '🌧️')} ${a.titulo}</div>
             <div class="sub" style="font-size:11.5px">${a.detalhe}</div>
             <div class="acts"><button class="btn btn-blue btn-sm" onclick="verAlerta('${a.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
-            <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}', tipo:'${a.tipo}'})"><i class="fa-solid fa-triangle-exclamation"></i> Registrar ocorrência</button></div></div>`;
+            <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}', tipo:'${a.tipo === 'raio' ? 'descarga' : a.tipo}'})"><i class="fa-solid fa-triangle-exclamation"></i> Registrar ocorrência</button></div></div>`;
     });
     const quando = [];
     if (focosAtualizadoEm) quando.push('focos às ' + focosAtualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     if (chuvaEm) quando.push('chuva às ' + chuvaEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    if (raiosEm) quando.push('raios às ' + raiosEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     if (quando.length) html += `<div class="imp-meta">Última atualização: ${quando.join(' · ')}.</div>`;
     box.innerHTML = html;
 }
@@ -1043,7 +1180,8 @@ function verOcorrencia(id) {
     const c = o.escopo === 'trecho' ? trechoCoords(l, o.torreIni, o.torreFim) : [[l.torres[idxTorre(l, o.torreIni)].la, l.torres[idxTorre(l, o.torreIni)].lo]];
     if (c && c.length) { c.length > 1 ? map.fitBounds(L.latLngBounds(c).pad(0.5), { maxZoom: 15 }) : map.setView(c[0], 14); setTimeout(() => abrirPopupOc(id), 350); }
 }
-function renderTudo() { renderStats(); renderLinhas(); renderOcorrencias(); renderMapa(); if (typeof iniciarAlertas === 'function' && typeof carregarChuvaLinhas === 'function') { carregarChuvaLinhas(false); calcularAlertas(); } }
+function renderTudo() { renderStats(); renderLinhas(); renderOcorrencias(); renderMapa(); if (typeof iniciarAlertas === 'function' && typeof carregarChuvaLinhas === 'function') { carregarChuvaLinhas(false); calcularAlertas(); }
+    if (raiosPendente && estado.linhas.length && typeof alternarRaios === 'function') { raiosPendente = false; alternarRaios(); } }
 
 // ============================================================
 // Dados
