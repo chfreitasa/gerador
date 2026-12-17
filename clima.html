@@ -249,11 +249,11 @@ button { cursor: pointer; }
       <div class="imp-meta" style="margin:0 0 8px 26px" id="satInfo">Imagem de satélite atualizada a cada 10 minutos.</div>
     </div>
     <div class="fly-p" data-p="raios"><div class="fly-t">Descargas atmosféricas</div>
-      <label class="opt"><input type="checkbox" id="chkRaios" checked onchange="alternarRaios()"> <i class="fa-solid fa-bolt" style="color:#d97706"></i> Raios detectados (GOES GLM)</label>
-      <div class="field" style="margin:2px 0 4px 26px"><label for="janRaios">Período</label>
+      <label class="opt"><input type="checkbox" id="chkRaios" checked onchange="alternarRaios()"> <i class="fa-solid fa-bolt" style="color:#d97706"></i> Raios (GOES GLM)</label>
+      <div class="field" style="margin:2px 0 4px 26px"><label for="janRaios">Período dos ícones ⚡</label>
         <select id="janRaios" onchange="alternarRaios()"><option value="5">Últimos 5 minutos</option><option value="15" selected>Últimos 15 minutos</option><option value="30">Últimos 30 minutos</option><option value="60">Última hora</option></select></div>
       <div class="imp-meta" style="margin:0 0 6px 26px" id="raiosInfo">Carregando…</div>
-      <div class="imp-meta">Os pontos mais fortes são os mais recentes. A detecção é por satélite (inclui raios entre nuvens), e a posição pode variar alguns quilômetros.</div>
+      <div class="imp-meta">A mancha colorida mostra onde houve raios na última hora. Os ícones ⚡ aparecem na região das linhas, e os mais recentes são os mais fortes. A detecção é por satélite (inclui raios entre nuvens), e a posição pode variar alguns quilômetros.</div>
     </div>
     <div class="fly-p" data-p="opac"><div class="fly-t">Transparência</div>
       <div class="field" style="margin:2px 0 4px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
@@ -587,7 +587,7 @@ async function alternarSatelite() {
 // Descargas atmosféricas (NOAA GOES GLM, via UW-SSEC RealEarth)
 // ============================================================
 map.createPane('raiosPane'); map.getPane('raiosPane').style.zIndex = 335; map.getPane('raiosPane').style.pointerEvents = 'none';
-const RAIOS_API = 'https://realearth.ssec.wisc.edu/api/products?products=glmgrouppoints';
+const RAIOS_API = 'https://realearth.ssec.wisc.edu/api/products?products=glmgrouppoints,glmgroupdensity';
 let camadasRaios = new Map(), timerRaios = null, raiosToken = 0;
 function tempoRaio(t) { const m = /^(\d{4})(\d{2})(\d{2})\.(\d{2})(\d{2})(\d{2})$/.exec(t); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : null; }
 async function alternarRaios() {
@@ -599,22 +599,21 @@ async function alternarRaios() {
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
         const r = await fetch(RAIOS_API, { signal: ctl.signal }); clearTimeout(to);
         const j = await r.json(); if (meu !== raiosToken) return;
-        const todos = ((j[0] && j[0].times) || []).map(t => ({ t, d: tempoRaio(t) })).filter(x => x.d).sort((a, b) => a.d - b.d);
+        const prod = id => (j.find(x => x.id === id) || {}).times || [];
+        const todos = prod('glmgrouppoints').map(t => ({ t, d: tempoRaio(t) })).filter(x => x.d).sort((a, b) => a.d - b.d);
         if (!todos.length) throw new Error('sem dados');
         const min = +document.getElementById('janRaios').value;
         const fim = todos[todos.length - 1].d.getTime();
-        const passo = min <= 5 ? 1 : (min <= 15 ? 2 : (min <= 30 ? 3 : 5));
-        const sel = todos.filter(x => fim - x.d.getTime() <= min * 60000 && Math.round((fim - x.d.getTime()) / 60000) % passo === 0);
-        const querem = new Map(sel.map(x => [x.t, x]));
-        camadasRaios.forEach((l, t) => { if (!querem.has(t)) { map.removeLayer(l); camadasRaios.delete(t); } });
-        sel.forEach(x => {
-            const idade = (fim - x.d.getTime()) / 60000, op = Math.max(0.3, 1 - idade / (min * 1.1));
-            if (camadasRaios.has(x.t)) { camadasRaios.get(x.t).setOpacity(op); return; }
-            const [dia, hora] = x.t.split('.');
-            const l = L.tileLayer(`https://realearth.ssec.wisc.edu/tiles/glmgrouppoints/${dia}/${hora}/{z}/{x}/{y}.png`, { pane: 'raiosPane', maxNativeZoom: 7, maxZoom: 19, opacity: op, className: 'glm-pt', attribution: 'Raios: NOAA GOES GLM / UW-SSEC RealEarth' }).addTo(map);
-            camadasRaios.set(x.t, l);
-        });
-        raiosUltimo = new Date(fim); raiosInfoBase = `Último dado às ${raiosUltimo.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (hora local) · últimos ${min} min. Atualiza sozinha.`;
+        // Área de incidência: UMA imagem só (densidade da última hora), para não sobrecarregar o servidor de imagens
+        const dens = prod('glmgroupdensity').map(t => ({ t, d: tempoRaio(t) })).filter(x => x.d).sort((a, b) => a.d - b.d).pop();
+        if (dens) {
+            camadasRaios.forEach((l, t) => { if (t !== dens.t) { map.removeLayer(l); camadasRaios.delete(t); } });
+            if (!camadasRaios.has(dens.t)) {
+                const [dia, hora] = dens.t.split('.');
+                camadasRaios.set(dens.t, L.tileLayer(`https://realearth.ssec.wisc.edu/tiles/glmgroupdensity/${dia}/${hora}/{z}/{x}/{y}.png`, { pane: 'raiosPane', maxNativeZoom: 7, maxZoom: 19, opacity: 0.7, attribution: 'Raios: NOAA GOES GLM / UW-SSEC RealEarth' }).addTo(map));
+            }
+        }
+        raiosUltimo = new Date(fim); raiosInfoBase = `Último dado às ${raiosUltimo.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (hora local). Área colorida: incidência na última hora. Ícones ⚡ perto das linhas: últimos ${min} min. Atualiza sozinha.`;
         info.textContent = raiosInfoBase;
         atualizarPontosRaios(todos.filter(x => fim - x.d.getTime() <= Math.max(RAIOS_JAN_ALERTA, min) * 60000), meu);
         timerRaios = setInterval(() => { if (!document.hidden && document.getElementById('chkRaios').checked) alternarRaios(); }, 2 * 60 * 1000);
@@ -646,6 +645,8 @@ async function lerPontosTile(blob, tx, ty) {
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, 256, 256);
     if (bmp.close) bmp.close();
     const d = g.getImageData(0, 0, 256, 256).data;
+    let opacos = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) opacos++;
+    if (opacos > 20000) throw new Error('imagem de erro da fonte');
     const vis = new Uint8Array(65536), pts = [];
     for (let i = 0; i < 65536; i++) {
         if (vis[i] || d[i * 4 + 3] < 100) continue;
