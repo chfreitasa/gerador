@@ -131,6 +131,14 @@ button { cursor: pointer; }
 .pop .acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .wx { min-height: 74px; margin-top: 8px; padding: 8px; background: var(--alupar-blue-light); border-radius: 8px; font-size: 11.5px; }
 .wx b { color: var(--alupar-blue); }
+.map-ctl { position: absolute; left: 12px; top: 86px; z-index: 950; width: 262px; max-height: calc(100% - 300px); background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.2); display: flex; flex-direction: column; overflow: hidden; }
+.map-ctl-h { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 12px; border: 0; background: var(--alupar-blue); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: left; }
+.map-ctl-h .fa-chevron-up { margin-left: auto; transition: transform .2s; }
+.map-ctl.fechado .map-ctl-h .fa-chevron-up { transform: rotate(180deg); }
+.map-ctl-b { padding: 4px 12px 10px; overflow-y: auto; }
+.map-ctl.fechado .map-ctl-b { display: none; }
+.map-ctl .opt { padding: 3px 0; } .map-ctl .section-t { margin: 10px 0 4px; }
+.map-ctl .imp-meta { font-size: 10.5px; }
 .map-legend { position: absolute; left: 12px; bottom: 26px; z-index: 900; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 11px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
 .map-legend .legend-row { padding: 2px 0; font-size: 11px; }
 .pick-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1100; background: var(--alupar-blue); color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; display: none; align-items: center; gap: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
@@ -203,29 +211,10 @@ button { cursor: pointer; }
 <main class="workspace">
   <div id="map" aria-label="Mapa do Brasil com as linhas de transmissão"></div>
   <div class="pick-banner" id="pickBanner"><i class="fa-solid fa-hand-pointer"></i><span id="pickTxt"></span><button class="btn btn-ghost btn-sm" onclick="cancelarPick()">Cancelar</button></div>
-  <div class="map-legend" id="mapLegend">
-    <div class="legend-row"><span class="ico"><span style="width:9px;height:9px;border-radius:50%;background:#183482;border:1.5px solid #fff;box-shadow:0 0 0 1px #183482;display:inline-block"></span></span>Torre</div>
-    <div class="legend-row"><span class="ico"><span class="mk-emenda" style="width:20px;height:20px;display:inline-block"></span></span>Torre com emenda de OPGW</div>
-    <div class="legend-row"><span class="ico"><span style="width:16px;height:16px;border-radius:50%;border:2.5px solid #d32f2f;display:inline-block;background:#fff"></span></span>Ocorrência em torre</div>
-    <div class="legend-row"><span class="ico"><span style="width:20px;height:5px;border-radius:3px;background:#d32f2f;opacity:.6;display:inline-block"></span></span>Ocorrência em trecho</div>
-    <div class="legend-row"><span class="ico"><span style="width:12px;height:12px;border-radius:50%;background:#ef4444;border:1.5px solid #7f1d1d;display:inline-block"></span></span>Foco de queimada (recente)</div>
-    <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#eab308;display:inline-block"></span></span>Linha em atenção</div>
-    <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#dc2626;display:inline-block"></span></span>Linha em alerta</div>
-  </div>
-
-  <aside class="panel" id="panel">
-    <div class="stats" id="stats"></div>
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="linhas" onclick="abrirAba('linhas')"><i class="fa-solid fa-bolt"></i> Linhas</button>
-      <button class="tab" data-tab="alertas" onclick="abrirAba('alertas')"><i class="fa-solid fa-bell"></i> Alertas<span class="badge" id="badgeAl" style="display:none">0</span></button>
-      <button class="tab" data-tab="ocorrencias" onclick="abrirAba('ocorrencias')"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrências<span class="badge" id="badgeOc" style="display:none">0</span></button>
-      <button class="tab" data-tab="camadas" onclick="abrirAba('camadas')"><i class="fa-solid fa-layer-group"></i> Camadas</button>
-    </div>
-    <div class="tab-body active" id="tab-linhas"></div>
-    <div class="tab-body" id="tab-alertas"></div>
-    <div class="tab-body" id="tab-ocorrencias"></div>
-    <div class="tab-body" id="tab-camadas">
-      <div class="section-t" style="margin-top:0">Mapa base</div>
+  <div class="map-ctl" id="mapCtl">
+    <button type="button" class="map-ctl-h" id="mapCtlH" onclick="alternarCtl()" aria-expanded="true"><i class="fa-solid fa-layer-group"></i> Camadas <i class="fa-solid fa-chevron-up" id="mapCtlSeta"></i></button>
+    <div class="map-ctl-b" id="mapCtlB">
+      <div class="section-t" style="margin-top:2px">Mapa base</div>
       <label class="opt"><input type="radio" name="base" value="osm" checked onchange="trocarBase(this.value)"> Mapa (OpenStreetMap)</label>
       <label class="opt"><input type="radio" name="base" value="sat" onchange="trocarBase(this.value)"> Satélite (Esri)</label>
       <label class="opt"><input type="radio" name="base" value="claro" onchange="trocarBase(this.value)"> Mapa claro (Carto)</label>
@@ -243,14 +232,40 @@ button { cursor: pointer; }
       <label class="opt"><input type="radio" name="sat" value="ir" onchange="alternarSatelite()"> Infravermelho (topos de nuvem frios)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="satInfo">Imagem de satélite atualizada a cada 10 minutos.</div>
       <div class="field" style="margin:2px 0 8px 26px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
-      <div class="section-t">Regras dos alertas automáticos</div>
+    </div>
+  </div>
+  <div class="map-legend" id="mapLegend">
+    <div class="legend-row"><span class="ico"><span style="width:9px;height:9px;border-radius:50%;background:#183482;border:1.5px solid #fff;box-shadow:0 0 0 1px #183482;display:inline-block"></span></span>Torre</div>
+    <div class="legend-row"><span class="ico"><span class="mk-emenda" style="width:20px;height:20px;display:inline-block"></span></span>Torre com emenda de OPGW</div>
+    <div class="legend-row"><span class="ico"><span style="width:16px;height:16px;border-radius:50%;border:2.5px solid #d32f2f;display:inline-block;background:#fff"></span></span>Ocorrência em torre</div>
+    <div class="legend-row"><span class="ico"><span style="width:20px;height:5px;border-radius:3px;background:#d32f2f;opacity:.6;display:inline-block"></span></span>Ocorrência em trecho</div>
+    <div class="legend-row"><span class="ico"><span style="width:12px;height:12px;border-radius:50%;background:#ef4444;border:1.5px solid #7f1d1d;display:inline-block"></span></span>Foco de queimada (recente)</div>
+    <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#eab308;display:inline-block"></span></span>Linha em atenção</div>
+    <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#dc2626;display:inline-block"></span></span>Linha em alerta</div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div class="stats" id="stats"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="linhas" onclick="abrirAba('linhas')"><i class="fa-solid fa-bolt"></i> Linhas</button>
+      <button class="tab" data-tab="alertas" onclick="abrirAba('alertas')"><i class="fa-solid fa-bell"></i> Alertas<span class="badge" id="badgeAl" style="display:none">0</span></button>
+      <button class="tab" data-tab="ocorrencias" onclick="abrirAba('ocorrencias')"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrências<span class="badge" id="badgeOc" style="display:none">0</span></button>
+      <button class="tab" data-tab="camadas" onclick="abrirAba('camadas')"><i class="fa-solid fa-gear"></i> Configurações</button>
+    </div>
+    <div class="tab-body active" id="tab-linhas"></div>
+    <div class="tab-body" id="tab-alertas"></div>
+    <div class="tab-body" id="tab-ocorrencias"></div>
+    <div class="tab-body" id="tab-camadas">
+      <div class="section-t" style="margin-top:0">Regras dos alertas automáticos</div>
+      <div class="imp-meta" id="cfgAviso" style="margin:0 0 8px"></div>
       <div class="cfg-grid">
         <div class="field"><label for="cfgDAlerta">Queimada: Alerta até (km)</label><input type="number" id="cfgDAlerta" min="0.5" max="100" step="0.5" oninput="salvarCfgAlertas()"></div>
         <div class="field"><label for="cfgDAtencao">Queimada: Atenção até (km)</label><input type="number" id="cfgDAtencao" min="1" max="200" step="0.5" oninput="salvarCfgAlertas()"></div>
         <div class="field"><label for="cfgChAlerta">Chuva: Alerta a partir de (mm)</label><input type="number" id="cfgChAlerta" min="1" max="200" step="1" oninput="salvarCfgAlertas()"></div>
         <div class="field"><label for="cfgChAtencao">Chuva: Atenção a partir de (mm)</label><input type="number" id="cfgChAtencao" min="0.5" max="200" step="0.5" oninput="salvarCfgAlertas()"></div>
       </div>
-      <label class="opt"><input type="checkbox" id="chkSom" checked onchange="salvarCfgAlertas()"> Tocar um aviso sonoro em novos alertas</label>
+      <div class="section-t">Preferências neste computador</div>
+      <label class="opt"><input type="checkbox" id="chkSom" checked onchange="salvarSom()"> Tocar um aviso sonoro em novos alertas</label>
       <div class="section-t">Exibição</div>
       <label class="opt"><input type="checkbox" id="chkTorres" checked onchange="renderMapa()"> Mostrar torres</label>
       <label class="opt"><input type="checkbox" id="chkLegenda" checked onchange="document.getElementById('mapLegend').style.display = this.checked ? '' : 'none'"> Mostrar legenda no mapa</label>
@@ -365,6 +380,7 @@ const API_URL = 'https://plataforma.nordeste.workers.dev';
     } catch (e) { if (e.message === 'Sem acesso') throw e; }
 })();
 
+const ehMaster = (sessionStorage.getItem('etb_role') || 'user').toLowerCase() === 'master';
 const ehAdmin = ['admin', 'master'].includes((sessionStorage.getItem('etb_role') || 'user').toLowerCase());
 function voltarAoPortal() { location.href = 'index.html#portal'; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -542,7 +558,14 @@ async function alternarSatelite() {
 // ============================================================
 const NIVEL = { alerta: ['Alerta', '#dc2626'], atencao: ['Atenção', '#eab308'] };
 const cfgAl = { dAlerta: 3, dAtencao: 10, chAlerta: 10, chAtencao: 2, som: true };
-try { const s = JSON.parse(localStorage.getItem('geolt_alertas') || 'null'); if (s && typeof s === 'object') Object.keys(cfgAl).forEach(k => { if (s[k] != null) cfgAl[k] = s[k]; }); } catch (e) { /* sem armazenamento */ }
+try { const v = localStorage.getItem('geolt_som'); if (v !== null) cfgAl.som = v === '1'; } catch (e) { /* sem armazenamento */ }
+// Regras vindas do servidor (só o admin master altera)
+function aplicarConfigServidor(c) {
+    const a = c && c.alertas; if (!a || typeof a !== 'object') return;
+    let mudou = false;
+    ['dAlerta', 'dAtencao', 'chAlerta', 'chAtencao'].forEach(k => { const v = Number(a[k]); if (isFinite(v) && cfgAl[k] !== v) { cfgAl[k] = v; mudou = true; } });
+    if (mudou) { if (!/^cfg/.test((document.activeElement || {}).id || '')) preencherCfg(); if (typeof calcularAlertas === 'function') calcularAlertas(); }
+}
 let alertas = [], chuvaPts = [], chuvaEm = null, chuvaChave = '', timerChuvaLn = null, alertasVistos = new Set(), primeiroCalculo = true;
 map.createPane('alertas'); map.getPane('alertas').style.zIndex = 390;
 const rendAl = L.canvas({ pane: 'alertas', padding: 0.5 });
@@ -551,15 +574,37 @@ function preencherCfg() {
     document.getElementById('cfgDAlerta').value = cfgAl.dAlerta; document.getElementById('cfgDAtencao').value = cfgAl.dAtencao;
     document.getElementById('cfgChAlerta').value = cfgAl.chAlerta; document.getElementById('cfgChAtencao').value = cfgAl.chAtencao;
     document.getElementById('chkSom').checked = !!cfgAl.som;
+    ['cfgDAlerta', 'cfgDAtencao', 'cfgChAlerta', 'cfgChAtencao'].forEach(id => { document.getElementById(id).disabled = !ehMaster; });
+    document.getElementById('cfgAviso').textContent = ehMaster ? 'Estas regras valem para todos os usuários do GeoLT.' : 'Somente o administrador master pode alterar estas regras. Elas valem para todos os usuários.';
 }
+let timerCfg = null;
 function salvarCfgAlertas() {
+    if (!ehMaster) return;
     const n = (id, min, max, def) => { const v = parseFloat(document.getElementById(id).value); return isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
     cfgAl.dAlerta = n('cfgDAlerta', 0.5, 100, 3); cfgAl.dAtencao = Math.max(cfgAl.dAlerta, n('cfgDAtencao', 1, 200, 10));
     cfgAl.chAlerta = n('cfgChAlerta', 1, 200, 10); cfgAl.chAtencao = Math.min(cfgAl.chAlerta, n('cfgChAtencao', 0.5, 200, 2));
-    cfgAl.som = document.getElementById('chkSom').checked;
-    try { localStorage.setItem('geolt_alertas', JSON.stringify(cfgAl)); } catch (e) { /* ok */ }
     calcularAlertas();
+    clearTimeout(timerCfg);
+    timerCfg = setTimeout(async () => {
+        try { await api('/api/clima/config', { alertas: { dAlerta: cfgAl.dAlerta, dAtencao: cfgAl.dAtencao, chAlerta: cfgAl.chAlerta, chAtencao: cfgAl.chAtencao } }); toast('Regras dos alertas salvas para todos os usuários.', 'ok'); }
+        catch (e) { toast(e.message, 'err'); }
+    }, 900);
 }
+function salvarSom() {
+    cfgAl.som = document.getElementById('chkSom').checked;
+    try { localStorage.setItem('geolt_som', cfgAl.som ? '1' : '0'); } catch (e) { /* ok */ }
+}
+function alternarCtl() {
+    const c = document.getElementById('mapCtl'); const fechado = c.classList.toggle('fechado');
+    document.getElementById('mapCtlH').setAttribute('aria-expanded', String(!fechado));
+    try { localStorage.setItem('geolt_ctl', fechado ? '0' : '1'); } catch (e) { /* ok */ }
+}
+(function () {
+    const c = document.getElementById('mapCtl'); if (!c) return;
+    L.DomEvent.disableClickPropagation(c); L.DomEvent.disableScrollPropagation(c);
+    let aberto = window.innerWidth > 900; try { const v = localStorage.getItem('geolt_ctl'); if (v !== null) aberto = v === '1'; } catch (e) { /* ok */ }
+    if (!aberto) { c.classList.add('fechado'); document.getElementById('mapCtlH').setAttribute('aria-expanded', 'false'); }
+})();
 // distância (km) de um ponto a um segmento, em projeção local
 function kmPontoSegmento(p, a, b) {
     const k = Math.cos(p.la * Math.PI / 180);
@@ -815,7 +860,7 @@ function abrirPopupTorre(linhaId, nome) {
         <div class="acts">
           <button class="btn btn-amber btn-sm" onclick="abrirOcorrencia({linhaId:${a},torreIni:${n},escopo:'torre'})"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrência</button>
           <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:${a},torreIni:${n},escopo:'trecho'})"><i class="fa-solid fa-route"></i> Trecho a partir daqui</button>
-          <button class="btn btn-line btn-sm" onclick="alternarEmenda(${a},${n},${t.e ? 0 : 1})"><i class="fa-solid fa-diamond"></i> ${t.e ? 'Remover' : 'Marcar'} emenda OPGW</button>
+          ${t.e && !ehMaster ? '' : `<button class="btn btn-line btn-sm" onclick="alternarEmenda(${a},${n},${t.e ? 0 : 1})"><i class="fa-solid fa-diamond"></i> ${t.e ? 'Remover' : 'Marcar'} emenda OPGW</button>`}
         </div></div>`;
     L.popup({ maxWidth: 300 }).setLatLng([t.la, t.lo]).setContent(html).openOn(map);
     carregarTempo(t.la, t.lo);
@@ -884,7 +929,7 @@ function renderLinhas() {
             <button class="btn btn-line btn-sm" onclick="abrirEmendas('${l.id}')"><i class="fa-solid fa-diamond"></i> Emendas OPGW</button>
             <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}'})"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrência</button>
             <button class="btn btn-line btn-sm" onclick="abrirHistorico('${l.id}')"><i class="fa-solid fa-clock-rotate-left"></i> Histórico</button>
-            ${ehAdmin ? `<button class="btn btn-danger btn-sm" onclick="excluirLinha('${l.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
+            ${ehMaster ? `<button class="btn btn-danger btn-sm" onclick="excluirLinha('${l.id}')" title="Excluir linha (somente master)"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
     });
     box.innerHTML = html;
 }
@@ -931,6 +976,7 @@ async function carregar(primeira) {
         if (sig === assinatura) return;
         assinatura = sig;
         estado = { linhas: d.linhas || [], ocorrencias: d.ocorrencias || [] };
+        aplicarConfigServidor(d.config);
         const ids = new Set(estado.linhas.map(l => l.id));
         [...visiveis].forEach(id => { if (!ids.has(id)) visiveis.delete(id); });
         estado.linhas.forEach(l => { if (primeira || !jaVistas.has(l.id)) visiveis.add(l.id); jaVistas.add(l.id); });
@@ -1072,8 +1118,8 @@ function abrirEmendas(id) {
 function renderEmenda() {
     const q = document.getElementById('emBusca').value.trim().toLowerCase();
     const lista = emLinha.torres.filter(t => !q || t.n.toLowerCase().includes(q)).slice(0, 600);
-    document.getElementById('emLista').innerHTML = lista.map(t => `<label><input type="checkbox" ${emMarcadas.has(t.n) ? 'checked' : ''} data-n="${esc(t.n)}" onchange="marcarEm(this)"> Torre ${esc(t.n)}</label>`).join('') || '<div class="empty">Nenhuma torre encontrada.</div>';
-    document.getElementById('emCont').textContent = `${emMarcadas.size} torre(s) com emenda selecionada(s)` + (emLinha.torres.length > 600 && !q ? ' — use a busca para achar outras torres' : '');
+    document.getElementById('emLista').innerHTML = lista.map(t => `<label><input type="checkbox" ${emMarcadas.has(t.n) ? 'checked' : ''} ${t.e && !ehMaster ? 'disabled' : ''} data-n="${esc(t.n)}" onchange="marcarEm(this)"> Torre ${esc(t.n)}</label>`).join('') || '<div class="empty">Nenhuma torre encontrada.</div>';
+    document.getElementById('emCont').textContent = `${emMarcadas.size} torre(s) com emenda selecionada(s)` + (!ehMaster ? ' — só o administrador master remove emendas' : '') + (emLinha.torres.length > 600 && !q ? ' — use a busca para achar outras torres' : '');
 }
 function filtrarEmenda() { renderEmenda(); }
 function marcarEm(el) { if (el.checked) emMarcadas.add(el.dataset.n); else emMarcadas.delete(el.dataset.n); document.getElementById('emCont').textContent = `${emMarcadas.size} torre(s) com emenda selecionada(s)`; }
@@ -1082,7 +1128,7 @@ async function salvarEmendas() {
     const add = [...emMarcadas].filter(n => !antes.has(n)), rem = [...antes].filter(n => !emMarcadas.has(n));
     try {
         if (add.length) await api('/api/clima/emenda', { linhaId: emLinha.id, torres: add, e: 1 });
-        if (rem.length) await api('/api/clima/emenda', { linhaId: emLinha.id, torres: rem, e: 0 });
+        if (rem.length && ehMaster) await api('/api/clima/emenda', { linhaId: emLinha.id, torres: rem, e: 0 });
         toast('Emendas de OPGW atualizadas.', 'ok'); fecharModal('mdEmenda'); await recarregarForcado();
     } catch (e) { toast(e.message, 'err'); }
 }
