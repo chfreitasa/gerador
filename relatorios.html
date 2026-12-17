@@ -5416,6 +5416,7 @@
                                     </div>
                                 </div>
                             ` : ''}
+                            ${c.supPerda === 'SIM' ? `
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[11px] font-semibold text-slate-700">c) O momento da perda poderá ser coordenado com COS/COR/COT e ONS?</span>
                                 <div class="flex gap-1">
@@ -5423,6 +5424,7 @@
                                     ${corBtn('supCoordenado', 'NÃO', 'NÃO')}
                                 </div>
                             </div>
+                            ` : ''}
                         </div>
 
                         <!-- Sistema de Proteção -->
@@ -5441,6 +5443,7 @@
                                     <input type="text" value="${escapeHtml(c.protQuais)}" oninput="pexSetCorC('protQuais', this.value, false)" placeholder="Ex: Proteção Principal 87L / 21..." class="w-full rounded border border-amber-300 bg-white px-2 py-1 text-[11px] outline-none">
                                 </div>
                             ` : ''}
+                            ${c.protBloquear === 'SIM' ? `
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[11px] font-semibold text-slate-700">c) O bloqueio do(s) trip(s) acarreta descoordenação de proteção?</span>
                                 <div class="flex gap-1">
@@ -5448,6 +5451,7 @@
                                     ${corBtn('protDescoordenacao', 'NÃO', 'NÃO')}
                                 </div>
                             </div>
+                            ` : ''}
                         </div>
 
                         <!-- Equipamentos -->
@@ -5466,6 +5470,7 @@
                                     <input type="text" value="${escapeHtml(c.equipQuais)}" oninput="pexSetCorC('equipQuais', this.value, false)" placeholder="Ex: Disjuntor 35F1, LT 500 kV..." class="w-full rounded border border-amber-300 bg-white px-2 py-1 text-[11px] outline-none">
                                 </div>
                             ` : ''}
+                            ${c.equipRiscoDeslig === 'SIM' ? `
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[11px] font-semibold text-slate-700">c) O momento do risco poderá ser coordenado com COS/COR/COT e ONS?</span>
                                 <div class="flex gap-1">
@@ -5473,6 +5478,7 @@
                                     ${corBtn('equipCoordenado', 'NÃO', 'NÃO')}
                                 </div>
                             </div>
+                            ` : ''}
                         </div>
 
                         <!-- Outras Informações -->
@@ -7660,6 +7666,7 @@
                     </tr>
                 `);
             }
+            if (c.supPerda === 'SIM') {
             rows.push(`
                 <tr>
                     <td class="pex-lbl">c) O momento da perda de supervisão poderá ser coordenado com COS/COR/COT e ONS?</td>
@@ -7669,6 +7676,7 @@
                     </td>
                 </tr>
             `);
+            }
 
             // Sistema de Proteção
             rows.push(`<tr><td colspan="3" class="pex-subhdr">Sistema de Proteção</td></tr>`);
@@ -7684,6 +7692,7 @@
             if (c.protBloquear === 'SIM' && (c.protQuais || '').trim()) {
                 rows.push(`<tr><td colspan="3" class="pex-val"><strong>b) Proteção(ões) a bloquear:</strong> ${escapeHtml(c.protQuais.trim())}</td></tr>`);
             }
+            if (c.protBloquear === 'SIM') {
             rows.push(`
                 <tr>
                     <td class="pex-lbl">c) O bloqueio do(s) trip(s) acarreta descoordenação de proteção?</td>
@@ -7693,6 +7702,7 @@
                     </td>
                 </tr>
             `);
+            }
 
             // Equipamentos
             rows.push(`<tr><td colspan="3" class="pex-subhdr">Equipamentos</td></tr>`);
@@ -7708,6 +7718,7 @@
             if (c.equipRiscoDeslig === 'SIM' && (c.equipQuais || '').trim()) {
                 rows.push(`<tr><td colspan="3" class="pex-val"><strong>b) Equipamentos / FTs em risco:</strong> ${escapeHtml(c.equipQuais.trim())}</td></tr>`);
             }
+            if (c.equipRiscoDeslig === 'SIM') {
             rows.push(`
                 <tr>
                     <td class="pex-lbl">c) O momento do risco de desligamento poderá ser coordenado com COS/COR/COT e ONS?</td>
@@ -7717,6 +7728,7 @@
                     </td>
                 </tr>
             `);
+            }
 
             // Outras Informações
             rows.push(`<tr><td colspan="3" class="pex-subhdr">Outras Informações</td></tr>`);
