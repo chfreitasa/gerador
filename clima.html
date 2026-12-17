@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#183482">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://gibs.earthdata.nasa.gov; connect-src 'self' https://plataforma.nordeste.workers.dev https://api.open-meteo.com https://terrabrasilis.dpi.inpe.br; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://gibs.earthdata.nasa.gov; connect-src 'self' https://plataforma.nordeste.workers.dev https://api.open-meteo.com https://terrabrasilis.dpi.inpe.br; base-uri 'none'; form-action 'none'">
 <title>Alupar Regional Nordeste — Linhas de Transmissão - GeoLT</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff' stroke='%23183482' stroke-width='4'/%3E%3Crect x='14' y='8' width='36' height='6' rx='3' fill='%232ea843'/%3E%3Ctext x='32' y='52' font-family='Segoe UI, Arial, sans-serif' font-size='44' font-weight='900' fill='%23183482' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -227,7 +227,7 @@ button { cursor: pointer; }
     <div class="fly-p" data-p="base"><div class="fly-t">Mapa base</div>
       <label class="opt"><input type="radio" name="base" value="osm" checked onchange="trocarBase(this.value)"> Mapa (OpenStreetMap)</label>
       <label class="opt"><input type="radio" name="base" value="sat" onchange="trocarBase(this.value)"> Satélite (Esri)</label>
-      <label class="opt"><input type="radio" name="base" value="claro" onchange="trocarBase(this.value)"> Mapa claro (Carto)</label>
+      <label class="opt"><input type="radio" name="base" value="claro" onchange="trocarBase(this.value)"> Mapa claro (Esri)</label>
     </div>
     <div class="fly-p" data-p="fogo"><div class="fly-t">Focos de queimadas</div>
       <label class="opt"><input type="checkbox" id="chkFogo" checked onchange="alternarFogo()"> <i class="fa-solid fa-fire" style="color:#dc2626"></i> Focos de queimadas (INPE)</label>
@@ -442,13 +442,17 @@ const idxTorre = (l, n) => l.torres.findIndex(t => t.n === n);
 // ============================================================
 const map = L.map('map', { zoomControl: true, preferCanvas: true, worldCopyJump: false, minZoom: 3 });
 map.fitBounds([[-33.8, -73.9], [5.3, -34.8]]);
+map.createPane('rotulosBase'); map.getPane('rotulosBase').style.zIndex = 250; map.getPane('rotulosBase').style.pointerEvents = 'none';
 const bases = {
     osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagem © Esri' }),
-    claro: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' })
+    claro: L.layerGroup([
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'Mapa © Esri' }),
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, pane: 'rotulosBase' })
+    ])
 };
 let baseAtual = bases.osm.addTo(map);
-function trocarBase(k) { map.removeLayer(baseAtual); baseAtual = bases[k].addTo(map); baseAtual.bringToBack(); }
+function trocarBase(k) { map.removeLayer(baseAtual); baseAtual = bases[k].addTo(map); if (baseAtual.bringToBack) baseAtual.bringToBack(); else baseAtual.eachLayer(l => { if (l.bringToBack && !l.options.pane) l.bringToBack(); }); }
 
 // Camadas NASA GIBS
 let camadaFogo = null, camadaChuva = null, opac = 0.8, focosCache = [], timerFogo = null, timerChuva = null;
