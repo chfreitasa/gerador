@@ -2537,6 +2537,28 @@
         };
         const FLUXO_ROTULO_CURTO = { rev1: '1º Revisor', rev2: '2º Revisor', seg: 'Segurança', coord: 'Coordenador' };
 
+        // Nome exibido sob cada etapa: o do fluxo em andamento ou o escolhido pelo elaborador
+        function nomeEtapaFluxo(chave, f) {
+            const et = f ? (f.etapas || []).find(e => e.chave === chave) : null;
+            if (et && et.nome) return et.nome;
+            if (chave === 'coord') return COORDENADOR_FIXO_NOME;
+            const lg = String((currentReport.fluxoSel && currentReport.fluxoSel[chave]) || '').toLowerCase();
+            const u = lg ? (listaUsuariosSistema || []).find(x => String(x.login).toLowerCase() === lg) : null;
+            if (u) return u.label || u.login;
+            return chave === 'seg' ? 'Setor SSO' : '';
+        }
+        function fluxoPodeEscolher() {
+            const f = fluxoDe(currentReport);
+            const status = f ? f.status : '';
+            if (status && status !== 'ajustes') return false;
+            return !currentReport.id || !!podeEditarOuExcluirRelatorio(currentReport);
+        }
+        window.fluxoEscolherNoPopup = function (chave, valor) {
+            fluxoSelecionar(chave, valor);
+            renderFluxoTrilha();
+            if (typeof atualizarPexRevAuto === 'function') atualizarPexRevAuto();
+        };
+
         function renderFluxoTrilha() {
             const box = document.getElementById('flow-track');
             if (!box) return;
@@ -2563,6 +2585,7 @@
                 html += `<button type="button" role="listitem" onclick="abrirPopupFluxo(${i})" title="${escapeHtml(FLUXO_ROTULO_CURTO[et.chave] || '')}: clique para ver detalhes" aria-label="${escapeHtml(FLUXO_ROTULO_CURTO[et.chave] || '')}" class="flex flex-col items-center gap-0.5 shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600 rounded-lg px-1">
                             <span class="w-7 h-7 rounded-full border-2 flex items-center justify-center transition ${circ}">${icone}</span>
                             <span class="text-[9px] font-bold leading-none ${txt}">${escapeHtml(FLUXO_ROTULO_CURTO[et.chave] || '')}</span>
+                            <span class="text-[9px] leading-none max-w-[76px] truncate ${nomeEtapaFluxo(et.chave, f) ? 'text-slate-700 font-semibold' : 'text-slate-400'}" title="${escapeHtml(nomeEtapaFluxo(et.chave, f) || 'A definir')}">${escapeHtml(nomeEtapaFluxo(et.chave, f) || 'A definir')}</span>
                          </button>`;
             });
             const ok = status === 'aprovado';
@@ -2573,6 +2596,7 @@
                      </button>`;
             html += '</div>';
             if (ui && ui.botao) html += `<button type="button" onclick="abrirPopupAcoesFluxo()" title="${escapeHtml(ui.botao.label)}" class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition ${tons[ui.botao.tom] || tons.slate}"><i class="fa-solid ${ui.botao.icone}"></i><span class="hidden 2xl:inline">${escapeHtml(ui.botao.label)}</span></button>`;
+            if (!status && fluxoPodeEscolher()) html += '<span class="hidden lg:block text-[10px] font-semibold text-[#1B3888] shrink-0 max-w-[150px] leading-tight">Clique em cada etapa para escolher o revisor</span>';
             html += '</div>';
             box.innerHTML = html;
         }
@@ -2631,9 +2655,16 @@
                     : base === 'coord' ? (et.nome || COORDENADOR_FIXO_NOME)
                     : (et.nome || (currentReport.fluxoSel && currentReport.fluxoSel[base] ? (listaUsuariosSistema.find(u => String(u.login).toLowerCase() === currentReport.fluxoSel[base]) || {}).label : '') || 'A definir pelo elaborador');
                 const por = String(et.por || '').replace(/\s*\([^)]*\)\s*$/, '');
+                calcularFluxoUi(); // garante o estado da seleção
+                const escolher = base !== 'coord' && fluxoPodeEscolher();
+                const seletor = escolher ? `<div class="mb-3"><label class="block text-[11px] font-bold text-slate-700 mb-1">${base === 'seg' ? 'Revisor de Segurança (opcional)' : 'Escolha o ' + escapeHtml(FLUXO_ROTULO_CURTO[base])}</label>
+                        <select id="flow-pop-sel" onchange="fluxoEscolherNoPopup('${base}', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios(base)}</select>
+                        <p class="mt-1 text-[10px] text-slate-500">A escolha vale quando o documento for salvo no repositório e enviado para aprovação.</p>
+                        <button type="button" onclick="fecharPopupFluxo()" class="mt-2 px-3 py-1.5 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-xs font-bold">Concluir</button></div>` : '';
                 corpo = `
+                    ${seletor}
                     <dl class="space-y-2">
-                        ${linhaInfo('Responsável', escapeHtml(quem))}
+                        ${escolher ? '' : linhaInfo('Responsável', escapeHtml(quem))}
                         ${linhaInfo('Situação', escapeHtml(situacao))}
                         ${linhaInfo('Ação desta etapa', escapeHtml(FLUXO_TEXTO_ETAPA[base] || ''))}
                         ${et.em ? linhaInfo(et.status === 'ajustes' ? 'Ajustes solicitados por' : 'Decisão registrada por', `${escapeHtml(por)} em ${escapeHtml(fmtDataFluxo(et.em))}`) : ''}
@@ -2708,20 +2739,9 @@
                     : '';
                 acoes += `
                     ${avisoAjustes}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div><label class="block text-[11px] font-bold text-slate-700 mb-1">1º Revisor</label>
-                            <select id="flow-sel-rev1" onchange="fluxoSelecionar('rev1', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('rev1')}</select></div>
-                        <div><label class="block text-[11px] font-bold text-slate-700 mb-1">2º Revisor</label>
-                            <select id="flow-sel-rev2" onchange="fluxoSelecionar('rev2', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('rev2')}</select></div>
-                        <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Setor de Segurança (SSO)</label>
-                            <select id="flow-sel-seg" onchange="fluxoSelecionar('seg', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('seg')}</select></div>
-                        <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Coordenador</label>
-                            <select id="flow-sel-coord" onchange="fluxoSelecionar('coord', this.value)" disabled title="Coordenador fixo" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios('coord')}</select></div>
-                    </div>
-                    
                     ${status === 'ajustes'
                         ? `<button type="button" id="btn-flow-enviar" onclick="enviarFluxoAprovacao()" class="px-3.5 py-2 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-paper-plane"></i><span>Reenviar para aprovação</span></button>`
-                        : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Selecione os revisores (o coordenador é fixo): ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
+                        : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Clique em cada etapa do fluxo para escolher o revisor (o coordenador é fixo): ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
             } else {
                 acoes += '<p class="text-[11px] text-slate-600">O envio para aprovação é feito pelo elaborador do documento.</p>';
             }
@@ -2740,7 +2760,7 @@
             else if (status === 'em_andamento' && (ehAutor || ehAdmin)) botao = { label: 'Gerenciar fluxo', tom: 'slate', icone: 'fa-sliders' };
             else if (status === 'aprovado' && minhaLeituraFluxo(currentReport) && minhaLeituraFluxo(currentReport).status === 'pendente') botao = { label: 'Confirmar leitura', tom: 'amber', icone: 'fa-book-open-reader' };
             else if (status === 'aprovado' && ehAdmin) botao = { label: 'Reabrir documento', tom: 'slate', icone: 'fa-lock-open' };
-            else if ((!status || status === 'ajustes') && ehAutor) botao = { label: status === 'ajustes' ? 'Reenviar para aprovação' : 'Definir aprovadores', tom: 'navy', icone: status === 'ajustes' ? 'fa-paper-plane' : 'fa-user-check' };
+            else if (status === 'ajustes' && ehAutor) botao = { label: 'Reenviar para aprovação', tom: 'navy', icone: 'fa-paper-plane' };
             else if (f && f.historico && f.historico.length) botao = { label: 'Histórico', tom: 'slate', icone: 'fa-clock-rotate-left' };
             return { html: `${acoes}${hist}`, selo, botao, status };
         }
