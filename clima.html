@@ -131,14 +131,18 @@ button { cursor: pointer; }
 .pop .acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .wx { min-height: 74px; margin-top: 8px; padding: 8px; background: var(--alupar-blue-light); border-radius: 8px; font-size: 11.5px; }
 .wx b { color: var(--alupar-blue); }
-.map-ctl { position: absolute; left: 12px; top: 86px; z-index: 950; width: 262px; max-height: calc(100% - 300px); background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.2); display: flex; flex-direction: column; overflow: hidden; }
-.map-ctl-h { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 12px; border: 0; background: var(--alupar-blue); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: left; }
-.map-ctl-h .fa-chevron-up { margin-left: auto; transition: transform .2s; }
-.map-ctl.fechado .map-ctl-h .fa-chevron-up { transform: rotate(180deg); }
-.map-ctl-b { padding: 4px 12px 10px; overflow-y: auto; }
-.map-ctl.fechado .map-ctl-b { display: none; }
-.map-ctl .opt { padding: 3px 0; } .map-ctl .section-t { margin: 10px 0 4px; }
-.map-ctl .imp-meta { font-size: 10.5px; }
+.map-bar { position: absolute; left: 12px; top: 86px; z-index: 950; display: flex; flex-direction: column; gap: 3px; background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 12px; padding: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.mb { position: relative; width: 52px; border: 0; background: transparent; border-radius: 9px; padding: 7px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 800; color: var(--alupar-blue); cursor: pointer; }
+.mb i { font-size: 16px; }
+.mb:hover { background: var(--alupar-blue-light); }
+.mb.sel { background: var(--alupar-blue); color: #fff; }
+.mb.on::after { content: ''; position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; border: 1.5px solid #fff; }
+.map-fly { position: absolute; left: 76px; top: 86px; z-index: 949; width: 272px; max-height: calc(100% - 120px); overflow-y: auto; background: rgba(255,255,255,.97); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; box-shadow: 0 2px 12px rgba(0,0,0,.22); display: none; }
+.map-fly.show { display: block; }
+.fly-p { display: none; } .fly-p.show { display: block; }
+.fly-t { font-size: 12.5px; font-weight: 800; color: var(--alupar-blue); margin-bottom: 6px; }
+.map-fly .imp-meta { font-size: 10.5px; }
+@media (prefers-reduced-motion: no-preference) { .map-fly.show { animation: flyIn .15s ease-out; } @keyframes flyIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } } }
 .map-legend { position: absolute; left: 12px; bottom: 26px; z-index: 900; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 11px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
 .map-legend .legend-row { padding: 2px 0; font-size: 11px; }
 .pick-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1100; background: var(--alupar-blue); color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; display: none; align-items: center; gap: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
@@ -211,27 +215,39 @@ button { cursor: pointer; }
 <main class="workspace">
   <div id="map" aria-label="Mapa do Brasil com as linhas de transmissão"></div>
   <div class="pick-banner" id="pickBanner"><i class="fa-solid fa-hand-pointer"></i><span id="pickTxt"></span><button class="btn btn-ghost btn-sm" onclick="cancelarPick()">Cancelar</button></div>
-  <div class="map-ctl" id="mapCtl">
-    <button type="button" class="map-ctl-h" id="mapCtlH" onclick="alternarCtl()" aria-expanded="true"><i class="fa-solid fa-layer-group"></i> Camadas <i class="fa-solid fa-chevron-up" id="mapCtlSeta"></i></button>
-    <div class="map-ctl-b" id="mapCtlB">
-      <div class="section-t" style="margin-top:2px">Mapa base</div>
+  <nav class="map-bar" id="mapBar" aria-label="Camadas do mapa">
+    <button type="button" class="mb" data-p="base" onclick="abrirCtl('base')" title="Mapa base" aria-label="Mapa base"><i class="fa-solid fa-map"></i><span>Mapa</span></button>
+    <button type="button" class="mb" data-p="fogo" onclick="abrirCtl('fogo')" title="Focos de queimadas" aria-label="Focos de queimadas"><i class="fa-solid fa-fire"></i><span>Focos</span></button>
+    <button type="button" class="mb" data-p="chuva" onclick="abrirCtl('chuva')" title="Precipitação" aria-label="Precipitação"><i class="fa-solid fa-cloud-showers-heavy"></i><span>Chuva</span></button>
+    <button type="button" class="mb" data-p="sat" onclick="abrirCtl('sat')" title="Satélite (nuvens)" aria-label="Satélite (nuvens)"><i class="fa-solid fa-satellite"></i><span>Nuvens</span></button>
+    <button type="button" class="mb" data-p="opac" onclick="abrirCtl('opac')" title="Transparência das camadas" aria-label="Transparência das camadas"><i class="fa-solid fa-sliders"></i><span>Opacidade</span></button>
+    <button type="button" class="mb" data-p="legenda" onclick="alternarLegenda()" title="Mostrar ou ocultar a legenda" aria-label="Legenda"><i class="fa-solid fa-list"></i><span>Legenda</span></button>
+  </nav>
+  <div class="map-fly" id="mapFly" role="dialog" aria-label="Opções da camada">
+    <div class="fly-p" data-p="base"><div class="fly-t">Mapa base</div>
       <label class="opt"><input type="radio" name="base" value="osm" checked onchange="trocarBase(this.value)"> Mapa (OpenStreetMap)</label>
       <label class="opt"><input type="radio" name="base" value="sat" onchange="trocarBase(this.value)"> Satélite (Esri)</label>
       <label class="opt"><input type="radio" name="base" value="claro" onchange="trocarBase(this.value)"> Mapa claro (Carto)</label>
-      <div class="section-t">Camadas de monitoramento</div>
+    </div>
+    <div class="fly-p" data-p="fogo"><div class="fly-t">Focos de queimadas</div>
       <label class="opt"><input type="checkbox" id="chkFogo" checked onchange="alternarFogo()"> <i class="fa-solid fa-fire" style="color:#dc2626"></i> Focos de queimadas (INPE)</label>
       <div class="field" style="margin:2px 0 4px 26px"><label for="janFogo">Período dos focos</label>
         <select id="janFogo" onchange="alternarFogo()"><option value="1" selected>Última hora</option><option value="3">Últimas 3 horas</option><option value="6">Últimas 6 horas</option><option value="12">Últimas 12 horas</option><option value="24">Últimas 24 horas</option></select></div>
       <label class="opt" style="margin-left:26px"><input type="checkbox" id="chkGeo" onchange="alternarFogo()"> Incluir satélites geoestacionários (GOES, MSG)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="fogoInfo">Carregando focos…</div>
+    </div>
+    <div class="fly-p" data-p="chuva"><div class="fly-t">Precipitação</div>
       <label class="opt"><input type="checkbox" id="chkChuva" checked onchange="alternarChuva()"> <i class="fa-solid fa-cloud-showers-heavy" style="color:#2563eb"></i> Precipitação (NASA IMERG)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="chuvaInfo">Estimativa por satélite, atualizada a cada 30 minutos.</div>
-      <div class="section-t">Satélite (nuvens)</div>
+    </div>
+    <div class="fly-p" data-p="sat"><div class="fly-t">Satélite (nuvens)</div>
       <label class="opt"><input type="radio" name="sat" value="" checked onchange="alternarSatelite()"> Desligado</label>
       <label class="opt"><input type="radio" name="sat" value="geocolor" onchange="alternarSatelite()"> Colorido (GOES-East GeoColor)</label>
       <label class="opt"><input type="radio" name="sat" value="ir" onchange="alternarSatelite()"> Infravermelho (topos de nuvem frios)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="satInfo">Imagem de satélite atualizada a cada 10 minutos.</div>
-      <div class="field" style="margin:2px 0 8px 26px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
+    </div>
+    <div class="fly-p" data-p="opac"><div class="fly-t">Transparência</div>
+      <div class="field" style="margin:2px 0 4px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
     </div>
   </div>
   <div class="map-legend" id="mapLegend">
@@ -268,7 +284,7 @@ button { cursor: pointer; }
       <label class="opt"><input type="checkbox" id="chkSom" checked onchange="salvarSom()"> Tocar um aviso sonoro em novos alertas</label>
       <div class="section-t">Exibição</div>
       <label class="opt"><input type="checkbox" id="chkTorres" checked onchange="renderMapa()"> Mostrar torres</label>
-      <label class="opt"><input type="checkbox" id="chkLegenda" checked onchange="document.getElementById('mapLegend').style.display = this.checked ? '' : 'none'"> Mostrar legenda no mapa</label>
+      <label class="opt"><input type="checkbox" id="chkLegenda" checked onchange="document.getElementById('mapLegend').style.display = this.checked ? '' : 'none'; atualizarBarra()"> Mostrar legenda no mapa</label>
       <div class="imp-meta" style="margin-top:12px">Clique em uma torre para ver o tempo atual (Open-Meteo), registrar ocorrência ou marcar emenda de OPGW. Os focos vêm do INPE (por padrão, só satélites de órbita polar; detecções próximas são agrupadas em um foco) e a chuva do NASA IMERG (atraso de algumas horas). Clique em um foco para ver os detalhes.</div>
     </div>
   </aside>
@@ -594,16 +610,30 @@ function salvarSom() {
     cfgAl.som = document.getElementById('chkSom').checked;
     try { localStorage.setItem('geolt_som', cfgAl.som ? '1' : '0'); } catch (e) { /* ok */ }
 }
-function alternarCtl() {
-    const c = document.getElementById('mapCtl'); const fechado = c.classList.toggle('fechado');
-    document.getElementById('mapCtlH').setAttribute('aria-expanded', String(!fechado));
-    try { localStorage.setItem('geolt_ctl', fechado ? '0' : '1'); } catch (e) { /* ok */ }
+let ctlAberto = '';
+function abrirCtl(p) {
+    ctlAberto = (ctlAberto === p) ? '' : p;
+    document.getElementById('mapFly').classList.toggle('show', !!ctlAberto);
+    document.querySelectorAll('#mapFly .fly-p').forEach(e => e.classList.toggle('show', e.dataset.p === ctlAberto));
+    document.querySelectorAll('#mapBar .mb').forEach(b => b.classList.toggle('sel', b.dataset.p === ctlAberto));
+}
+function fecharCtl() { if (ctlAberto) abrirCtl(ctlAberto); }
+function alternarLegenda() {
+    const c = document.getElementById('chkLegenda'); c.checked = !c.checked;
+    document.getElementById('mapLegend').style.display = c.checked ? '' : 'none'; atualizarBarra();
+}
+function atualizarBarra() {
+    const on = { base: false, fogo: document.getElementById('chkFogo').checked, chuva: document.getElementById('chkChuva').checked,
+        sat: !!document.querySelector('input[name=sat]:checked').value, opac: false, legenda: document.getElementById('chkLegenda').checked };
+    document.querySelectorAll('#mapBar .mb').forEach(b => b.classList.toggle('on', !!on[b.dataset.p]));
 }
 (function () {
-    const c = document.getElementById('mapCtl'); if (!c) return;
-    L.DomEvent.disableClickPropagation(c); L.DomEvent.disableScrollPropagation(c);
-    let aberto = window.innerWidth > 900; try { const v = localStorage.getItem('geolt_ctl'); if (v !== null) aberto = v === '1'; } catch (e) { /* ok */ }
-    if (!aberto) { c.classList.add('fechado'); document.getElementById('mapCtlH').setAttribute('aria-expanded', 'false'); }
+    const b = document.getElementById('mapBar'), f = document.getElementById('mapFly'); if (!b) return;
+    [b, f].forEach(e => { L.DomEvent.disableClickPropagation(e); L.DomEvent.disableScrollPropagation(e); });
+    f.addEventListener('change', atualizarBarra);
+    map.on('click', fecharCtl);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharCtl(); });
+    atualizarBarra();
 })();
 // distância (km) de um ponto a um segmento, em projeção local
 function kmPontoSegmento(p, a, b) {
