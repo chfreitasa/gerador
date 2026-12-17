@@ -5156,35 +5156,6 @@
                 return `<button type="button" onclick="pexTogglePill('${field}', '${val}')" class="px-3 h-9 inline-flex items-center justify-center rounded-lg border text-[11px] transition ${cls}">${label}</button>`;
             };
 
-            const revRows = (p.revisoes || []).map((r, i) => `
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-2 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-bold text-slate-500">Rev.:</span>
-                            <input type="text" value="${escapeHtml(r.rev)}" oninput="pexUpdateListObj('revisoes', ${i}, 'rev', this.value)" placeholder="0A" class="w-16 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 outline-none focus:border-blue-600">
-                        </div>
-                        <button type="button" onclick="pexRemoveListItem('revisoes', ${i}, 'qualif')" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                        <div class="space-y-1">
-                            <span class="block text-[9px] font-bold uppercase text-slate-500">Elaboração</span>
-                            <input type="text" list="pex-usuarios-datalist" value="${escapeHtml(r.elabNome)}" oninput="pexUpdateListObj('revisoes', ${i}, 'elabNome', this.value)" placeholder="Nome" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
-                            <input type="text" value="${escapeHtml(r.elabData)}" oninput="pexUpdateListObj('revisoes', ${i}, 'elabData', this.value)" placeholder="DD/MM/AAAA" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
-                        </div>
-                        <div class="space-y-1">
-                            <span class="block text-[9px] font-bold uppercase text-slate-500">Revisão</span>
-                            <input type="text" list="pex-usuarios-datalist" value="${escapeHtml(r.revNome)}" oninput="pexUpdateListObj('revisoes', ${i}, 'revNome', this.value)" placeholder="Nome" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
-                            <input type="text" value="${escapeHtml(r.revData)}" oninput="pexUpdateListObj('revisoes', ${i}, 'revData', this.value)" placeholder="DD/MM/AAAA" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
-                        </div>
-                        <div class="space-y-1">
-                            <span class="block text-[9px] font-bold uppercase text-slate-500">Aprovação</span>
-                            <input type="text" list="pex-usuarios-datalist" value="${escapeHtml(r.aprovNome)}" oninput="pexUpdateListObj('revisoes', ${i}, 'aprovNome', this.value)" placeholder="Nome" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
-                            <input type="text" value="${escapeHtml(r.aprovData)}" oninput="pexUpdateListObj('revisoes', ${i}, 'aprovData', this.value)" placeholder="DD/MM/AAAA" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-
             const equipRows = (p.equipamentos || []).map((eq, i) => `
                 <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-1.5 rounded-lg border border-slate-200">
                     <input type="text" value="${escapeHtml(eq.instalacao)}" oninput="pexUpdateListObj('equipamentos', ${i}, 'instalacao', this.value)" placeholder="SE ${escapeHtml(ativoSigla)} ${escapeHtml(empresaSigla)}" class="col-span-4 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] outline-none focus:border-blue-600">
@@ -5198,18 +5169,6 @@
 
             el.innerHTML = `
                 ${buildPexUsersDatalistHTML()}
-
-                <!-- Controle de Revisões -->
-                <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2.5 shadow-2xs">
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-[11px] font-extrabold text-alupar-navy uppercase tracking-wider">Controle de Revisões</p>
-                        <button type="button" onclick="pexAddRevisao()" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition">
-                            <i class="fa-solid fa-plus"></i><span>Rev. anterior</span>
-                        </button>
-                    </div>
-                    <div id="pex-rev-auto">${pexAutoCardHTML()}</div>
-                    ${revRows ? `<p class="text-[10px] text-slate-500">Revisões anteriores (preenchimento manual):</p><div class="space-y-2">${revRows}</div>` : ''}
-                </div>
 
                 <!-- 1 - Qualificação da Atividade -->
                 <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-3 shadow-2xs">
@@ -5951,21 +5910,6 @@
         window.pexTogglePill = function (field, val) {
             const p = obterPexAtual();
             p[field] = (p[field] === val) ? '' : val;
-            renderPexQualificacaoEditor();
-            renderA4Document();
-        };
-
-        window.pexAddRevisao = function () {
-            const p = obterPexAtual();
-            p.revisoes.push({
-                rev: '',
-                elabNome: '',
-                elabData: '',
-                revNome: '',
-                revData: '',
-                aprovNome: '',
-                aprovData: ''
-            });
             renderPexQualificacaoEditor();
             renderA4Document();
         };
@@ -7266,22 +7210,42 @@
             const m = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})/);
             return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
         }
-        function pexLinhaAuto() {
-            if (!currentReport || normalizarTipoDocumento(currentReport.docType) !== 'PEX') return null;
+        // Linhas do Controle de Revisões, 100% automáticas: uma por revisão já aprovada pelo Coordenador (histórico do fluxo) + a revisão atual
+        function pexLinhasAuto() {
+            if (!currentReport || normalizarTipoDocumento(currentReport.docType) !== 'PEX') return [];
             const f = fluxoDe(currentReport);
             const sel = currentReport.fluxoSel || {};
             const semLogin = (t) => String(t || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
-            const rodada = f ? Math.max(1, f.rodada || 1) : 1;
             const letras = ['0A', '0B', '0C', '0D', '0E', '0F', '0G', '0H', '0I', '0J'];
-            const rev1 = f ? f.etapas[0] : null;
-            const coord = f ? f.etapas[f.etapas.length - 1] : null;
+            const codigo = (i) => letras[i] || `0${i + 1}`;
             const nomeSel = (chave) => {
                 const lg = String(sel[chave] || '').toLowerCase();
                 const u = lg ? (listaUsuariosSistema || []).find(x => String(x.login).toLowerCase() === lg) : null;
                 return u ? (u.label || u.login) : '';
             };
-            return {
-                rev: letras[rodada - 1] || `0${rodada}`,
+            const hist = f && Array.isArray(f.historico) ? f.historico : [];
+            const rodadaAtual = f ? Math.max(1, f.rodada || 1) : 1;
+            const linhas = [];
+            // revisões anteriores: rodadas já aprovadas pelo Coordenador e superadas por um novo envio
+            const aprovadas = [...new Set(hist.filter(h => h.acao === 'aprovado' && /coordenador/i.test(h.etapa || '') && h.rodada < rodadaAtual).map(h => h.rodada))].sort((x, y) => x - y);
+            aprovadas.forEach(r => {
+                const da = (fn) => hist.filter(h => h.rodada === r && fn(h)).pop();
+                const env = da(h => h.acao === 'enviado');
+                const rv = da(h => h.acao === 'aprovado' && /^1/.test(h.etapa || ''));
+                const co = da(h => h.acao === 'aprovado' && /coordenador/i.test(h.etapa || ''));
+                linhas.push({
+                    rev: codigo(linhas.length),
+                    elabNome: semLogin(env && env.por) || semLogin(f.enviadoPor) || currentReport.author || '',
+                    elabData: pexDataBRde(env && env.em),
+                    revNome: semLogin(rv && rv.por), revData: pexDataBRde(rv && rv.em),
+                    aprovNome: semLogin(co && co.por) || COORDENADOR_FIXO_NOME, aprovData: pexDataBRde(co && co.em),
+                    auto: true
+                });
+            });
+            const rev1 = f ? f.etapas[0] : null;
+            const coord = f ? f.etapas[f.etapas.length - 1] : null;
+            linhas.push({
+                rev: codigo(linhas.length),
                 elabNome: semLogin(f && f.enviadoPor) || currentReport.author || nomeOperadorLogado(),
                 elabData: pexDataBRde(f && f.enviadoEm) || pexDataBRde(currentReport.date),
                 revNome: (rev1 && rev1.nome) || nomeSel('rev1') || '',
@@ -7289,32 +7253,24 @@
                 aprovNome: (coord && coord.nome) || COORDENADOR_FIXO_NOME,
                 aprovData: coord && coord.status === 'aprovado' ? pexDataBRde(coord.em) : '',
                 auto: true
-            };
+            });
+            return linhas;
         }
-        // linhas manuais (revisões antigas) + a linha automática da revisão atual; manual com o mesmo código da automática é substituída
+        // linhas antigas preenchidas à mão (documentos anteriores à automação) só aparecem se o código não coincidir com o das automáticas
         function pexRevisoesParaExibir(p) {
-            const auto = pexLinhaAuto();
-            const manuais = (p.revisoes || []).filter(r => r && (r.rev || r.elabNome || r.elabData || r.revNome || r.revData || r.aprovNome || r.aprovData));
-            if (!auto) return manuais;
-            return manuais.filter(r => String(r.rev || '').trim().toUpperCase() !== auto.rev.toUpperCase()).concat([auto]);
-        }
-        function pexAutoCardHTML() {
-            const a = pexLinhaAuto(); if (!a) return '';
-            const cel = (rot, nome, data) => `<div class="space-y-0.5"><span class="block text-[9px] font-bold uppercase text-slate-500">${rot}</span><span class="block text-xs font-semibold text-slate-800">${escapeHtml(nome) || '<span class="text-slate-400 font-normal">a definir</span>'}</span><span class="block text-[11px] ${data ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${data ? escapeHtml(data) : 'aguardando'}</span></div>`;
-            return `<div class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2 space-y-1.5">
-                <div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold text-slate-600">Rev.: <span class="text-xs font-extrabold text-alupar-navy">${escapeHtml(a.rev)}</span></span><span class="text-[10px] font-bold text-emerald-700"><i class="fa-solid fa-wand-magic-sparkles"></i> Automático pelo fluxo de aprovação</span></div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${cel('Elaboração', a.elabNome, a.elabData)}${cel('1º Revisor', a.revNome, a.revData)}${cel('Aprovação (Coordenador)', a.aprovNome, a.aprovData)}</div>
-            </div>`;
+            const auto = pexLinhasAuto();
+            const legado = (p.revisoes || []).filter(r => r && (r.rev || r.elabNome || r.elabData || r.revNome || r.revData || r.aprovNome || r.aprovData));
+            if (!auto.length) return legado;
+            const codigos = new Set(auto.map(a => a.rev.toUpperCase()));
+            return legado.filter(r => !codigos.has(String(r.rev || '').trim().toUpperCase())).concat(auto);
         }
         let pexAutoSig = '';
         function atualizarPexRevAuto() {
-            const a = pexLinhaAuto();
-            const sig = a ? JSON.stringify(a) : '';
+            const a = pexLinhasAuto();
+            const sig = a.length ? JSON.stringify(a) : '';
             if (sig === pexAutoSig) return;
             pexAutoSig = sig;
-            const box = document.getElementById('pex-rev-auto');
-            if (box) box.innerHTML = pexAutoCardHTML();
-            if (a && typeof renderA4Document === 'function') renderA4Document();
+            if (a.length && typeof renderA4Document === 'function') renderA4Document();
         }
 
         function buildPexRevisoesHTML(p) {
