@@ -207,7 +207,6 @@ button { cursor: pointer; }
       <div class="pill" id="userPill" title="Sessão autenticada"><i class="fa-solid fa-user-shield" style="color:#6ee7b7"></i><span class="lbl-user">…</span></div>
       <div class="pill pill-alert" id="alertPill" role="button" tabindex="0" title="Alertas automáticos por linha" onclick="irParaAlertas()" onkeydown="if(event.key==='Enter')irParaAlertas()"><i class="fa-solid fa-bell"></i><span class="lbl" id="alertTxt">Alertas (0)</span></div>
       <div class="pill" id="statusPill" title="Conectando ao banco…"><span class="dot"></span><span class="lbl" id="statusTxt">Conectando…</span></div>
-      <button type="button" class="btn btn-green" id="btnImport" onclick="abrirImportacao()" title="Importar KMZ/KML das torres"><i class="fa-solid fa-file-import"></i><span>Importar KMZ</span></button>
       <button type="button" class="btn btn-amber" id="btnNovaOc" onclick="abrirOcorrencia()" title="Registrar ocorrência"><i class="fa-solid fa-triangle-exclamation"></i><span>Nova ocorrência</span></button>
     </div>
   </div>
@@ -289,6 +288,11 @@ button { cursor: pointer; }
         <div class="field"><label for="cfgDAtencao">Queimada: Atenção até (km)</label><input type="number" id="cfgDAtencao" min="1" max="200" step="0.5" oninput="salvarCfgAlertas()"></div>
         <div class="field"><label for="cfgChAlerta">Chuva: Alerta a partir de (mm)</label><input type="number" id="cfgChAlerta" min="1" max="200" step="1" oninput="salvarCfgAlertas()"></div>
         <div class="field"><label for="cfgChAtencao">Chuva: Atenção a partir de (mm)</label><input type="number" id="cfgChAtencao" min="0.5" max="200" step="0.5" oninput="salvarCfgAlertas()"></div>
+      </div>
+      <div id="cfgImport" style="display:none">
+        <div class="section-t">Importação de linhas</div>
+        <div class="imp-meta" style="margin:0 0 8px">Carregue as torres de uma linha a partir de um arquivo KMZ ou KML. Disponível somente para o administrador master.</div>
+        <button type="button" class="btn btn-green" id="btnImport" onclick="abrirImportacao()" title="Importar KMZ/KML das torres"><i class="fa-solid fa-file-import"></i> Importar KMZ</button>
       </div>
       <div class="section-t">Preferências neste computador</div>
       <label class="opt"><input type="checkbox" id="chkSom" checked onchange="salvarSom()"> Tocar um aviso sonoro em novos alertas</label>
@@ -775,7 +779,7 @@ function renderAlertas() {
     const box = document.getElementById('tab-alertas');
     const horas = Number(document.getElementById('janFogo').value) || 1;
     let html = `<div class="imp-meta" style="margin-bottom:10px">Cálculo automático a partir dos focos de queimada (últimas ${horas} h, INPE) e da chuva medida sobre as linhas (Open-Meteo). Distâncias e limites em Camadas.</div>`;
-    if (!estado.linhas.length) html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Importe uma linha para acompanhar os alertas.</div>`;
+    if (!estado.linhas.length) html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Nenhuma linha importada para acompanhar os alertas.</div>`;
     else if (!alertas.length) html += `<div class="empty"><i class="fa-solid fa-circle-check" style="color:#16a34a"></i>Nenhuma linha em atenção ou alerta agora.${(focosAtualizadoEm || chuvaEm) ? '' : '<br>Carregando dados…'}</div>`;
     alertas.forEach(a => {
         const l = linhaPorId(a.linhaId); if (!l) return;
@@ -996,7 +1000,7 @@ function renderLinhas() {
     const box = document.getElementById('tab-linhas');
     let html = `<div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn btn-line btn-sm" style="flex:1;justify-content:center" onclick="verTodas()" title="Enquadrar linhas visíveis"><i class="fa-solid fa-expand"></i> Ver todas</button></div>`;
     if (!estado.linhas.length) {
-        html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Nenhuma linha importada ainda.<br>Use <b>Importar KMZ</b> no cabeçalho para carregar as torres no mapa.</div>`;
+        html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Nenhuma linha importada ainda.<br>${ehMaster ? 'Use <b>Importar KMZ</b> na aba Configurações para carregar as torres no mapa.' : 'Peça ao administrador master para importar o arquivo KMZ.'}</div>`;
     }
     estado.linhas.forEach(l => {
         const em = l.torres.filter(t => t.e).length;
@@ -1076,7 +1080,8 @@ async function recarregarForcado() { assinatura = ''; await carregar(false); }
 // Importação de KMZ / KML
 // ============================================================
 let pendentes = [];
-function abrirImportacao() { pendentes = []; document.getElementById('impLista').innerHTML = ''; document.getElementById('btnConfirmaImp').disabled = true; abrirModal('mdImport'); }
+(function () { const e = document.getElementById('cfgImport'); if (e && ehMaster) e.style.display = ''; })();
+function abrirImportacao() { if (!ehMaster) { toast('Somente o administrador master pode importar linhas.', 'warn'); return; } pendentes = []; document.getElementById('impLista').innerHTML = ''; document.getElementById('btnConfirmaImp').disabled = true; abrirModal('mdImport'); }
 function abrirModal(id) { document.getElementById(id).classList.add('show'); }
 function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show')); cancelarPick(); } });
@@ -1227,7 +1232,7 @@ let ocEditId = null;
 let voltarHist = false;
 function dtLocalAgora() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
 function abrirOcorrencia(pre) {
-    if (!estado.linhas.length) { toast('Importe ao menos uma linha antes de registrar ocorrências.', 'warn'); return; }
+    if (!estado.linhas.length) { toast('É preciso ter ao menos uma linha importada antes de registrar ocorrências.', 'warn'); return; }
     map.closePopup();
     const p = pre || {};
     if (!ocRascunho || p.linhaId || p.escopo) ocRascunho = null;
