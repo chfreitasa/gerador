@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#183482">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://gibs.earthdata.nasa.gov; connect-src 'self' https://plataforma.nordeste.workers.dev https://api.open-meteo.com https://terrabrasilis.dpi.inpe.br; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org https://realearth.ssec.wisc.edu https://server.arcgisonline.com https://gibs.earthdata.nasa.gov; connect-src 'self' https://plataforma.nordeste.workers.dev https://api.open-meteo.com https://terrabrasilis.dpi.inpe.br https://realearth.ssec.wisc.edu; base-uri 'none'; form-action 'none'">
 <title>Alupar Regional Nordeste — Linhas de Transmissão - GeoLT</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff' stroke='%23183482' stroke-width='4'/%3E%3Crect x='14' y='8' width='36' height='6' rx='3' fill='%232ea843'/%3E%3Ctext x='32' y='52' font-family='Segoe UI, Arial, sans-serif' font-size='44' font-weight='900' fill='%23183482' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -139,6 +139,7 @@ button { cursor: pointer; }
 .mb.on::after { content: ''; position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; border: 1.5px solid #fff; }
 .map-fly { position: absolute; left: 76px; top: 86px; z-index: 949; width: 272px; max-height: calc(100% - 120px); overflow-y: auto; background: rgba(255,255,255,.97); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; box-shadow: 0 2px 12px rgba(0,0,0,.22); display: none; }
 .map-fly.show { display: block; }
+.glm-pt { filter: sepia(1) saturate(9) hue-rotate(-8deg) brightness(1.15) drop-shadow(0 0 2px #f59e0b) drop-shadow(0 0 4px #b45309); }
 .fly-p { display: none; } .fly-p.show { display: block; }
 .fly-t { font-size: 12.5px; font-weight: 800; color: var(--alupar-blue); margin-bottom: 6px; }
 .map-fly .imp-meta { font-size: 10.5px; }
@@ -220,6 +221,7 @@ button { cursor: pointer; }
     <button type="button" class="mb" data-p="fogo" onclick="abrirCtl('fogo')" title="Focos de queimadas" aria-label="Focos de queimadas"><i class="fa-solid fa-fire"></i><span>Focos</span></button>
     <button type="button" class="mb" data-p="chuva" onclick="abrirCtl('chuva')" title="Precipitação" aria-label="Precipitação"><i class="fa-solid fa-cloud-showers-heavy"></i><span>Chuva</span></button>
     <button type="button" class="mb" data-p="sat" onclick="abrirCtl('sat')" title="Satélite (nuvens)" aria-label="Satélite (nuvens)"><i class="fa-solid fa-satellite"></i><span>Nuvens</span></button>
+    <button type="button" class="mb" data-p="raios" onclick="abrirCtl('raios')" title="Descargas atmosféricas" aria-label="Descargas atmosféricas"><i class="fa-solid fa-bolt"></i><span>Raios</span></button>
     <button type="button" class="mb" data-p="opac" onclick="abrirCtl('opac')" title="Transparência das camadas" aria-label="Transparência das camadas"><i class="fa-solid fa-sliders"></i><span>Opacidade</span></button>
     <button type="button" class="mb" data-p="legenda" onclick="alternarLegenda()" title="Mostrar ou ocultar a legenda" aria-label="Legenda"><i class="fa-solid fa-list"></i><span>Legenda</span></button>
   </nav>
@@ -246,6 +248,13 @@ button { cursor: pointer; }
       <label class="opt"><input type="radio" name="sat" value="ir" onchange="alternarSatelite()"> Infravermelho (topos de nuvem frios)</label>
       <div class="imp-meta" style="margin:0 0 8px 26px" id="satInfo">Imagem de satélite atualizada a cada 10 minutos.</div>
     </div>
+    <div class="fly-p" data-p="raios"><div class="fly-t">Descargas atmosféricas</div>
+      <label class="opt"><input type="checkbox" id="chkRaios" checked onchange="alternarRaios()"> <i class="fa-solid fa-bolt" style="color:#d97706"></i> Raios detectados (GOES GLM)</label>
+      <div class="field" style="margin:2px 0 4px 26px"><label for="janRaios">Período</label>
+        <select id="janRaios" onchange="alternarRaios()"><option value="5">Últimos 5 minutos</option><option value="15" selected>Últimos 15 minutos</option><option value="30">Últimos 30 minutos</option><option value="60">Última hora</option></select></div>
+      <div class="imp-meta" style="margin:0 0 6px 26px" id="raiosInfo">Carregando…</div>
+      <div class="imp-meta">Os pontos mais fortes são os mais recentes. A detecção é por satélite (inclui raios entre nuvens), e a posição pode variar alguns quilômetros.</div>
+    </div>
     <div class="fly-p" data-p="opac"><div class="fly-t">Transparência</div>
       <div class="field" style="margin:2px 0 4px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
     </div>
@@ -256,6 +265,7 @@ button { cursor: pointer; }
     <div class="legend-row"><span class="ico"><span style="width:16px;height:16px;border-radius:50%;border:2.5px solid #d32f2f;display:inline-block;background:#fff"></span></span>Ocorrência em torre</div>
     <div class="legend-row"><span class="ico"><span style="width:20px;height:5px;border-radius:3px;background:#d32f2f;opacity:.6;display:inline-block"></span></span>Ocorrência em trecho</div>
     <div class="legend-row"><span class="ico"><span style="width:12px;height:12px;border-radius:50%;background:#ef4444;border:1.5px solid #7f1d1d;display:inline-block"></span></span>Foco de queimada (recente)</div>
+    <div class="legend-row"><span class="ico"><span style="width:12px;height:12px;border-radius:50%;background:#fde68a;border:1.5px solid #fff;box-shadow:0 0 5px 2px #d97706;display:inline-block"></span></span>Descarga atmosférica (raio)</div>
     <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#eab308;display:inline-block"></span></span>Linha em atenção</div>
     <div class="legend-row"><span class="ico"><span style="width:20px;height:6px;border-radius:3px;background:#dc2626;display:inline-block"></span></span>Linha em alerta</div>
   </div>
@@ -574,6 +584,42 @@ async function alternarSatelite() {
 }
 
 // ============================================================
+// Descargas atmosféricas (NOAA GOES GLM, via UW-SSEC RealEarth)
+// ============================================================
+map.createPane('raiosPane'); map.getPane('raiosPane').style.zIndex = 335; map.getPane('raiosPane').style.pointerEvents = 'none';
+const RAIOS_API = 'https://realearth.ssec.wisc.edu/api/products?products=glmgrouppoints';
+let camadasRaios = new Map(), timerRaios = null, raiosToken = 0;
+function tempoRaio(t) { const m = /^(\d{4})(\d{2})(\d{2})\.(\d{2})(\d{2})(\d{2})$/.exec(t); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : null; }
+async function alternarRaios() {
+    clearInterval(timerRaios); const meu = ++raiosToken;
+    const info = document.getElementById('raiosInfo');
+    const limpar = () => { camadasRaios.forEach(l => map.removeLayer(l)); camadasRaios.clear(); };
+    if (!document.getElementById('chkRaios').checked) { limpar(); info.textContent = 'Camada desligada.'; return; }
+    try {
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
+        const r = await fetch(RAIOS_API, { signal: ctl.signal }); clearTimeout(to);
+        const j = await r.json(); if (meu !== raiosToken) return;
+        const todos = ((j[0] && j[0].times) || []).map(t => ({ t, d: tempoRaio(t) })).filter(x => x.d).sort((a, b) => a.d - b.d);
+        if (!todos.length) throw new Error('sem dados');
+        const min = +document.getElementById('janRaios').value;
+        const fim = todos[todos.length - 1].d.getTime();
+        const passo = min <= 5 ? 1 : (min <= 15 ? 2 : (min <= 30 ? 3 : 5));
+        const sel = todos.filter(x => fim - x.d.getTime() <= min * 60000 && Math.round((fim - x.d.getTime()) / 60000) % passo === 0);
+        const querem = new Map(sel.map(x => [x.t, x]));
+        camadasRaios.forEach((l, t) => { if (!querem.has(t)) { map.removeLayer(l); camadasRaios.delete(t); } });
+        sel.forEach(x => {
+            const idade = (fim - x.d.getTime()) / 60000, op = Math.max(0.3, 1 - idade / (min * 1.1));
+            if (camadasRaios.has(x.t)) { camadasRaios.get(x.t).setOpacity(op); return; }
+            const [dia, hora] = x.t.split('.');
+            const l = L.tileLayer(`https://realearth.ssec.wisc.edu/tiles/glmgrouppoints/${dia}/${hora}/{z}/{x}/{y}.png`, { pane: 'raiosPane', maxNativeZoom: 7, maxZoom: 19, opacity: op, className: 'glm-pt', attribution: 'Raios: NOAA GOES GLM / UW-SSEC RealEarth' }).addTo(map);
+            camadasRaios.set(x.t, l);
+        });
+        info.textContent = `Último dado às ${new Date(fim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (hora local) · últimos ${min} min. Atualiza sozinha.`;
+        timerRaios = setInterval(() => { if (!document.hidden && document.getElementById('chkRaios').checked) alternarRaios(); }, 2 * 60 * 1000);
+    } catch (e) { if (meu === raiosToken) info.textContent = 'Dados de raios indisponíveis no momento. Tentando de novo em instantes.'; timerRaios = setInterval(() => { if (!document.hidden) alternarRaios(); }, 2 * 60 * 1000); }
+}
+
+// ============================================================
 // Alertas automáticos por linha (queimadas e chuva)
 // ============================================================
 const NIVEL = { alerta: ['Alerta', '#dc2626'], atencao: ['Atenção', '#eab308'] };
@@ -628,7 +674,7 @@ function alternarLegenda() {
 }
 function atualizarBarra() {
     const on = { base: false, fogo: document.getElementById('chkFogo').checked, chuva: document.getElementById('chkChuva').checked,
-        sat: !!document.querySelector('input[name=sat]:checked').value, opac: false, legenda: document.getElementById('chkLegenda').checked };
+        sat: !!document.querySelector('input[name=sat]:checked').value, raios: document.getElementById('chkRaios').checked, opac: false, legenda: document.getElementById('chkLegenda').checked };
     document.querySelectorAll('#mapBar .mb').forEach(b => b.classList.toggle('on', !!on[b.dataset.p]));
 }
 (function () {
@@ -798,7 +844,7 @@ function iniciarAlertas() {
 }
 
 iniciarAlertas();
-alternarFogo(); alternarChuva();
+alternarFogo(); alternarChuva(); alternarRaios();
 function ajustarOpacidade(v) { opac = v / 100; if (camadaSat) camadaSat.setOpacity(Math.min(1, opac + 0.1)); if (camadaChuva) camadaChuva.setOpacity(opac); if (camadaFogo) camadaFogo.eachLayer(l => l.setStyle({ fillOpacity: Math.min(1, opac + 0.15) })); }
 
 // Camadas das linhas
