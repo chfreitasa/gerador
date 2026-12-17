@@ -1172,6 +1172,8 @@
         .ue-mod:hover { border-color: #94a3b8; }
         .ue-mod input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--alupar-blue); cursor: pointer; }
         .ue-mod .ue-mod-ico { font-size: 1.15em; line-height: 1; }
+        .ico-torre { width: 1.1em; height: 1.1em; vertical-align: -0.18em; color: #c2410c; }
+        .pc-icon .ico-torre { width: 30px; height: 30px; vertical-align: 0; color: #fff; }
         .ue-mod:has(input:checked) { border-color: var(--alupar-blue); background: var(--alupar-blue-light); color: var(--alupar-blue); }
         .ue-mod:has(input:disabled) { cursor: not-allowed; }
         .ue-mod:has(input:disabled) input { cursor: not-allowed; }
@@ -1326,6 +1328,8 @@
     </style>
 </head>
 <body class="non-admin-print-block">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="ico-torre" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g></symbol></svg>
+
 <noscript><div style="background:#d32f2f;color:#fff;padding:14px;text-align:center;font-weight:bold;">Este sistema requer JavaScript habilitado para funcionar.</div></noscript>
 
 
@@ -1511,7 +1515,7 @@
             </button>
 
             <button type="button" class="portal-card portal-card-clima" data-modulo="clima" onclick="irParaClima()">
-                <div class="pc-icon pc-icon-clima">🔥</div>
+                <div class="pc-icon pc-icon-clima"><svg class="ico-torre" aria-hidden="true"><use href="#ico-torre"/></svg></div>
                 <h3>Linhas de Transmissão - GeoLT</h3>
                 <p>Mapa do Brasil com as torres das linhas de transmissão (KMZ), focos de queimadas, chuva e registro de ocorrências por torre ou por trecho, com histórico de desligamentos e suas causas.</p>
                 <span class="pc-cta">Acessar GeoLT →</span>
@@ -2135,7 +2139,7 @@
                     <label class="ue-mod"><input type="checkbox" id="novoMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
-                    <label class="ue-mod"><input type="checkbox" id="novoMod_clima" checked><span class="ue-mod-ico">🔥</span>Linhas de Transmissão - GeoLT</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_clima" checked><span class="ue-mod-ico"><svg class="ico-torre" aria-hidden="true"><use href="#ico-torre"/></svg></span>Linhas de Transmissão - GeoLT</label>
                 </div>
                 <div id="boxNovoUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
             </div>
@@ -2212,7 +2216,7 @@
                         <label class="ue-mod"><input type="checkbox" id="editMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
-                        <label class="ue-mod"><input type="checkbox" id="editMod_clima" checked><span class="ue-mod-ico">🔥</span>Linhas de Transmissão - GeoLT</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_clima" checked><span class="ue-mod-ico"><svg class="ico-torre" aria-hidden="true"><use href="#ico-torre"/></svg></span>Linhas de Transmissão - GeoLT</label>
                     </div>
                     <div id="boxEditUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
                 </section>
