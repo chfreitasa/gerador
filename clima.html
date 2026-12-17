@@ -84,6 +84,9 @@ button { cursor: pointer; }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 9px; background: #fff; }
 .card h4 { margin: 0; font-size: 13px; color: #1f2937; }
 .card .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.modal.editando .so-novo { display: none; }
+.card-linha { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.card-linha:hover { border-color: #93c5fd; box-shadow: 0 1px 6px rgba(37,99,235,.15); }
 .card .row { display: flex; align-items: center; gap: 8px; }
 .card .acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .swatch { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; }
@@ -277,28 +280,47 @@ button { cursor: pointer; }
 
 <!-- Nova ocorrência -->
 <div class="overlay" id="mdOc" onclick="if(event.target===this) fecharModal('mdOc')">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Registrar ocorrência">
-    <div class="modal-h"><h3><i class="fa-solid fa-triangle-exclamation"></i> Registrar ocorrência</h3><button onclick="fecharModal('mdOc')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="modal" id="mdOcBox" role="dialog" aria-modal="true" aria-label="Registrar ocorrência">
+    <div class="modal-h"><h3><i class="fa-solid fa-triangle-exclamation"></i> <span id="ocTitulo">Registrar ocorrência</span></h3><button onclick="fecharModal('mdOc')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="modal-b">
       <div class="grid2">
         <div class="field"><label for="ocTipo">Tipo</label>
-          <select id="ocTipo"><option value="queimada">🔥 Queimada</option><option value="chuva">🌧️ Chuva / alagamento</option><option value="vento">💨 Vento forte</option><option value="descarga">⚡ Descargas atmosféricas</option><option value="outro">⚠️ Outra</option></select></div>
+          <select id="ocTipo"><option value="desligamento">🔌 Desligamento</option><option value="manutencao">🛠️ Manutenção</option><option value="vegetacao">🌳 Vegetação na faixa</option><option value="terceiros">🚧 Ato de terceiros</option><option value="queimada">🔥 Queimada</option><option value="chuva">🌧️ Chuva / alagamento</option><option value="vento">💨 Vento forte</option><option value="descarga">⚡ Descargas atmosféricas</option><option value="outro">⚠️ Outra</option></select></div>
         <div class="field"><label>Severidade</label>
           <div class="seg sev"><label><input type="radio" name="ocSev" value="baixa"><span>Baixa</span></label><label><input type="radio" name="ocSev" value="media" checked><span>Média</span></label><label><input type="radio" name="ocSev" value="alta"><span>Alta</span></label></div></div>
       </div>
-      <div class="field"><label>Local da ocorrência</label>
+      <div class="field" id="ocLocalTxt" style="display:none"><label>Local</label><div id="ocLocalVal" style="font-size:13px"></div></div>
+      <div class="field so-novo"><label>Local da ocorrência</label>
         <div class="seg"><label><input type="radio" name="ocEscopo" value="torre" checked onchange="escopoMudou()"><span>Em uma torre</span></label><label><input type="radio" name="ocEscopo" value="trecho" onchange="escopoMudou()"><span>Em um trecho</span></label></div></div>
-      <div class="field"><label for="ocLinha">Linha de transmissão</label><select id="ocLinha" onchange="linhaOcMudou()"></select></div>
-      <div class="grid2">
+      <div class="field so-novo"><label for="ocLinha">Linha de transmissão</label><select id="ocLinha" onchange="linhaOcMudou()"></select></div>
+      <div class="grid2 so-novo">
         <div class="field"><label for="ocIni" id="lblIni">Torre</label>
           <select id="ocIni"></select><button type="button" class="btn btn-line btn-sm" style="margin-top:5px" onclick="iniciarPick('ini')"><i class="fa-solid fa-hand-pointer"></i> Escolher no mapa</button></div>
         <div class="field" id="boxFim"><label for="ocFim">Torre final do trecho</label>
           <select id="ocFim"></select><button type="button" class="btn btn-line btn-sm" style="margin-top:5px" onclick="iniciarPick('fim')"><i class="fa-solid fa-hand-pointer"></i> Escolher no mapa</button></div>
       </div>
-      <div class="field"><label for="ocData">Data e hora</label><input type="datetime-local" id="ocData"></div>
-      <div class="field"><label for="ocDesc">Descrição (opcional)</label><textarea id="ocDesc" rows="3" maxlength="500" placeholder="Ex.: Foco de incêndio na faixa de servidão, próximo à torre."></textarea></div>
+      <div class="grid2">
+        <div class="field"><label for="ocData">Início (data e hora)</label><input type="datetime-local" id="ocData"></div>
+        <div class="field"><label for="ocDataFim">Restabelecimento (opcional)</label><input type="datetime-local" id="ocDataFim"></div>
+      </div>
+      <div class="field"><label for="ocCausa">Causa (opcional)</label><input type="text" id="ocCausa" list="listaCausas" maxlength="120" placeholder="Escolha ou escreva. Pode ser preenchida depois."><datalist id="listaCausas"></datalist></div>
+      <div class="field"><label for="ocDesc">Descrição (opcional)</label><textarea id="ocDesc" rows="3" maxlength="500" placeholder="Ex.: Desligamento com religamento sem sucesso; equipe acionada para inspeção."></textarea></div>
     </div>
-    <div class="modal-f"><button class="btn btn-line" onclick="fecharModal('mdOc')">Cancelar</button><button class="btn btn-green" id="btnSalvarOc" onclick="salvarOcorrencia()"><i class="fa-solid fa-check"></i> Registrar</button></div>
+    <div class="modal-f"><button class="btn btn-line" onclick="cancelarOc()">Cancelar</button><button class="btn btn-green" id="btnSalvarOc" onclick="salvarOcorrencia()"><i class="fa-solid fa-check"></i> Registrar</button></div>
+  </div>
+</div>
+
+<!-- Histórico de ocorrências da linha -->
+<div class="overlay" id="mdHist" onclick="if(event.target===this) fecharModal('mdHist')">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="Histórico de ocorrências">
+    <div class="modal-h"><h3><i class="fa-solid fa-clock-rotate-left"></i> Histórico — <span id="histNome"></span></h3><button onclick="fecharModal('mdHist')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="filters" style="margin-bottom:10px"><select id="histPeriodo" onchange="renderHistorico()"><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="365">Últimos 12 meses</option><option value="0" selected>Todo o período</option></select>
+        <select id="histTipo" onchange="renderHistorico()"><option value="">Todos os tipos</option></select></div>
+      <div id="histResumo"></div>
+      <div id="histLista"></div>
+    </div>
+    <div class="modal-f"><button class="btn btn-line" onclick="exportarHistorico()"><i class="fa-solid fa-file-csv"></i> Exportar CSV</button><button class="btn btn-line" onclick="fecharModal('mdHist')">Fechar</button></div>
   </div>
 </div>
 
@@ -376,7 +398,8 @@ function fmtData(iso) {
 let estado = { linhas: [], ocorrencias: [] };
 let visiveis = new Set();      // ids de linhas visíveis
 let assinatura = '';
-const TIPOS = { queimada: ['🔥', 'Queimada'], chuva: ['🌧️', 'Chuva / alagamento'], vento: ['💨', 'Vento forte'], descarga: ['⚡', 'Descargas atmosféricas'], outro: ['⚠️', 'Outra'] };
+const TIPOS = { desligamento: ['🔌', 'Desligamento'], manutencao: ['🛠️', 'Manutenção'], vegetacao: ['🌳', 'Vegetação na faixa'], terceiros: ['🚧', 'Ato de terceiros'], queimada: ['🔥', 'Queimada'], chuva: ['🌧️', 'Chuva / alagamento'], vento: ['💨', 'Vento forte'], descarga: ['⚡', 'Descargas atmosféricas'], outro: ['⚠️', 'Outra'] };
+const CAUSAS = ['Descarga atmosférica', 'Queimada na faixa', 'Vento forte', 'Contato com vegetação', 'Falha de equipamento', 'Falha de proteção / religamento', 'Ato de terceiros / vandalismo', 'Rompimento de cabo', 'Manutenção programada', 'Em apuração'];
 const SEV = { baixa: ['Baixa', '#ca8a04'], media: ['Média', '#f57c00'], alta: ['Alta', '#d32f2f'] };
 const PALETA = ['#183482', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#15803d', '#b91c1c', '#4338ca', '#0f766e', '#a16207'];
 const linhaPorId = id => estado.linhas.find(l => l.id === id);
@@ -758,7 +781,20 @@ function enquadrar(coords) {
     if (!coords.length) return;
     map.fitBounds(L.latLngBounds(coords).pad(0.2), { maxZoom: 15 });
 }
-function zoomLinha(id) { const l = linhaPorId(id); if (l) { visiveis.add(id); renderMapa(); renderLinhas(); enquadrar(l.torres.map(t => [t.la, t.lo])); } }
+function zoomLinha(id) {
+    const l = linhaPorId(id); if (!l) return;
+    visiveis.add(id); renderMapa(); renderLinhas();
+    const c = l.torres.map(t => [t.la, t.lo]);
+    enquadrar(c); piscarLinha(l, c);
+}
+function cliqueCardLinha(ev, id) { if (ev.target.closest('button, a, input, select')) return; zoomLinha(id); }
+let _pisca = null;
+function piscarLinha(l, c) {
+    if (_pisca) { map.removeLayer(_pisca); _pisca = null; }
+    const pl = L.polyline(c, { color: '#facc15', weight: 9, opacity: 0.9, lineCap: 'round', interactive: false }).addTo(map);
+    _pisca = pl; let n = 0;
+    const t = setInterval(() => { n++; pl.setStyle({ opacity: n % 2 ? 0.15 : 0.9 }); if (n >= 5) { clearInterval(t); if (_pisca === pl) { map.removeLayer(pl); _pisca = null; } } }, 380);
+}
 function verTodas() { const c = []; estado.linhas.forEach(l => { if (visiveis.has(l.id)) l.torres.forEach(t => c.push([t.la, t.lo])); }); if (c.length) enquadrar(c); else map.fitBounds([[-33.8, -73.9], [5.3, -34.8]]); }
 
 // ============================================================
@@ -805,7 +841,8 @@ function abrirPopupOc(id) {
         <div><span class="tag ${esc(o.severidade)}">${SEV[o.severidade][0]}</span> <span class="tag ${esc(o.status)}">${o.status === 'ativa' ? 'Ativa' : 'Encerrada'}</span></div>
         <div class="muted" style="margin-top:4px">${esc(textoLocal(o, l))}</div>
         <div class="muted">${esc(fmtData(o.dataHora))} · ${esc(String(o.criadoPor || '').replace(/\s*\([^)]*\)\s*$/, ''))}</div>
-        ${o.descricao ? `<div style="margin-top:6px">${esc(o.descricao)}</div>` : ''}</div>`).openOn(map);
+        ${infoOc(o)}
+        ${o.descricao ? `<div style="margin-top:6px">${esc(o.descricao)}</div>` : ''}${podeEditarOc(o) ? `<div style="margin-top:8px"><button class="btn btn-line btn-sm" onclick="editarOcorrencia('${o.id}')"><i class="fa-solid fa-pen"></i> Editar</button></div>` : ''}</div>`).openOn(map);
 }
 function textoLocal(o, l) {
     return (o.escopo === 'trecho' ? `Trecho ${o.torreIni} → ${o.torreFim}` : `Torre ${o.torreIni}`) + ' · ' + l.nome;
@@ -832,42 +869,45 @@ function renderStats() {
 }
 function renderLinhas() {
     const box = document.getElementById('tab-linhas');
-    let html = `<div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn btn-green btn-sm" style="flex:1;justify-content:center" onclick="abrirImportacao()"><i class="fa-solid fa-file-import"></i> Importar KMZ</button><button class="btn btn-line btn-sm" onclick="verTodas()" title="Enquadrar linhas visíveis"><i class="fa-solid fa-expand"></i> Ver todas</button></div>`;
+    let html = `<div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn btn-line btn-sm" style="flex:1;justify-content:center" onclick="verTodas()" title="Enquadrar linhas visíveis"><i class="fa-solid fa-expand"></i> Ver todas</button></div>`;
     if (!estado.linhas.length) {
-        html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Nenhuma linha importada ainda.<br>Use <b>Importar KMZ</b> para carregar as torres no mapa.</div>`;
+        html += `<div class="empty"><i class="fa-solid fa-tower-cell"></i>Nenhuma linha importada ainda.<br>Use <b>Importar KMZ</b> no cabeçalho para carregar as torres no mapa.</div>`;
     }
     estado.linhas.forEach(l => {
         const em = l.torres.filter(t => t.e).length;
         const at = estado.ocorrencias.filter(o => o.linhaId === l.id && o.status === 'ativa').length;
         const vis = visiveis.has(l.id);
-        html += `<div class="card"><div class="row"><span class="swatch" style="background:${esc(l.cor)}"></span><h4 style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.nome)}</h4>
+        html += `<div class="card card-linha" title="Clique para ir até a linha no mapa" onclick="cliqueCardLinha(event, '${l.id}')"><div class="row"><span class="swatch" style="background:${esc(l.cor)}"></span><h4 style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.nome)}</h4>
             <button class="btn btn-line btn-sm" onclick="alternarLinha('${l.id}')" title="${vis ? 'Ocultar' : 'Mostrar'} no mapa"><i class="fa-solid ${vis ? 'fa-eye' : 'fa-eye-slash'}"></i></button></div>
             <div class="sub">${(() => { const n = nivelDaLinha(l.id); return `<span class="tag lvl-${n}">${n === 'ok' ? 'Sem alerta' : NIVEL[n][0]}</span> · `; })()}${l.tensao ? esc(fmtKv(l.tensao)) + ' · ' : ''}${l.torres.length} torres${em ? ` · <span class="tag emenda"><i class="fa-solid fa-diamond"></i> ${em} emenda${em > 1 ? 's' : ''} OPGW</span>` : ''}${at ? ` · <span class="tag ativa">${at} ocorrência${at > 1 ? 's' : ''}</span>` : ''}</div>
             <div class="acts"><button class="btn btn-blue btn-sm" onclick="zoomLinha('${l.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
             <button class="btn btn-line btn-sm" onclick="abrirEmendas('${l.id}')"><i class="fa-solid fa-diamond"></i> Emendas OPGW</button>
             <button class="btn btn-line btn-sm" onclick="abrirOcorrencia({linhaId:'${l.id}'})"><i class="fa-solid fa-triangle-exclamation"></i> Ocorrência</button>
+            <button class="btn btn-line btn-sm" onclick="abrirHistorico('${l.id}')"><i class="fa-solid fa-clock-rotate-left"></i> Histórico</button>
             ${ehAdmin ? `<button class="btn btn-danger btn-sm" onclick="excluirLinha('${l.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
     });
     box.innerHTML = html;
 }
 function alternarLinha(id) { if (visiveis.has(id)) visiveis.delete(id); else visiveis.add(id); renderMapa(); renderLinhas(); }
-let filtroOc = { status: 'ativa', tipo: '' };
+let filtroOc = { status: 'ativa', tipo: '', linha: '' };
 function renderOcorrencias() {
     const box = document.getElementById('tab-ocorrencias');
-    let lista = estado.ocorrencias.filter(o => (!filtroOc.status || o.status === filtroOc.status) && (!filtroOc.tipo || o.tipo === filtroOc.tipo));
+    let lista = estado.ocorrencias.filter(o => (!filtroOc.status || o.status === filtroOc.status) && (!filtroOc.tipo || o.tipo === filtroOc.tipo) && (!filtroOc.linha || o.linhaId === filtroOc.linha));
     let html = `<button class="btn btn-amber btn-sm" style="width:100%;justify-content:center;margin-bottom:10px" onclick="abrirOcorrencia()"><i class="fa-solid fa-plus"></i> Nova ocorrência</button>
         <div class="filters"><select onchange="filtroOc.status=this.value;renderOcorrencias()"><option value="ativa" ${filtroOc.status === 'ativa' ? 'selected' : ''}>Ativas</option><option value="encerrada" ${filtroOc.status === 'encerrada' ? 'selected' : ''}>Encerradas</option><option value="" ${filtroOc.status === '' ? 'selected' : ''}>Todas</option></select>
-        <select onchange="filtroOc.tipo=this.value;renderOcorrencias()"><option value="">Todos os tipos</option>${Object.keys(TIPOS).map(k => `<option value="${k}" ${filtroOc.tipo === k ? 'selected' : ''}>${TIPOS[k][0]} ${TIPOS[k][1]}</option>`).join('')}</select></div>`;
+        <select onchange="filtroOc.tipo=this.value;renderOcorrencias()"><option value="">Todos os tipos</option>${Object.keys(TIPOS).map(k => `<option value="${k}" ${filtroOc.tipo === k ? 'selected' : ''}>${TIPOS[k][0]} ${TIPOS[k][1]}</option>`).join('')}</select>
+        <select onchange="filtroOc.linha=this.value;renderOcorrencias()"><option value="">Todas as linhas</option>${estado.linhas.map(l => `<option value="${esc(l.id)}" ${filtroOc.linha === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></div>`;
     if (!lista.length) html += `<div class="empty"><i class="fa-regular fa-circle-check"></i>Nenhuma ocorrência${filtroOc.status === 'ativa' ? ' ativa' : ''} no momento.</div>`;
     lista.forEach(o => {
         const l = linhaPorId(o.linhaId); if (!l) return;
         const pode = ehAdmin || o.criadoPorLogin === (sessionStorage.getItem('etb_login') || '');
         html += `<div class="card" style="border-left:4px solid ${corSev(o.severidade)}"><div class="row"><h4 style="flex:1">${(TIPOS[o.tipo] || TIPOS.outro).join(' ')}</h4><span class="tag ${esc(o.severidade)}">${SEV[o.severidade][0]}</span><span class="tag ${esc(o.status)}">${o.status === 'ativa' ? 'Ativa' : 'Encerrada'}</span></div>
             <div class="sub">${esc(textoLocal(o, l))}</div><div class="sub">${esc(fmtData(o.dataHora))} · ${esc(String(o.criadoPor || '').replace(/\s*\([^)]*\)\s*$/, ''))}</div>
+            ${infoOc(o)}
             ${o.descricao ? `<div style="font-size:12px;margin-top:5px">${esc(o.descricao)}</div>` : ''}
             <div class="acts"><button class="btn btn-blue btn-sm" onclick="verOcorrencia('${o.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>
             <button class="btn btn-line btn-sm" onclick="statusOcorrencia('${o.id}','${o.status === 'ativa' ? 'encerrada' : 'ativa'}')"><i class="fa-solid ${o.status === 'ativa' ? 'fa-check' : 'fa-rotate-left'}"></i> ${o.status === 'ativa' ? 'Encerrar' : 'Reabrir'}</button>
-            ${pode ? `<button class="btn btn-danger btn-sm" onclick="excluirOcorrencia('${o.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
+            ${pode ? `<button class="btn btn-line btn-sm" onclick="editarOcorrencia('${o.id}')"><i class="fa-solid fa-pen"></i> Editar</button><button class="btn btn-danger btn-sm" onclick="excluirOcorrencia('${o.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
     });
     box.innerHTML = html;
 }
@@ -1055,6 +1095,8 @@ async function alternarEmenda(linhaId, nome, valor) {
 // ============================================================
 let pick = null;      // {campo}
 let ocRascunho = null;
+let ocEditId = null;
+let voltarHist = false;
 function dtLocalAgora() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
 function abrirOcorrencia(pre) {
     if (!estado.linhas.length) { toast('Importe ao menos uma linha antes de registrar ocorrências.', 'warn'); return; }
@@ -1062,11 +1104,14 @@ function abrirOcorrencia(pre) {
     const p = pre || {};
     if (!ocRascunho || p.linhaId || p.escopo) ocRascunho = null;
     const r = ocRascunho || {};
+    ocEditId = null; document.getElementById('mdOcBox').classList.remove('editando'); document.getElementById('ocLocalTxt').style.display = 'none';
+    document.getElementById('ocTitulo').textContent = 'Registrar ocorrência'; document.getElementById('btnSalvarOc').innerHTML = '<i class="fa-solid fa-check"></i> Registrar';
+    document.getElementById('listaCausas').innerHTML = CAUSAS.map(c => `<option value="${esc(c)}">`).join('');
     document.getElementById('ocLinha').innerHTML = estado.linhas.map(l => `<option value="${l.id}">${esc(l.nome)}</option>`).join('');
     document.getElementById('ocLinha').value = p.linhaId || r.linhaId || estado.linhas[0].id;
     document.querySelector(`input[name=ocEscopo][value=${p.escopo || r.escopo || 'torre'}]`).checked = true;
-    if (!r.tipo) { document.getElementById('ocTipo').value = 'queimada'; document.getElementById('ocData').value = dtLocalAgora(); document.getElementById('ocDesc').value = ''; document.querySelector('input[name=ocSev][value=media]').checked = true; }
-    else { document.getElementById('ocTipo').value = r.tipo; document.getElementById('ocData').value = r.data; document.getElementById('ocDesc').value = r.desc; document.querySelector(`input[name=ocSev][value=${r.sev}]`).checked = true; }
+    if (!r.tipo) { document.getElementById('ocTipo').value = 'desligamento'; document.getElementById('ocData').value = dtLocalAgora(); document.getElementById('ocDataFim').value = ''; document.getElementById('ocCausa').value = ''; document.getElementById('ocDesc').value = ''; document.querySelector('input[name=ocSev][value=media]').checked = true; }
+    else { document.getElementById('ocTipo').value = r.tipo; document.getElementById('ocData').value = r.data; document.getElementById('ocDataFim').value = r.fim2 || ''; document.getElementById('ocCausa').value = r.causa || ''; document.getElementById('ocDesc').value = r.desc; document.querySelector(`input[name=ocSev][value=${r.sev}]`).checked = true; }
     linhaOcMudou(p.torreIni || r.ini, r.fim);
     escopoMudou();
     if (p.tipo) document.getElementById('ocTipo').value = p.tipo;
@@ -1087,7 +1132,7 @@ function escopoMudou() {
 }
 function guardarRascunho() {
     ocRascunho = { tipo: document.getElementById('ocTipo').value, sev: document.querySelector('input[name=ocSev]:checked').value, escopo: document.querySelector('input[name=ocEscopo]:checked').value,
-        linhaId: document.getElementById('ocLinha').value, ini: document.getElementById('ocIni').value, fim: document.getElementById('ocFim').value, data: document.getElementById('ocData').value, desc: document.getElementById('ocDesc').value };
+        linhaId: document.getElementById('ocLinha').value, ini: document.getElementById('ocIni').value, fim: document.getElementById('ocFim').value, data: document.getElementById('ocData').value, fim2: document.getElementById('ocDataFim').value, causa: document.getElementById('ocCausa').value, desc: document.getElementById('ocDesc').value };
 }
 function iniciarPick(campo) {
     guardarRascunho(); pick = { campo };
@@ -1112,7 +1157,16 @@ async function salvarOcorrencia() {
     const escopo = document.querySelector('input[name=ocEscopo]:checked').value;
     const corpo = { tipo: document.getElementById('ocTipo').value, severidade: document.querySelector('input[name=ocSev]:checked').value, escopo, linhaId: document.getElementById('ocLinha').value,
         torreIni: document.getElementById('ocIni').value, torreFim: escopo === 'trecho' ? document.getElementById('ocFim').value : '',
-        dataHora: new Date(document.getElementById('ocData').value || Date.now()).toISOString(), descricao: document.getElementById('ocDesc').value.trim() };
+        dataHora: new Date(document.getElementById('ocData').value || Date.now()).toISOString(), descricao: document.getElementById('ocDesc').value.trim(),
+        causa: document.getElementById('ocCausa').value.trim(), dataFim: document.getElementById('ocDataFim').value ? new Date(document.getElementById('ocDataFim').value).toISOString() : '' };
+    if (corpo.dataFim && new Date(corpo.dataFim) < new Date(corpo.dataHora)) { toast('O restabelecimento não pode ser anterior ao início.', 'warn'); return; }
+    if (ocEditId) {
+        const btn = document.getElementById('btnSalvarOc'); btn.disabled = true;
+        try { await api('/api/clima/ocorrencia/editar', { id: ocEditId, ocorrencia: { tipo: corpo.tipo, severidade: corpo.severidade, dataHora: corpo.dataHora, dataFim: corpo.dataFim, causa: corpo.causa, descricao: corpo.descricao } });
+            const id = ocEditId; ocEditId = null; fecharModal('mdOc'); toast('Ocorrência atualizada.', 'ok'); await recarregarForcado(); if (voltarHist) { voltarHist = false; renderHistorico(); abrirModal('mdHist'); } }
+        catch (e) { toast(e.message, 'err'); }
+        btn.disabled = false; return;
+    }
     if (escopo === 'trecho' && corpo.torreIni === corpo.torreFim) { toast('Para um trecho, escolha duas torres diferentes.', 'warn'); return; }
     const btn = document.getElementById('btnSalvarOc'); btn.disabled = true;
     try {
@@ -1124,6 +1178,71 @@ async function salvarOcorrencia() {
 }
 async function statusOcorrencia(id, status) { try { await api('/api/clima/ocorrencia/status', { id, status }); await recarregarForcado(); map.closePopup(); } catch (e) { toast(e.message, 'err'); } }
 async function excluirOcorrencia(id) { if (!confirm('Excluir esta ocorrência?')) return; try { await api('/api/clima/ocorrencia/excluir', { id }); await recarregarForcado(); map.closePopup(); } catch (e) { toast(e.message, 'err'); } }
+
+function cancelarOc() { fecharModal('mdOc'); if (voltarHist) { voltarHist = false; abrirModal('mdHist'); } }
+function podeEditarOc(o) { return ehAdmin || o.criadoPorLogin === (sessionStorage.getItem('etb_login') || ''); }
+function paraDtLocal(iso) { const d = new Date(iso); if (isNaN(d)) return ''; d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+function editarOcorrencia(id) {
+    const o = estado.ocorrencias.find(x => x.id === id); if (!o) return; const l = linhaPorId(o.linhaId); if (!l) return;
+    map.closePopup(); ocRascunho = null; ocEditId = id;
+    voltarHist = document.getElementById('mdHist').classList.contains('show'); fecharModal('mdHist');
+    document.getElementById('listaCausas').innerHTML = CAUSAS.map(c => `<option value="${esc(c)}">`).join('');
+    document.getElementById('ocTipo').value = TIPOS[o.tipo] ? o.tipo : 'outro';
+    const sv = document.querySelector(`input[name=ocSev][value=${SEV[o.severidade] ? o.severidade : 'media'}]`); if (sv) sv.checked = true;
+    document.getElementById('ocData').value = paraDtLocal(o.dataHora); document.getElementById('ocDataFim').value = o.dataFim ? paraDtLocal(o.dataFim) : '';
+    document.getElementById('ocCausa').value = o.causa || ''; document.getElementById('ocDesc').value = o.descricao || '';
+    document.getElementById('ocLocalVal').textContent = textoLocal(o, l); document.getElementById('ocLocalTxt').style.display = '';
+    document.getElementById('mdOcBox').classList.add('editando');
+    document.getElementById('ocTitulo').textContent = 'Editar ocorrência'; document.getElementById('btnSalvarOc').innerHTML = '<i class="fa-solid fa-check"></i> Salvar alterações';
+    abrirModal('mdOc');
+}
+function fmtDur(ms) {
+    if (!(ms >= 0)) return ''; const m = Math.round(ms / 60000); if (m < 1) return 'menos de 1 min';
+    const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+    return [d ? d + ' d' : '', h ? h + ' h' : '', mm && !d ? mm + ' min' : ''].filter(Boolean).join(' ');
+}
+function fimOc(o) { return o.dataFim || o.encerradoEm || ''; }
+function durOc(o) { const f = fimOc(o); const ini = new Date(o.dataHora).getTime(); if (f) return new Date(f).getTime() - ini; return o.status === 'ativa' ? Date.now() - ini : NaN; }
+function infoOc(o) {
+    const f = fimOc(o), dur = durOc(o); let h = '';
+    if (o.causa) h += `<div style="font-size:12px;margin-top:4px"><b>Causa:</b> ${esc(o.causa)}</div>`;
+    else if (o.tipo === 'desligamento') h += `<div style="font-size:12px;margin-top:4px;color:#b45309"><b>Causa:</b> não informada</div>`;
+    if (f) h += `<div style="font-size:12px;margin-top:2px"><b>Restabelecido:</b> ${esc(fmtData(f))}${fmtDur(dur) ? ' (' + esc(fmtDur(dur)) + ')' : ''}</div>`;
+    else if (o.status === 'ativa' && fmtDur(dur)) h += `<div style="font-size:12px;margin-top:2px"><b>Em andamento há</b> ${esc(fmtDur(dur))}</div>`;
+    return h;
+}
+// Histórico por linha
+let histLinhaId = null;
+function abrirHistorico(id) {
+    const l = linhaPorId(id); if (!l) return; histLinhaId = id;
+    document.getElementById('histNome').textContent = l.nome;
+    document.getElementById('histTipo').innerHTML = '<option value="">Todos os tipos</option>' + Object.keys(TIPOS).map(k => `<option value="${k}">${TIPOS[k][0]} ${TIPOS[k][1]}</option>`).join('');
+    renderHistorico(); abrirModal('mdHist');
+}
+function listaHistorico() {
+    const dias = +document.getElementById('histPeriodo').value, tipo = document.getElementById('histTipo').value;
+    const corte = dias ? Date.now() - dias * 86400000 : 0;
+    return estado.ocorrencias.filter(o => o.linhaId === histLinhaId && (!tipo || o.tipo === tipo) && new Date(o.dataHora).getTime() >= corte).sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+}
+function renderHistorico() {
+    const l = linhaPorId(histLinhaId); if (!l) return; const lista = listaHistorico();
+    const des = lista.filter(o => o.tipo === 'desligamento'); const fora = des.reduce((s, o) => { const d = durOc(o); return s + (d >= 0 ? d : 0); }, 0);
+    const porCausa = {}; lista.forEach(o => { const c = o.causa || 'Sem causa informada'; porCausa[c] = (porCausa[c] || 0) + 1; });
+    const causas = Object.entries(porCausa).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span class="tag emenda">${esc(c)}: ${n}</span>`).join(' ');
+    document.getElementById('histResumo').innerHTML = `<div class="stats" style="margin-bottom:8px"><div class="stat"><b>${lista.length}</b><span>Ocorrências</span></div><div class="stat"><b>${des.length}</b><span>Desligamentos</span></div><div class="stat"><b>${fora ? esc(fmtDur(fora)) : '—'}</b><span>Tempo desligada</span></div></div>${causas ? `<div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:5px">${causas}</div>` : ''}`;
+    document.getElementById('histLista').innerHTML = lista.length ? lista.map(o => `<div class="card" style="border-left:4px solid ${corSev(o.severidade)}"><div class="row"><h4 style="flex:1">${(TIPOS[o.tipo] || TIPOS.outro).join(' ')}</h4><span class="tag ${esc(o.status)}">${o.status === 'ativa' ? 'Ativa' : 'Encerrada'}</span></div>
+        <div class="sub">${esc(o.escopo === 'trecho' ? `Trecho ${o.torreIni} → ${o.torreFim}` : `Torre ${o.torreIni}`)} · ${esc(fmtData(o.dataHora))}</div>${infoOc(o)}${o.descricao ? `<div style="font-size:12px;margin-top:4px">${esc(o.descricao)}</div>` : ''}
+        <div class="acts"><button class="btn btn-blue btn-sm" onclick="fecharModal('mdHist');verOcorrencia('${o.id}')"><i class="fa-solid fa-crosshairs"></i> Ver no mapa</button>${podeEditarOc(o) ? `<button class="btn btn-line btn-sm" onclick="editarOcorrencia('${o.id}')"><i class="fa-solid fa-pen"></i> Editar</button>` : ''}</div></div>`).join('')
+        : '<div class="empty"><i class="fa-regular fa-circle-check"></i>Nenhuma ocorrência neste período.</div>';
+}
+function exportarHistorico() {
+    const l = linhaPorId(histLinhaId); if (!l) return; const lista = listaHistorico();
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const linhas = [['Linha', 'Tipo', 'Local', 'Início', 'Restabelecimento', 'Duração', 'Causa', 'Severidade', 'Status', 'Descrição', 'Registrado por'].map(q).join(';')];
+    lista.forEach(o => linhas.push([l.nome, (TIPOS[o.tipo] || TIPOS.outro)[1], o.escopo === 'trecho' ? `${o.torreIni} → ${o.torreFim}` : o.torreIni, fmtData(o.dataHora), fimOc(o) ? fmtData(fimOc(o)) : '', fmtDur(durOc(o)), o.causa || '', (SEV[o.severidade] || ['', ''])[0], o.status === 'ativa' ? 'Ativa' : 'Encerrada', o.descricao || '', String(o.criadoPor || '').replace(/\s*\([^)]*\)\s*$/, '')].map(q).join(';')));
+    const blob = new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'historico-' + l.nome.replace(/[^\w]+/g, '-').slice(0, 60) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 
 // ============================================================
 // Início
