@@ -2661,6 +2661,7 @@
             const ehPex = normalizarTipoDocumento(currentReport && currentReport.docType) === 'PEX';
             if (wrapRev) wrapRev.classList.toggle('hidden', ehPex);
             renderFluxoTrilha();
+            if (typeof atualizarPexRevAuto === 'function') atualizarPexRevAuto();
         }
 
         // Calcula o conteúdo e o botão de ações do fluxo (exibidos na lateral direita)
@@ -5203,10 +5204,11 @@
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-[11px] font-extrabold text-alupar-navy uppercase tracking-wider">Controle de Revisões</p>
                         <button type="button" onclick="pexAddRevisao()" class="px-2.5 py-1 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-[10px] font-bold flex items-center gap-1 transition">
-                            <i class="fa-solid fa-plus"></i><span>Revisão</span>
+                            <i class="fa-solid fa-plus"></i><span>Rev. anterior</span>
                         </button>
                     </div>
-                    ${revRows ? `<div class="space-y-2">${revRows}</div>` : ''}
+                    <div id="pex-rev-auto">${pexAutoCardHTML()}</div>
+                    ${revRows ? `<p class="text-[10px] text-slate-500">Revisões anteriores (preenchimento manual):</p><div class="space-y-2">${revRows}</div>` : ''}
                 </div>
 
                 <!-- 1 - Qualificação da Atividade -->
@@ -5955,14 +5957,11 @@
 
         window.pexAddRevisao = function () {
             const p = obterPexAtual();
-            const letras = ['0A', '0B', '0C', '0D', '0E', '0F'];
-            const nextRev = letras[p.revisoes.length] || `0${p.revisoes.length + 1}`;
-            const hojeBR = formatDateBR(new Date().toISOString().slice(0, 10));
             p.revisoes.push({
-                rev: nextRev,
-                elabNome: p.revisoes.length === 0 ? (currentReport.author || nomeOperadorLogado()) : '',
-                elabData: p.revisoes.length === 0 ? hojeBR : '',
-                revNome: p.revisoes.length === 0 ? (currentReport.reviewer || '') : '',
+                rev: '',
+                elabNome: '',
+                elabData: '',
+                revNome: '',
                 revData: '',
                 aprovNome: '',
                 aprovData: ''
@@ -7259,11 +7258,67 @@
             }).join('');
         }
 
+        // ===== Controle de Revisões automático (PEX): elaborador, 1º revisor e Coordenador vêm do fluxo de aprovação =====
+        function pexDataBRde(valor) {
+            if (!valor) return '';
+            const d = new Date(valor);
+            if (!isNaN(d.getTime()) && String(valor).length > 10) return d.toLocaleDateString('pt-BR');
+            const m = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+        }
+        function pexLinhaAuto() {
+            if (!currentReport || normalizarTipoDocumento(currentReport.docType) !== 'PEX') return null;
+            const f = fluxoDe(currentReport);
+            const sel = currentReport.fluxoSel || {};
+            const semLogin = (t) => String(t || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+            const rodada = f ? Math.max(1, f.rodada || 1) : 1;
+            const letras = ['0A', '0B', '0C', '0D', '0E', '0F', '0G', '0H', '0I', '0J'];
+            const rev1 = f ? f.etapas[0] : null;
+            const coord = f ? f.etapas[f.etapas.length - 1] : null;
+            const nomeSel = (chave) => {
+                const lg = String(sel[chave] || '').toLowerCase();
+                const u = lg ? (listaUsuariosSistema || []).find(x => String(x.login).toLowerCase() === lg) : null;
+                return u ? (u.label || u.login) : '';
+            };
+            return {
+                rev: letras[rodada - 1] || `0${rodada}`,
+                elabNome: semLogin(f && f.enviadoPor) || currentReport.author || nomeOperadorLogado(),
+                elabData: pexDataBRde(f && f.enviadoEm) || pexDataBRde(currentReport.date),
+                revNome: (rev1 && rev1.nome) || nomeSel('rev1') || '',
+                revData: rev1 && rev1.status === 'aprovado' ? pexDataBRde(rev1.em) : '',
+                aprovNome: (coord && coord.nome) || COORDENADOR_FIXO_NOME,
+                aprovData: coord && coord.status === 'aprovado' ? pexDataBRde(coord.em) : '',
+                auto: true
+            };
+        }
+        // linhas manuais (revisões antigas) + a linha automática da revisão atual; manual com o mesmo código da automática é substituída
+        function pexRevisoesParaExibir(p) {
+            const auto = pexLinhaAuto();
+            const manuais = (p.revisoes || []).filter(r => r && (r.rev || r.elabNome || r.elabData || r.revNome || r.revData || r.aprovNome || r.aprovData));
+            if (!auto) return manuais;
+            return manuais.filter(r => String(r.rev || '').trim().toUpperCase() !== auto.rev.toUpperCase()).concat([auto]);
+        }
+        function pexAutoCardHTML() {
+            const a = pexLinhaAuto(); if (!a) return '';
+            const cel = (rot, nome, data) => `<div class="space-y-0.5"><span class="block text-[9px] font-bold uppercase text-slate-500">${rot}</span><span class="block text-xs font-semibold text-slate-800">${escapeHtml(nome) || '<span class="text-slate-400 font-normal">a definir</span>'}</span><span class="block text-[11px] ${data ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${data ? escapeHtml(data) : 'aguardando'}</span></div>`;
+            return `<div class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2 space-y-1.5">
+                <div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold text-slate-600">Rev.: <span class="text-xs font-extrabold text-alupar-navy">${escapeHtml(a.rev)}</span></span><span class="text-[10px] font-bold text-emerald-700"><i class="fa-solid fa-wand-magic-sparkles"></i> Automático pelo fluxo de aprovação</span></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${cel('Elaboração', a.elabNome, a.elabData)}${cel('1º Revisor', a.revNome, a.revData)}${cel('Aprovação (Coordenador)', a.aprovNome, a.aprovData)}</div>
+            </div>`;
+        }
+        let pexAutoSig = '';
+        function atualizarPexRevAuto() {
+            const a = pexLinhaAuto();
+            const sig = a ? JSON.stringify(a) : '';
+            if (sig === pexAutoSig) return;
+            pexAutoSig = sig;
+            const box = document.getElementById('pex-rev-auto');
+            if (box) box.innerHTML = pexAutoCardHTML();
+            if (a && typeof renderA4Document === 'function') renderA4Document();
+        }
+
         function buildPexRevisoesHTML(p) {
-            const rows = (p.revisoes || []).filter(r => r && (
-                (r.rev || '').trim() || (r.elabNome || '').trim() || (r.elabData || '').trim() ||
-                (r.revNome || '').trim() || (r.revData || '').trim() || (r.aprovNome || '').trim() || (r.aprovData || '').trim()
-            ));
+            const rows = pexRevisoesParaExibir(p);
             if (!rows.length) return '';
             return `
                 <table class="pex-table">
