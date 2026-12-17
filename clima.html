@@ -249,8 +249,10 @@ button { cursor: pointer; }
     </div>
     <div class="fly-p" data-p="raios"><div class="fly-t">Descargas atmosféricas</div>
       <label class="opt"><input type="checkbox" id="chkRaios" checked onchange="alternarRaios()"> <i class="fa-solid fa-bolt" style="color:#d97706"></i> Incidência de raios (GOES GLM)</label>
+      <div class="field" style="margin:2px 0 4px 26px"><label for="janRaios">Período</label>
+        <select id="janRaios" onchange="alternarRaios()"><option value="5">Últimos 5 minutos</option><option value="10">Últimos 10 minutos</option><option value="30">Últimos 30 minutos</option><option value="60" selected>Última hora</option></select></div>
       <div class="imp-meta" style="margin:0 0 6px 26px" id="raiosInfo">Carregando…</div>
-      <div class="imp-meta">As manchas mostram onde houve descargas na última hora: quanto mais intensa a cor, mais raios. A detecção é por satélite (inclui raios entre nuvens), e a posição pode variar alguns quilômetros.</div>
+      <div class="imp-meta">As manchas mostram onde houve descargas no período escolhido. Na última hora, quanto mais intensa a cor, mais raios; nos períodos curtos aparece uma amostra dos quadros mais recentes do satélite. A detecção é por satélite (inclui raios entre nuvens), e a posição pode variar alguns quilômetros.</div>
     </div>
     <div class="fly-p" data-p="opac"><div class="fly-t">Transparência</div>
       <div class="field" style="margin:2px 0 4px"><label for="opacCamadas">Transparência das camadas</label><input type="range" id="opacCamadas" min="30" max="100" value="80" oninput="ajustarOpacidade(this.value)" style="padding:0"></div>
@@ -589,7 +591,7 @@ async function alternarSatelite() {
 // Descargas atmosféricas (NOAA GOES GLM, via UW-SSEC RealEarth)
 // ============================================================
 map.createPane('raiosPane'); map.getPane('raiosPane').style.zIndex = 335; map.getPane('raiosPane').style.pointerEvents = 'none';
-const RAIOS_API = 'https://realearth.ssec.wisc.edu/api/products?products=glmgroupdensity';
+const RAIOS_API = 'https://realearth.ssec.wisc.edu/api/products?products=glmgrouppoints,glmgroupdensity';
 let camadasRaios = new Map(), timerRaios = null, raiosToken = 0;
 function tempoRaio(t) { const m = /^(\d{4})(\d{2})(\d{2})\.(\d{2})(\d{2})(\d{2})$/.exec(t); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : null; }
 async function alternarRaios() {
@@ -601,16 +603,28 @@ async function alternarRaios() {
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
         const r = await fetch(RAIOS_API, { signal: ctl.signal }); clearTimeout(to);
         const j = await r.json(); if (meu !== raiosToken) return;
-        const todos = ((j[0] && j[0].times) || []).map(t => ({ t, d: tempoRaio(t) })).filter(x => x.d).sort((a, b) => a.d - b.d);
-        if (!todos.length) throw new Error('sem dados');
-        const fim = todos[todos.length - 1].d.getTime();
-        const dia0 = todos[todos.length - 1];
-        camadasRaios.forEach((l, t) => { if (t !== dia0.t) { map.removeLayer(l); camadasRaios.delete(t); } });
-        if (!camadasRaios.has(dia0.t)) {
-            const [dia, hora] = dia0.t.split('.');
-            camadasRaios.set(dia0.t, L.tileLayer(`https://realearth.ssec.wisc.edu/tiles/glmgroupdensity/${dia}/${hora}/{z}/{x}/{y}.png`, { pane: 'raiosPane', maxNativeZoom: 7, maxZoom: 19, opacity: 0.85, attribution: 'Raios: NOAA GOES GLM / UW-SSEC RealEarth' }).addTo(map));
+        const prod = id => ((j.find(x => x.id === id) || {}).times || []).map(t => ({ t, d: tempoRaio(t) })).filter(x => x.d).sort((a, b) => a.d - b.d);
+        const min = +document.getElementById('janRaios').value;
+        const mk = (produto, x, op) => { const [dia, hora] = x.t.split('.'); return L.tileLayer(`https://realearth.ssec.wisc.edu/tiles/${produto}/${dia}/${hora}/{z}/{x}/{y}.png`, { pane: 'raiosPane', maxNativeZoom: 7, maxZoom: 19, opacity: op, attribution: 'Raios: NOAA GOES GLM / UW-SSEC RealEarth' }).addTo(map); };
+        let sel = [], fim, txt;
+        if (min >= 60) {
+            // última hora: UMA imagem de densidade (acumulada pelo satélite)
+            const dens = prod('glmgroupdensity').pop(); if (!dens) throw new Error('sem dados');
+            sel = [{ k: 'd|' + dens.t, x: dens, prod: 'glmgroupdensity', op: 0.85 }]; fim = dens.d.getTime();
+            txt = 'Incidência de raios na última hora.';
+        } else {
+            // períodos curtos: no máximo 4 quadros de pontos, para não sobrecarregar o servidor de imagens
+            const pts = prod('glmgrouppoints'); if (!pts.length) throw new Error('sem dados');
+            fim = pts[pts.length - 1].d.getTime();
+            const passo = Math.max(1, Math.ceil(min / 4));
+            pts.filter(x => fim - x.d.getTime() <= min * 60000 && Math.round((fim - x.d.getTime()) / 60000) % passo === 0)
+               .forEach(x => sel.push({ k: 'p|' + x.t, x, prod: 'glmgrouppoints', op: Math.max(0.4, 1 - (fim - x.d.getTime()) / (min * 60000 * 1.2)) }));
+            txt = `Raios dos últimos ${min} minutos (amostra dos quadros mais recentes).`;
         }
-        info.textContent = `Incidência de raios na última hora. Último dado às ${new Date(fim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (hora local). Atualiza sozinha.`;
+        const querem = new Set(sel.map(z => z.k));
+        camadasRaios.forEach((l, k) => { if (!querem.has(k)) { map.removeLayer(l); camadasRaios.delete(k); } });
+        sel.forEach(z => { if (camadasRaios.has(z.k)) camadasRaios.get(z.k).setOpacity(z.op); else camadasRaios.set(z.k, mk(z.prod, z.x, z.op)); });
+        info.textContent = `${txt} Último dado às ${new Date(fim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (hora local). Atualiza sozinha.`;
         timerRaios = setInterval(() => { if (!document.hidden && document.getElementById('chkRaios').checked) alternarRaios(); }, 5 * 60 * 1000);
     } catch (e) { if (meu === raiosToken) info.textContent = 'Dados de raios indisponíveis no momento. Tentando de novo em instantes.'; timerRaios = setInterval(() => { if (!document.hidden) alternarRaios(); }, 5 * 60 * 1000); }
 }
