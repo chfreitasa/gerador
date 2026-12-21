@@ -2389,7 +2389,14 @@
 
         // ===== Fluxo de aprovação da PEX: auxiliares =====
         function fluxoDe(rep) {
-            return (rep && rep.flow && Array.isArray(rep.flow.etapas) && rep.flow.etapas.length) ? rep.flow : null;
+            const f = (rep && rep.flow && Array.isArray(rep.flow.etapas) && rep.flow.etapas.length) ? rep.flow : null;
+            if (f && !f._rotulosPadronizados) {
+                // documentos antigos guardam a última etapa como "Coordenador": exibe sempre como "Aprovador"
+                f.etapas.forEach(e => { if (e && e.chave === 'coord') e.rotulo = 'Aprovador'; });
+                if (Array.isArray(f.historico)) f.historico.forEach(h => { if (h && /coordenador|aprovador/i.test(h.etapa || '')) h.etapa = 'Aprovador'; });
+                Object.defineProperty(f, '_rotulosPadronizados', { value: true, enumerable: false });
+            }
+            return f;
         }
         function usuariosSsoRel() {
             return listaUsuariosSistema.filter(u => normalizarSetorRel(u.setor) === 'SSO');
@@ -2493,32 +2500,97 @@
             return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         }
 
-        // Coordenador fixo de toda PEX
-        const COORDENADOR_FIXO_NOME = 'Cleiton da Silva Neto';
-        function coordFixoLogin() {
-            const alvo = normalizarTextoComparacaoRel(COORDENADOR_FIXO_NOME);
-            const u = listaUsuariosSistema.find(x => normalizarTextoComparacaoRel(x.label) === alvo);
+        // Aprovador (aprovação final): escolhido entre usuários autorizados. A chave interna da etapa continua 'coord'.
+        // A lista, o padrão e as férias em curso vêm do servidor (GET /api/relatorios); estes valores são o reserva.
+        let aprovadoresFluxo = ['csneto', 'cfalencar', 'ntribeiro', 'brrodrigues', 'cflsilva'];
+        let aprovadorPadraoLogin = 'csneto';
+        let feriasFluxo = [];
+        function receberDadosFluxoServidor(dados) {
+            if (!dados || typeof dados !== 'object') return;
+            if (Array.isArray(dados.aprovadores) && dados.aprovadores.length) aprovadoresFluxo = dados.aprovadores.map(x => String(x).toLowerCase());
+            if (dados.aprovadorPadrao) aprovadorPadraoLogin = String(dados.aprovadorPadrao).toLowerCase();
+            if (Array.isArray(dados.feriasFluxo)) feriasFluxo = dados.feriasFluxo;
+        }
+        function hojeIsoLocal() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        // Período de férias em curso (hoje) da pessoa, ou null
+        function feriasEmCursoDe(login, label) {
+            const hoje = hojeIsoLocal();
+            const lg = String(login || '').toLowerCase();
+            const nome = normalizarTextoComparacaoRel(label || '');
+            return (feriasFluxo || []).find(x => x && x.inicioIso && x.fimIso && x.inicioIso <= hoje && hoje <= x.fimIso
+                && ((x.login && String(x.login).toLowerCase() === lg) || (!x.login && nome && normalizarTextoComparacaoRel(x.nome) === nome))) || null;
+        }
+        function usuarioDeLogin(lg) {
+            return (listaUsuariosSistema || []).find(u => String(u.login).toLowerCase() === String(lg || '').toLowerCase()) || null;
+        }
+        function autorLoginFluxo() {
+            return String((currentReport && currentReport.criadoPorLogin) || loginAtual()).toLowerCase();
+        }
+        function aprovadoresDisponiveis() {
+            const autor = autorLoginFluxo();
+            return aprovadoresFluxo.map(usuarioDeLogin).filter(u => u && String(u.login).toLowerCase() !== autor);
+        }
+        // Aprovador escolhido; sem escolha, o padrão (se estiver disponível) ou o primeiro disponível que não esteja de férias
+        function aprovadorLogin(sel) {
+            const escolhido = String((sel && sel.coord) || (fluxoEstado.sel && fluxoEstado.sel.coord) || '').toLowerCase();
+            if (escolhido) return escolhido;
+            const lista = aprovadoresDisponiveis().filter(u => !feriasEmCursoDe(u.login, u.label));
+            const padrao = lista.find(u => String(u.login).toLowerCase() === aprovadorPadraoLogin);
+            const u = padrao || lista[0];
             return u ? String(u.login).toLowerCase() : '';
         }
-        function fluxoOpcoesUsuarios(chave) {
-            if (chave === 'coord') {
-                const lg = coordFixoLogin();
-                return lg ? `<option value="${escapeHtml(lg)}" selected>${escapeHtml(COORDENADOR_FIXO_NOME)}</option>` : `<option value="">${escapeHtml(COORDENADOR_FIXO_NOME)} (não cadastrado)</option>`;
+        function textoFeriasAte(fer) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String((fer && fer.fimIso) || ''));
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+        }
+        // Mensagem se alguma etapa escolhida tem alguém de férias hoje ('' = tudo certo)
+        function fluxoMensagemFerias(escolhas) {
+            const rot = { rev1: '1º Revisor', rev2: '2º Revisor', seg: 'revisor de Segurança', coord: 'Aprovador' };
+            for (const chave of ['rev1', 'rev2', 'seg', 'coord']) {
+                const lg = escolhas[chave];
+                if (!lg) continue;
+                const u = usuarioDeLogin(lg);
+                const fer = feriasEmCursoDe(lg, u ? u.label : '');
+                if (fer) return `${u ? u.label : lg} está de férias até ${textoFeriasAte(fer)} e não pode ser o ${rot[chave]} agora. Escolha outra pessoa.`;
             }
-            const autor = String(currentReport.criadoPorLogin || loginAtual()).toLowerCase();
+            return '';
+        }
+        function fluxoOpcoesUsuarios(chave) {
+            const autor = autorLoginFluxo();
+            const opcao = (u, atual) => {
+                const lg = String(u.login).toLowerCase();
+                const fer = feriasEmCursoDe(lg, u.label);
+                return `<option value="${escapeHtml(lg)}"${fer ? ' disabled' : ''}${!fer && lg === atual ? ' selected' : ''}>${escapeHtml(u.label)}${fer ? ' — de férias até ' + escapeHtml(textoFeriasAte(fer)) : ''}</option>`;
+            };
+            if (chave === 'coord') {
+                const escolhido = aprovadorLogin();
+                const eu = usuarioDeLogin(escolhido);
+                const atual = eu && !feriasEmCursoDe(escolhido, eu.label) ? escolhido : '';
+                const lista = aprovadoresDisponiveis();
+                if (!lista.length) return '<option value="">Nenhum aprovador cadastrado</option>';
+                return (atual ? '' : '<option value="">Selecione...</option>') + lista.map(u => opcao(u, atual)).join('');
+            }
             const atual = fluxoEstado.sel[chave] || '';
             let html = chave === 'seg' ? '<option value="">Qualquer usuário SSO</option>' : '<option value="">Selecione...</option>';
             listaUsuariosSistema
                 .filter(u => String(u.login).toLowerCase() !== autor)
                 .filter(u => chave !== 'seg' || normalizarSetorRel(u.setor) === 'SSO')
-                .forEach(u => {
-                    const lg = String(u.login).toLowerCase();
-                    html += `<option value="${escapeHtml(lg)}"${lg === atual ? ' selected' : ''}>${escapeHtml(u.label)}</option>`;
-                });
+                .forEach(u => { html += opcao(u, atual); });
             return html;
         }
 
         window.fluxoSelecionar = function (chave, valor) {
+            if (valor) {
+                const uSel = usuarioDeLogin(valor);
+                const fer = feriasEmCursoDe(valor, uSel ? uSel.label : '');
+                if (fer) {
+                    showToast(`${uSel ? uSel.label : valor} está de férias até ${textoFeriasAte(fer)} e não pode ser escolhido agora.`, 'warning');
+                    return false;
+                }
+            }
             fluxoEstado.sel[chave] = valor;
             // Guarda no próprio documento (rascunho): é enviado ao banco junto com o salvamento
             currentReport.fluxoSel = Object.assign({ rev1: '', rev2: '', seg: '', coord: '' }, currentReport.fluxoSel || {}, { [chave]: valor });
@@ -2533,16 +2605,15 @@
             rev1: 'Revisão técnica do conteúdo da PEX. O 1º revisor confere o documento e aprova ou devolve ao elaborador com ajustes.',
             rev2: '2ª revisão do documento, depois da aprovação do 1º revisor. Aprova ou devolve ao elaborador com ajustes.',
             seg: 'Análise do Setor de Segurança (SSO): verifica riscos, passos de segurança e condições da atividade. Aprova ou devolve com ajustes.',
-            coord: 'Aprovação final do Coordenador. Ao aprovar, o documento é concluído e fica bloqueado para edição.'
+            coord: 'Aprovação final da PEX. Ao aprovar, o documento é concluído e fica bloqueado para edição. Atividades de menor proporção podem ser direcionadas a outro aprovador final.'
         };
-        const FLUXO_ROTULO_CURTO = { rev1: '1º Revisor', rev2: '2º Revisor', seg: 'Segurança', coord: 'Coordenador' };
+        const FLUXO_ROTULO_CURTO = { rev1: '1º Revisor', rev2: '2º Revisor', seg: 'Segurança', coord: 'Aprovador' };
 
         // Nome exibido sob cada etapa: o do fluxo em andamento ou o escolhido pelo elaborador
         function nomeEtapaFluxo(chave, f) {
             const et = f ? (f.etapas || []).find(e => e.chave === chave) : null;
             if (et && et.nome) return et.nome;
-            if (chave === 'coord') return COORDENADOR_FIXO_NOME;
-            const lg = String((currentReport.fluxoSel && currentReport.fluxoSel[chave]) || '').toLowerCase();
+            const lg = String(chave === 'coord' ? aprovadorLogin(currentReport.fluxoSel) : ((currentReport.fluxoSel && currentReport.fluxoSel[chave]) || '')).toLowerCase();
             const u = lg ? (listaUsuariosSistema || []).find(x => String(x.login).toLowerCase() === lg) : null;
             if (u) return u.label || u.login;
             return chave === 'seg' ? 'Setor SSO' : '';
@@ -2554,7 +2625,7 @@
             return !currentReport.id || !!podeEditarOuExcluirRelatorio(currentReport);
         }
         window.fluxoEscolherNoPopup = function (chave, valor) {
-            fluxoSelecionar(chave, valor);
+            if (fluxoSelecionar(chave, valor) === false) { renderFluxoTrilha(); return; }
             renderFluxoTrilha();
             if (typeof atualizarPexRevAuto === 'function') atualizarPexRevAuto();
             window.fecharPopupFluxo(); // fecha sozinho ao escolher
@@ -2597,7 +2668,7 @@
                      </button>`;
             html += '</div>';
             if (ui && ui.botao) html += `<button type="button" onclick="abrirPopupAcoesFluxo()" title="${escapeHtml(ui.botao.label)}" class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition ${tons[ui.botao.tom] || tons.slate}"><i class="fa-solid ${ui.botao.icone}"></i><span class="hidden 2xl:inline">${escapeHtml(ui.botao.label)}</span></button>`;
-            if (!status && fluxoPodeEscolher()) html += '<span class="hidden lg:block text-[10px] font-semibold text-[#1B3888] shrink-0 max-w-[150px] leading-tight">Clique em cada etapa para escolher o revisor</span>';
+            if (!status && fluxoPodeEscolher()) html += '<span class="hidden lg:block text-[10px] font-semibold text-[#1B3888] shrink-0 max-w-[150px] leading-tight">Clique em cada etapa para escolher os responsáveis</span>';
             html += '</div>';
             box.innerHTML = html;
         }
@@ -2639,7 +2710,7 @@
                 titulo = 'Conclusão';
                 corpo = `<p class="text-xs text-slate-700 leading-relaxed ${status === 'aprovado' ? 'mb-3' : ''}">${status === 'aprovado'
                     ? 'A PEX foi aprovada em todas as etapas. O documento está bloqueado para edição (somente administradores podem reabri-lo).'
-                    : 'Quando o 1º revisor, o 2º revisor, o Setor de Segurança e o Coordenador aprovarem, a PEX é concluída e fica bloqueada para edição. Em seguida, todas as pessoas citadas (responsáveis e executantes) recebem o aviso para confirmar a leitura.'}</p>${status === 'aprovado' ? leiturasHtml(currentReport, true) : ''}`;
+                    : 'Quando o 1º revisor, o 2º revisor, o Setor de Segurança e o Aprovador aprovarem, a PEX é concluída e fica bloqueada para edição. Em seguida, todas as pessoas citadas (responsáveis e executantes) recebem o aviso para confirmar a leitura.'}</p>${status === 'aprovado' ? leiturasHtml(currentReport, true) : ''}`;
             } else {
                 const base = ['rev1', 'rev2', 'seg', 'coord'][idx];
                 const et = f ? f.etapas[idx] : { chave: base, status: '', nome: '', login: '' };
@@ -2653,14 +2724,14 @@
                 else if (atual) situacao = 'Em análise: aguardando a ação desta etapa';
                 const quem = base === 'seg'
                     ? (et.login ? (et.nome || et.login) : (nSso ? `Qualquer usuário do setor SSO (${nSso})` : 'Nenhum usuário SSO cadastrado'))
-                    : base === 'coord' ? (et.nome || COORDENADOR_FIXO_NOME)
+                    : base === 'coord' ? (et.nome || nomeEtapaFluxo('coord', f) || 'A definir pelo elaborador')
                     : (et.nome || (currentReport.fluxoSel && currentReport.fluxoSel[base] ? (listaUsuariosSistema.find(u => String(u.login).toLowerCase() === currentReport.fluxoSel[base]) || {}).label : '') || 'A definir pelo elaborador');
                 const por = String(et.por || '').replace(/\s*\([^)]*\)\s*$/, '');
                 calcularFluxoUi(); // garante o estado da seleção
-                const escolher = base !== 'coord' && fluxoPodeEscolher();
+                const escolher = fluxoPodeEscolher();
                 const seletor = escolher ? `<div class="mb-3"><label class="block text-[11px] font-bold text-slate-700 mb-1">${base === 'seg' ? 'Revisor de Segurança (opcional)' : 'Escolha o ' + escapeHtml(FLUXO_ROTULO_CURTO[base])}</label>
                         <select id="flow-pop-sel" onchange="fluxoEscolherNoPopup('${base}', this.value)" class="w-full h-9 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-blue-600">${fluxoOpcoesUsuarios(base)}</select>
-                        <p class="mt-1 text-[10px] text-slate-500">A escolha vale quando o documento for salvo no repositório e enviado para aprovação.</p></div>` : '';
+                        <p class="mt-1 text-[10px] text-slate-500">A escolha vale quando o documento for salvo no repositório e enviado para aprovação. Quem está de férias não pode ser escolhido.${base === 'coord' ? ' Atividades de menor proporção podem ser direcionadas a outro aprovador final.' : ''}</p></div>` : '';
                 corpo = `
                     ${seletor}
                     <dl class="space-y-2">
@@ -2741,7 +2812,7 @@
                     ${avisoAjustes}
                     ${status === 'ajustes'
                         ? `<button type="button" id="btn-flow-enviar" onclick="enviarFluxoAprovacao()" class="px-3.5 py-2 rounded-lg bg-[#1B3888] hover:bg-[#142864] text-white text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-paper-plane"></i><span>Reenviar para aprovação</span></button>`
-                        : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Clique em cada etapa do fluxo para escolher o revisor (o coordenador é fixo): ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
+                        : `<p class="text-[11px] font-bold text-[#1B3888]"><i class="fa-solid fa-bell"></i> Clique em cada etapa do fluxo para escolher os responsáveis e o aprovador final (quem está de férias não pode ser escolhido): ao clicar em “Salvar no Repositório”, todos os envolvidos são notificados e o 1º revisor é chamado para agir.</p>`}`;
             } else {
                 acoes += '<p class="text-[11px] text-slate-600">O envio para aprovação é feito pelo elaborador do documento.</p>';
             }
@@ -2846,9 +2917,11 @@
         window.enviarFluxoAprovacao = async function () {
             if (!currentReport.id) { showToast('Salve o documento no repositório antes de enviar para aprovação.', 'warning'); return; }
             const { rev1, rev2 } = fluxoEstado.sel;
-            const coord = coordFixoLogin();
+            const coord = aprovadorLogin();
             const seg = fluxoEstado.sel.seg || '';
-            if (!rev1 || !rev2 || !coord) { showToast(coord ? 'Selecione o 1º e o 2º revisor.' : `O coordenador (${COORDENADOR_FIXO_NOME}) não está cadastrado no portal.`, 'warning'); return; }
+            if (!rev1 || !rev2 || !coord) { showToast(coord ? 'Selecione o 1º e o 2º revisor.' : 'Selecione o Aprovador (nenhum aprovador disponível: verifique as férias e o cadastro).', 'warning'); return; }
+            const msgFerias = fluxoMensagemFerias({ rev1, rev2, seg, coord });
+            if (msgFerias) { showToast(msgFerias, 'warning'); return; }
             const escolhidos = [rev1, rev2, coord].concat(seg ? [seg] : []);
             if (new Set(escolhidos).size < escolhidos.length) { showToast('A mesma pessoa não pode ocupar duas etapas.', 'warning'); return; }
             if (!(currentReport.title || '').trim()) { showToast('Informe o título do documento antes de enviar.', 'warning'); return; }
@@ -2872,13 +2945,15 @@
             if (f && f.status) return; // já enviada, em andamento ou aprovada (reenvio após ajustes é manual)
             const sel = currentReport.fluxoSel || {};
             const { rev1, rev2 } = sel;
-            const coord = coordFixoLogin();
+            const coord = aprovadorLogin(sel);
             const seg = sel.seg || '';
             if (!rev1 && !rev2) return;
             if (!rev1 || !rev2 || !coord) {
-                showToast(coord ? 'Documento salvo. Para notificar os aprovadores, selecione o 1º e o 2º revisor.' : `Documento salvo, mas o coordenador (${COORDENADOR_FIXO_NOME}) não está cadastrado no portal.`, 'info');
+                showToast(coord ? 'Documento salvo. Para notificar os aprovadores, selecione o 1º e o 2º revisor.' : 'Documento salvo, mas não há Aprovador disponível (verifique as férias e o cadastro).', 'info');
                 return;
             }
+            const msgFeriasSv = fluxoMensagemFerias({ rev1, rev2, seg, coord });
+            if (msgFeriasSv) { showToast('Documento salvo, mas o fluxo não foi iniciado: ' + msgFeriasSv, 'warning'); return; }
             const escolhidosSv = [rev1, rev2, coord].concat(seg ? [seg] : []);
             if (new Set(escolhidosSv).size < escolhidosSv.length) {
                 showToast('Documento salvo, mas a mesma pessoa não pode ocupar duas etapas do fluxo.', 'warning');
@@ -3531,6 +3606,7 @@
                 if (Array.isArray(dados.usuarios)) {
                     listaUsuariosSistema = dados.usuarios.filter(u => u && u.login && u.label);
                 }
+                receberDadosFluxoServidor(dados);
                 listaServidor.sort(ordenarPorAtualizacao);
                 salvarCacheServidor();
                 definirStatusBanco(true, 'sincronizado com a equipe');
@@ -3595,6 +3671,7 @@
                     listaUsuariosSistema = dados.usuarios.filter(u => u && u.login && u.label);
                     popularSelectUsuariosRelatorios();
                 }
+                receberDadosFluxoServidor(dados);
 
                 salvarCacheServidor();
                 definirStatusBanco(true, 'sincronizado com a equipe');
@@ -7226,7 +7303,7 @@
             }).join('');
         }
 
-        // ===== Controle de Revisões automático (PEX): elaborador, 1º revisor e Coordenador vêm do fluxo de aprovação =====
+        // ===== Controle de Revisões automático (PEX): elaborador, 1º revisor e Aprovador vêm do fluxo de aprovação =====
         function pexDataBRde(valor) {
             if (!valor) return '';
             const d = new Date(valor);
@@ -7234,7 +7311,7 @@
             const m = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})/);
             return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
         }
-        // Linhas do Controle de Revisões, 100% automáticas: uma por revisão já aprovada pelo Coordenador (histórico do fluxo) + a revisão atual
+        // Linhas do Controle de Revisões, 100% automáticas: uma por revisão já aprovada pelo Aprovador (histórico do fluxo) + a revisão atual
         function pexLinhasAuto() {
             if (!currentReport || normalizarTipoDocumento(currentReport.docType) !== 'PEX') return [];
             const f = fluxoDe(currentReport);
@@ -7250,19 +7327,19 @@
             const hist = f && Array.isArray(f.historico) ? f.historico : [];
             const rodadaAtual = f ? Math.max(1, f.rodada || 1) : 1;
             const linhas = [];
-            // revisões anteriores: rodadas já aprovadas pelo Coordenador e superadas por um novo envio
-            const aprovadas = [...new Set(hist.filter(h => h.acao === 'aprovado' && /coordenador/i.test(h.etapa || '') && h.rodada < rodadaAtual).map(h => h.rodada))].sort((x, y) => x - y);
+            // revisões anteriores: rodadas já aprovadas pelo Aprovador e superadas por um novo envio
+            const aprovadas = [...new Set(hist.filter(h => h.acao === 'aprovado' && /coordenador|aprovador/i.test(h.etapa || '') && h.rodada < rodadaAtual).map(h => h.rodada))].sort((x, y) => x - y);
             aprovadas.forEach(r => {
                 const da = (fn) => hist.filter(h => h.rodada === r && fn(h)).pop();
                 const env = da(h => h.acao === 'enviado');
                 const rv = da(h => h.acao === 'aprovado' && /^1/.test(h.etapa || ''));
-                const co = da(h => h.acao === 'aprovado' && /coordenador/i.test(h.etapa || ''));
+                const co = da(h => h.acao === 'aprovado' && /coordenador|aprovador/i.test(h.etapa || ''));
                 linhas.push({
                     rev: codigo(linhas.length),
                     elabNome: semLogin(env && env.por) || semLogin(f.enviadoPor) || currentReport.author || '',
                     elabData: pexDataBRde(env && env.em),
                     revNome: semLogin(rv && rv.por), revData: pexDataBRde(rv && rv.em),
-                    aprovNome: semLogin(co && co.por) || COORDENADOR_FIXO_NOME, aprovData: pexDataBRde(co && co.em),
+                    aprovNome: semLogin(co && co.por) || nomeEtapaFluxo('coord', f), aprovData: pexDataBRde(co && co.em),
                     auto: true
                 });
             });
@@ -7274,7 +7351,7 @@
                 elabData: pexDataBRde(f && f.enviadoEm) || pexDataBRde(currentReport.date),
                 revNome: (rev1 && rev1.nome) || nomeSel('rev1') || '',
                 revData: rev1 && rev1.status === 'aprovado' ? pexDataBRde(rev1.em) : '',
-                aprovNome: (coord && coord.nome) || COORDENADOR_FIXO_NOME,
+                aprovNome: (coord && coord.nome) || nomeEtapaFluxo('coord', f),
                 aprovData: coord && coord.status === 'aprovado' ? pexDataBRde(coord.em) : '',
                 auto: true
             });
@@ -8843,6 +8920,7 @@
                         const respSync = await fetch(API_URL + '/api/relatorios', { headers: cabecalhosAuth() });
                         const dadosSync = await respSync.json().catch(() => ({}));
                         if (respSync.ok && dadosSync && dadosSync.relatorios) {
+                            receberDadosFluxoServidor(dadosSync);
                             const dr = dadosSync.relatorios;
                             if (Array.isArray(dr.lista)) {
                                 listaServidor = dr.lista.slice().sort(ordenarPorAtualizacao);
