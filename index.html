@@ -267,6 +267,11 @@
             line-height: 1.45;
             display: none;
         }
+        .portal-alerta-sb.portal-alerta-rel { background: transparent; border: 0; border-left: 3px solid var(--warning); border-radius: 0; color: #4a5568; padding: 2px 0 2px 12px; font-size: .88em; line-height: 1.4; }
+        .portal-alerta-rel .par-topo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+        .portal-alerta-rel .par-abrir { background: none; border: 0; padding: 0; color: var(--alupar-blue); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+        .portal-alerta-rel .par-abrir:hover { color: var(--alupar-blue-dark); }
+        .portal-alerta-rel .par-abrir:focus-visible { outline: 3px solid rgba(24,52,130,.35); outline-offset: 2px; }
         .sb-pill-badge {
             display: inline-block;
             background: #eef2ff;
@@ -590,6 +595,7 @@
         #page-portal .portal-saudacao p { color: #5b6b82; font-size: 1.02em; }
         #page-portal .portal-alerta-sb, #page-portal .portal-grid, #page-portal #portalSemModulos { max-width: 1040px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
         #page-portal .portal-alerta-sb { width: calc(100% - 48px); padding: 13px 16px; margin-bottom: 20px; }
+        #page-portal .portal-alerta-sb.portal-alerta-rel { padding: 2px 0 2px 12px; margin-top: -8px; margin-bottom: 18px; width: calc(100% - 48px - 12px); margin-left: calc(max((100% - 1040px) / 2, 0px) + 24px); max-width: none; box-sizing: border-box; }
         #page-portal .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
         #page-portal .portal-card {
             border: 1px solid #dbe3ef; border-radius: 12px; padding: 24px 22px 22px; gap: 8px;
@@ -1357,6 +1363,82 @@
         }
         .btn-role-toggle:hover { background: var(--alupar-blue); color: #fff; }
 
+
+        /* ===== NOVO VISUAL: GERENCIAMENTO DE USUÁRIOS E MODAIS ===== */
+        .modal-overlay { background: rgba(15, 35, 89, 0.66); }
+        .modal-card { border-radius: 10px; box-shadow: 0 18px 48px rgba(15, 35, 89, 0.35); }
+        .modal-header { background: var(--alupar-blue); border-bottom: 0; box-shadow: inset 0 -4px 0 var(--alupar-green); padding: 16px 22px 18px; }
+        .modal-header h3 { font-size: 1.12em; font-weight: 700; }
+        .btn-close-modal { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 4px; font-size: 0; transition: background-color .15s; }
+        .btn-close-modal:hover { background: rgba(255,255,255,.16); }
+        .btn-close-modal:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+        .btn-close-modal svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+        .ico-btn { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+        #page-usuarios .btn-export { border-radius: 6px; font-family: inherit; font-weight: 600; font-size: .88em; box-shadow: none; height: 38px; padding: 0 16px !important; border: 1px solid #aab6c9; background: #fff; color: var(--alupar-blue); }
+        #page-usuarios .btn-export:hover { background: var(--alupar-blue-light); border-color: var(--alupar-blue); }
+        #page-usuarios .btn-export.users { background: var(--alupar-blue); border-color: var(--alupar-blue); color: #fff; box-shadow: inset 0 -4px 0 var(--alupar-green); }
+        #page-usuarios .btn-export.users:hover { background: #1f419f; }
+        #page-usuarios .btn-export:active { transform: none; }
+        #page-usuarios h2 { font-weight: 700; }
+        .pending-section-box { background: #fffaf0; border: 1px solid #f3d9a4; border-left: 4px solid var(--warning); border-radius: 8px; }
+        .pending-section-title { color: #8a4b00; font-weight: 700; }
+        .pending-card { border: 1px solid #f3e3bd; border-radius: 6px; }
+        .btn-approve, .btn-reject { height: 34px; padding: 0 14px; border-radius: 6px; font-family: inherit; font-weight: 600; font-size: .84em; background: #fff; }
+        .btn-approve { color: var(--alupar-green-dark); border: 1px solid #9fd7aa; }
+        .btn-approve:hover { background: var(--alupar-green); color: #fff; border-color: var(--alupar-green); }
+        .btn-reject { color: #b42318; border: 1px solid #f0b8b3; }
+        .btn-reject:hover { background: #b42318; color: #fff; border-color: #b42318; }
+
+        .user-filter-bar { background: transparent; border: 0; border-bottom: 1px solid #dbe3ef; border-radius: 0; padding: 0 0 14px; gap: 18px; }
+        .user-filter-bar label { font-size: .84em; font-weight: 600; color: #33425b; }
+        .user-filter-bar input, .user-filter-bar select { height: 38px; padding: 0 2px; background: transparent; border: 0; border-bottom: 1.5px solid #aab6c9; border-radius: 0; box-shadow: none; font-size: .95em; }
+        .user-filter-bar input:hover, .user-filter-bar select:hover { border-bottom-color: #6f7f99; }
+        .user-filter-bar input:focus, .user-filter-bar select:focus { outline: none; border-bottom: 2px solid var(--alupar-blue); box-shadow: none; }
+        #listaUsuariosSistema { border: 1px solid #dbe3ef; border-radius: 8px; overflow: hidden; }
+        .user-row { border: 0; border-bottom: 1px solid #e6ecf5; border-radius: 0; margin: 0; padding: 10px 16px; transition: background-color .12s; }
+        .user-row:last-child { border-bottom: 0; }
+        .user-row:hover { background: #f4f7fc; }
+        .user-name-trigger { font-family: inherit; font-weight: 600; color: var(--alupar-blue-dark); }
+        .user-name-trigger:hover { background: none; color: var(--alupar-blue); text-decoration: underline; }
+        .btn-role-toggle { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid #aab6c9; background: #fff; border-radius: 6px; font-family: inherit; font-weight: 600; }
+        .btn-role-toggle:hover { background: var(--alupar-blue-light); color: var(--alupar-blue); border-color: var(--alupar-blue); }
+        .role-pill { text-transform: none; font-weight: 700; border-radius: 4px; }
+        .status-pass-pill { border-radius: 4px; }
+
+        #modalEditarUsuario .modal-body { background: #f4f7fc; }
+        .ue-sec { border: 1px solid #dbe3ef; border-radius: 8px; }
+        .ue-sec-titulo { border-left: 0; padding-left: 0; font-size: .95em; font-weight: 700; color: var(--alupar-blue-dark); padding-bottom: 8px; border-bottom: 1px solid #e6ecf5; }
+        #modalEditarUsuario .user-edit-modal-grid input, #modalEditarUsuario .user-edit-modal-grid select,
+        #modalNovoUsuario .user-edit-modal-grid input, #modalNovoUsuario .user-edit-modal-grid select {
+            height: 40px; padding: 0 2px; border: 0; border-bottom: 1.5px solid #aab6c9; border-radius: 0; background: transparent; box-shadow: none; font-size: .95em;
+        }
+        #modalEditarUsuario .user-edit-modal-grid input:focus, #modalEditarUsuario .user-edit-modal-grid select:focus,
+        #modalNovoUsuario .user-edit-modal-grid input:focus, #modalNovoUsuario .user-edit-modal-grid select:focus { border-bottom: 2px solid var(--alupar-blue); box-shadow: none; }
+        #modalNovoUsuario .user-edit-modal-grid label { font-size: .84em; font-weight: 600; color: #33425b; }
+        #modalEditarUsuario .user-edit-modal-grid label { font-size: .84em; font-weight: 600; color: #33425b; }
+        #modalEditarUsuario .user-edit-modal-grid input:disabled, #modalEditarUsuario .user-edit-modal-grid select:disabled { background: transparent !important; border-bottom: 1.5px dotted #c3cddd !important; }
+        .ue-mod { border-radius: 6px; }
+        .ue-mod-ico svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .ue-btn { border-radius: 6px; font-weight: 600; }
+        .ue-btn.primario, .ue-btn.sucesso { background: var(--alupar-blue); color: #fff; box-shadow: inset 0 -4px 0 var(--alupar-green); }
+        .ue-btn.primario:hover, .ue-btn.sucesso:hover { background: #1f419f; }
+        .ue-btn.neutro, .ue-btn.contorno { background: #fff; color: var(--alupar-blue); border-color: #aab6c9; }
+        .ue-btn.neutro:hover, .ue-btn.contorno:hover { background: var(--alupar-blue-light); border-color: var(--alupar-blue); }
+        .ue-btn.perigo { color: #b42318; border-color: #f0b8b3; }
+        .ue-btn.perigo:hover { background: #b42318; border-color: #b42318; color: #fff; }
+        .ue-btn:focus-visible, .btn-role-toggle:focus-visible, .btn-approve:focus-visible, .btn-reject:focus-visible { outline: 3px solid rgba(24, 52, 130, .35); outline-offset: 2px; }
+        #modalNovoUsuario .main-btn { height: 40px; border-radius: 6px; background: var(--alupar-blue); box-shadow: inset 0 -4px 0 var(--alupar-green); font-family: inherit; font-weight: 600; }
+        #modalNovoUsuario .main-btn:hover { background: #1f419f; }
+        #modalNovoUsuario .btn-cancel { height: 40px; border-radius: 6px; background: #fff; color: var(--alupar-blue); border: 1px solid #aab6c9; box-shadow: none; font-family: inherit; font-weight: 600; }
+        #modalNovoUsuario .btn-cancel:hover { background: var(--alupar-blue-light); }
+        #modalAuditoria .btn-export { border-radius: 6px; font-family: inherit; font-weight: 600; box-shadow: none; background: #fff !important; color: var(--alupar-blue); border: 1px solid #aab6c9; height: 36px; }
+        #modalAuditoria .btn-export:hover { background: var(--alupar-blue-light) !important; }
+        #modalAuditoria #btnLimparLogsMaster { color: #b42318; border-color: #f0b8b3; }
+        .log-badge { border-radius: 4px; }
+        #modalAuditoria .btn-export { box-shadow: none !important; }
+        #modalNovoUsuario .modal-body > * { flex: none; }
+
         /* CALENDÁRIOS COM IDENTIDADE ALUPAR */
         .calendars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
         .calendar-box {
@@ -1606,6 +1688,7 @@
         </div>
 
         <div id="portalAlertaSobreaviso" class="portal-alerta-sb"></div>
+        <div id="portalAlertaRelatorios" class="portal-alerta-sb portal-alerta-rel" role="status"></div>
 
         <div class="portal-grid">
             <button type="button" class="portal-card" data-modulo="ferias" onclick="irParaFerias()">
@@ -1848,7 +1931,7 @@
     <div class="modal-card" style="max-width: 440px;">
         <div class="modal-header">
             <h3>🔀 Arranjo Temporário (Outra Subestação)</h3>
-            <button class="btn-close-modal" onclick="fecharModalArranjoSobreaviso()">✖</button>
+            <button class="btn-close-modal" aria-label="Fechar" onclick="fecharModalArranjoSobreaviso()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
             <div class="form-group" style="margin:0;">
@@ -1876,7 +1959,7 @@
     <div class="modal-card" style="max-width: 480px;">
         <div class="modal-header">
             <h3>🔄 Solicitar Mudança de Sobreaviso</h3>
-            <button class="btn-close-modal" onclick="fecharModalSolicitacaoMudancaSb()">✖</button>
+            <button class="btn-close-modal" aria-label="Fechar" onclick="fecharModalSolicitacaoMudancaSb()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
             <div id="sbSolResumo" style="background:#eef4ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px; font-size:0.88em; color:#1e3a8a; line-height:1.45;"></div>
@@ -1906,7 +1989,7 @@
     <div class="modal-card" style="max-width: 760px;">
         <div class="modal-header">
             <h3>🔔 Solicitações de Mudança no Sobreaviso</h3>
-            <button class="btn-close-modal" onclick="fecharModalAnalisarMudancasSb()">✖</button>
+            <button class="btn-close-modal" aria-label="Fechar" onclick="fecharModalAnalisarMudancasSb()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body" id="sbListaAnaliseMudancas" style="max-height:70vh; overflow-y:auto; display:flex; flex-direction:column; gap:12px;"></div>
     </div>
@@ -2078,7 +2161,7 @@
     <div class="modal-card" style="max-width: 450px;">
         <div class="modal-header">
             <h3 id="tituloModalMinhaSenha">🔑 Alterar Minha Senha</h3>
-            <button class="btn-close-modal" id="btnFecharMinhaSenha" onclick="fecharModalMinhaSenha()">✖</button>
+            <button class="btn-close-modal" aria-label="Fechar" id="btnFecharMinhaSenha" onclick="fecharModalMinhaSenha()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body">
             <div class="mandatory-alert-box" id="avisoTrocaObrigatoria">
@@ -2128,30 +2211,30 @@
     <div class="app-container" style="max-width: 1020px;">
         <div class="container-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:16px 20px;">
             <div>
-                <h2 style="margin:0; font-size:1.25em; color:var(--alupar-blue);">👥 Gerenciamento de Usuários e Aprovações</h2>
+                <h2 style="margin:0; font-size:1.25em; color:var(--alupar-blue);">Gerenciamento de Usuários e Aprovações</h2>
                 <p style="margin:4px 0 0; font-size:0.86em; color:#64748b;">Cadastre, edite, aprove solicitações e consulte os logs de auditoria do sistema (exclusivo Administradores).</p>
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                <button type="button" class="btn-export users" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalNovoUsuario()">➕ Adicionar Usuário</button>
-                <button id="btnAbrirAuditoria" class="btn-export audit" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalAuditoria()">📜 Trilha de Auditoria (<span id="countLogs">0</span>)</button>
+                <button type="button" class="btn-export users" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalNovoUsuario()"><svg class="ico-btn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar usuário</button>
+                <button id="btnAbrirAuditoria" class="btn-export audit" style="flex:none; min-width:auto; padding:10px 16px;" onclick="abrirModalAuditoria()"><span>Trilha de auditoria (<span id="countLogs">0</span>)</span></button>
             </div>
         </div>
 
         <div class="container-box">
             <!-- SEÇÃO DE SOLICITAÇÕES DE ACESSO PENDENTES -->
             <div class="pending-section-box" id="secaoSolicitacoesPendentes">
-                <h4 class="pending-section-title">🔔 Solicitações de Criação de Usuário Pendentes (<span id="countPendentesModal">0</span>)</h4>
+                <h4 class="pending-section-title"><span>Solicitações de criação de usuário pendentes (<span id="countPendentesModal">0</span>)</span></h4>
                 <div id="listaSolicitacoesPendentes"></div>
             </div>
 
             <!-- FILTROS DE BUSCA DA LISTA DE USUÁRIOS -->
             <div class="user-filter-bar">
                 <div>
-                    <label>🔍 Buscar por Nome ou Login</label>
+                    <label>Buscar por nome ou login</label>
                     <input type="text" id="filtroUsuarioBusca" placeholder="Digite nome, sobrenome ou login..." oninput="renderListaUsuariosModal()">
                 </div>
                 <div>
-                    <label>🏷️ Equipe / Setor</label>
+                    <label>Equipe / Setor</label>
                     <select id="filtroUsuarioSetor" onchange="renderListaUsuariosModal()">
                         <option value="TODOS">Todos os Setores</option>
                         <option value="TELECOM">TELECOM</option>
@@ -2164,7 +2247,7 @@
                     </select>
                 </div>
                 <div>
-                    <label>🏢 Projeto</label>
+                    <label>Projeto</label>
                     <select id="filtroUsuarioProjeto" onchange="renderListaUsuariosModal()">
                         <option value="TODOS">Todos os Projetos</option>
                         <option value="ETB">ETB</option>
@@ -2190,8 +2273,8 @@
 <div class="modal-overlay" id="modalNovoUsuario" onclick="if(event.target===this) fecharModalNovoUsuario()">
     <div class="modal-card" style="max-width: 620px;">
         <div class="modal-header">
-            <h3>➕ Adicionar Novo Usuário</h3>
-            <button class="btn-close-modal" onclick="fecharModalNovoUsuario()">✖</button>
+            <h3>Adicionar novo usuário</h3>
+            <button class="btn-close-modal" aria-label="Fechar" onclick="fecharModalNovoUsuario()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
             <div class="user-edit-modal-grid">
@@ -2257,10 +2340,10 @@
 <div id="boxNovoUserModulos" class="ue-sec" style="display:none; grid-column:1 / -1;">
                 <h4 class="ue-sec-titulo">Módulos liberados</h4>
                 <div class="ue-mods">
-                    <label class="ue-mod"><input type="checkbox" id="novoMod_ferias" checked><span class="ue-mod-ico">🌴</span>Gestão de Férias</label>
-                    <label class="ue-mod"><input type="checkbox" id="novoMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
-                    <label class="ue-mod"><input type="checkbox" id="novoMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
-                    <label class="ue-mod"><input type="checkbox" id="novoMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_ferias" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M12 20V9M12 9c-3-4-7-3-8 0M12 9c3-4 7-3 8 0M12 9c-1-4 1-6 3-6"/></svg></span>Gestão de Férias</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_relatorios" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 16h5"/></svg></span>Gerador de Relatórios</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_ativos" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-3-3z"/></svg></span>Gestão de Ativos</label>
+                    <label class="ue-mod"><input type="checkbox" id="novoMod_sobreaviso" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span>Acompanhamento de Sobreaviso</label>
                     <label class="ue-mod"><input type="checkbox" id="novoMod_clima" checked><span class="ue-mod-ico"><svg class="ico-torre" aria-hidden="true"><use href="#ico-torre"/></svg></span>Linhas de Transmissão - GeoLT</label>
                 </div>
                 <div id="boxNovoUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
@@ -2272,7 +2355,7 @@
             <div class="error-msg" id="msgErroUsuario" style="margin:0;"></div>
             <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding-top:4px;">
                 <button type="button" class="btn-cancel" style="width:auto; margin:0; padding:0 16px;" onclick="fecharModalNovoUsuario()">Cancelar</button>
-                <button type="button" class="main-btn" style="width:auto; margin:0; padding:0 20px;" onclick="criarNovoUsuario()">➕ Criar Usuário</button>
+                <button type="button" class="main-btn" style="width:auto; margin:0; padding:0 20px;" onclick="criarNovoUsuario()">Criar usuário</button>
             </div>
         </div>
     </div>
@@ -2282,8 +2365,8 @@
 <div class="modal-overlay" id="modalEditarUsuario" onclick="if(event.target===this) fecharModalEditarUsuario()">
     <div class="modal-card" style="max-width: 640px;">
         <div class="modal-header">
-            <h3 id="tituloModalEditarUsuario">⚙️ Configurar Usuário</h3>
-            <button class="btn-close-modal" onclick="fecharModalEditarUsuario()">✖</button>
+            <h3 id="tituloModalEditarUsuario">Configurar usuário</h3>
+            <button class="btn-close-modal" aria-label="Fechar" onclick="fecharModalEditarUsuario()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body">
             <div id="resumoModalEditarUsuario" class="ue-resumo"></div>
@@ -2334,10 +2417,10 @@
                 <section class="ue-sec" id="boxEditUserModulos" style="display:none;">
                     <h4 class="ue-sec-titulo">Módulos liberados</h4>
                     <div class="ue-mods">
-                        <label class="ue-mod"><input type="checkbox" id="editMod_ferias" checked><span class="ue-mod-ico">🌴</span>Gestão de Férias</label>
-                        <label class="ue-mod"><input type="checkbox" id="editMod_relatorios" checked><span class="ue-mod-ico">📄</span>Gerador de Relatórios</label>
-                        <label class="ue-mod"><input type="checkbox" id="editMod_ativos" checked><span class="ue-mod-ico">🛠️</span>Gestão de Ativos</label>
-                        <label class="ue-mod"><input type="checkbox" id="editMod_sobreaviso" checked><span class="ue-mod-ico">🕒</span>Acompanhamento de Sobreaviso</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_ferias" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M12 20V9M12 9c-3-4-7-3-8 0M12 9c3-4 7-3 8 0M12 9c-1-4 1-6 3-6"/></svg></span>Gestão de Férias</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_relatorios" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 16h5"/></svg></span>Gerador de Relatórios</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_ativos" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-3-3z"/></svg></span>Gestão de Ativos</label>
+                        <label class="ue-mod"><input type="checkbox" id="editMod_sobreaviso" checked><span class="ue-mod-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span>Acompanhamento de Sobreaviso</label>
                         <label class="ue-mod"><input type="checkbox" id="editMod_clima" checked><span class="ue-mod-ico"><svg class="ico-torre" aria-hidden="true"><use href="#ico-torre"/></svg></span>Linhas de Transmissão - GeoLT</label>
                     </div>
                     <div id="boxEditUserModulosNota" class="ue-nota">Somente o Master tem acesso a todos os módulos. Administradores também podem ter módulos limitados.</div>
@@ -2347,12 +2430,12 @@
             <div class="ue-rodape">
                 <div class="ue-rodape-grupo">
                     <button type="button" id="btnModalToggleAdmin" class="ue-btn contorno" style="display:none;" onclick="alternarPermissaoAdminModal()">Tornar Admin</button>
-                    <button type="button" id="btnModalExcluirUsuario" class="ue-btn perigo" style="display:none;" onclick="excluirUsuarioModal()">🗑️ Excluir usuário</button>
+                    <button type="button" id="btnModalExcluirUsuario" class="ue-btn perigo" style="display:none;" onclick="excluirUsuarioModal()">Excluir usuário</button>
                 </div>
                 <div class="ue-rodape-grupo">
                     <button type="button" class="ue-btn neutro" onclick="fecharModalEditarUsuario()">Fechar</button>
-                    <button type="button" id="btnModalHabilitarEdicao" class="ue-btn primario" onclick="habilitarEdicaoModalUsuario()">✏️ Editar</button>
-                    <button type="button" id="btnModalSalvarEdicao" class="ue-btn sucesso" style="display:none;" onclick="salvarEdicaoModalUsuario()">💾 Salvar alterações</button>
+                    <button type="button" id="btnModalHabilitarEdicao" class="ue-btn primario" onclick="habilitarEdicaoModalUsuario()">Editar</button>
+                    <button type="button" id="btnModalSalvarEdicao" class="ue-btn sucesso" style="display:none;" onclick="salvarEdicaoModalUsuario()">Salvar alterações</button>
                 </div>
             </div>
         </div>
@@ -2363,16 +2446,16 @@
 <div class="modal-overlay" id="modalAuditoria" onclick="if(event.target===this) fecharModalAuditoria()">
     <div class="modal-card">
         <div class="modal-header">
-            <h3>📜 Trilha de Auditoria e Rastreabilidade</h3>
-            <button class="btn-close-modal" onclick="fecharModalAuditoria()">✖</button>
+            <h3>Trilha de auditoria e rastreabilidade</h3>
+            <button class="btn-close-modal" aria-label="Fechar" onclick="fecharModalAuditoria()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body" id="listaLogsAuditoria"></div>
         <div class="log-footer">
             <small style="color:#64748b;" id="textoRodapeAuditoria">Exibindo os últimos 250 eventos gravados no servidor.</small>
             <!-- Botões de Exportar e Limpar Logs restritos exclusivamente ao Admin Master (alupar) -->
             <div id="acoesMasterAuditoria" style="display:none; gap:8px;">
-                <button id="btnExportarLogsMaster" class="btn-export csv" style="flex:none; min-width:auto; padding:8px 14px;" onclick="exportarLogsCSV()">📥 Exportar Logs (CSV)</button>
-                <button id="btnLimparLogsMaster" class="btn-export" style="flex:none; min-width:auto; padding:8px 14px; background:var(--error); box-shadow:0 3px 0 #9a0007;" onclick="limparLogsAuditoria()">🗑️ Limpar Logs</button>
+                <button id="btnExportarLogsMaster" class="btn-export csv" style="flex:none; min-width:auto; padding:8px 14px;" onclick="exportarLogsCSV()">Exportar logs (CSV)</button>
+                <button id="btnLimparLogsMaster" class="btn-export" style="flex:none; min-width:auto; padding:8px 14px; background:var(--error); box-shadow:0 3px 0 #9a0007;" onclick="limparLogsAuditoria()">Limpar logs</button>
             </div>
         </div>
     </div>
@@ -2873,6 +2956,101 @@ function aplicarPermissoesModulosPortal() {
     }
 }
 
+// ---- Aviso de relatórios no portal: o que está esperando ação do usuário ----
+let _relAvisoCache = { em: 0, itens: null, usuarios: [] };
+let _relAvisoCarregando = false;
+
+function _relNorm(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+function _relNomeBate(nomeA, nomeB) {
+    const a = _relNorm(nomeA), b = _relNorm(nomeB);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const pa = a.split(' ').filter(Boolean), pb = b.split(' ').filter(Boolean);
+    return pa.length >= 2 && pb.length >= 2 && pa[0] === pb[0] && pa[pa.length - 1] === pb[pb.length - 1];
+}
+function _relLoginsEtapa(flow, idx, usuarios) {
+    const et = flow && flow.etapas ? flow.etapas[idx] : null;
+    if (!et) return [];
+    if (et.chave === 'seg' && !et.login) {
+        return usuarios.filter(u => {
+            const st = String(u.setor || '').toUpperCase().trim();
+            return st === 'SSO';
+        }).map(u => String(u.login).toLowerCase());
+    }
+    return et.login ? [String(et.login).toLowerCase()] : [];
+}
+// Devolve { revisar, ajustes, leitura, docs[] } para o usuário logado
+function _relCalcularPendencias(lista, usuarios) {
+    const meuLogin = obterLoginAtual();
+    const meuNome = obterOperadorAtual();
+    const r = { revisar: 0, ajustes: 0, leitura: 0, docs: [] };
+    (lista || []).forEach(rep => {
+        if (!rep || !rep.id) return;
+        const nome = rep.officialName || rep.title || 'Documento sem título';
+        const f = (rep.flow && Array.isArray(rep.flow.etapas) && rep.flow.etapas.length) ? rep.flow : null;
+        let tipo = '';
+        if (f) {
+            if (f.status === 'em_andamento') {
+                if (_relLoginsEtapa(f, f.etapaAtual, usuarios).includes(meuLogin)) tipo = 'revisar';
+            } else if (f.status === 'ajustes') {
+                if (String(rep.criadoPorLogin || '').toLowerCase() === meuLogin) tipo = 'ajustes';
+            } else if (f.status === 'aprovado' && Array.isArray(f.leituras)) {
+                const ml = f.leituras.find(l => l.login && String(l.login).toLowerCase() === meuLogin);
+                if (ml && ml.status === 'pendente') tipo = 'leitura';
+            }
+        } else if (rep.reviewer && rep.reviewStatus !== 'revisado') {
+            const revLogin = String(rep.reviewerLogin || '').toLowerCase().trim();
+            if ((revLogin && revLogin === meuLogin) || (!revLogin && _relNomeBate(rep.reviewer, meuNome))) tipo = 'revisar';
+        }
+        if (tipo) { r[tipo]++; r.docs.push({ tipo, nome }); }
+    });
+    return r;
+}
+function _relRenderAviso(r) {
+    const box = document.getElementById('portalAlertaRelatorios');
+    if (!box) return;
+    const total = r.revisar + r.ajustes + r.leitura;
+    if (!total) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const partes = [];
+    if (r.revisar) partes.push(`${r.revisar} para revisar`);
+    if (r.ajustes) partes.push(`${r.ajustes} para ajustar`);
+    if (r.leitura) partes.push(`${r.leitura} ${r.leitura === 1 ? 'leitura' : 'leituras'} para confirmar`);
+    box.innerHTML = `
+        <div class="par-topo">
+            <span>Relatórios: ${partes.join(', ')}.</span>
+            <button type="button" class="par-abrir" onclick="irParaRelatorios()">Abrir relatórios</button>
+        </div>`;
+    box.style.display = 'block';
+}
+async function atualizarAlertaRelatoriosPortal(forcar) {
+    const box = document.getElementById('portalAlertaRelatorios');
+    if (!box) return;
+    if (!obterToken() || !temAcessoModulo('relatorios')) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const agora = Date.now();
+    if (!forcar && _relAvisoCache.itens && agora - _relAvisoCache.em < 60000) {
+        _relRenderAviso(_relCalcularPendencias(_relAvisoCache.itens, _relAvisoCache.usuarios));
+        return;
+    }
+    if (_relAvisoCarregando) return;
+    _relAvisoCarregando = true;
+    try {
+        const resp = await fetch(API_URL + '/api/relatorios', { headers: { 'Authorization': 'Bearer ' + obterToken() } });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const dados = await resp.json();
+        const lista = (dados && dados.relatorios && Array.isArray(dados.relatorios.lista)) ? dados.relatorios.lista : [];
+        const usuarios = Array.isArray(dados && dados.usuarios) ? dados.usuarios : [];
+        _relAvisoCache = { em: Date.now(), itens: lista, usuarios };
+        _relRenderAviso(_relCalcularPendencias(lista, usuarios));
+    } catch (e) {
+        // Aviso é opcional: se falhar, o portal segue normal e o aviso fica oculto.
+        box.style.display = 'none';
+    } finally {
+        _relAvisoCarregando = false;
+    }
+}
+
 function irParaRelatorios() {
     if (bloquearSeSemAcesso('relatorios')) return;
     location.href = 'relatorios.html';
@@ -2892,6 +3070,7 @@ function irParaFerias() {
 
 function irParaPortal() {
     mostrarPagina('page-portal');
+    atualizarAlertaRelatoriosPortal();
     if (location.hash !== '#portal') location.hash = '#portal';
     window.scrollTo(0, 0);
 }
@@ -3033,6 +3212,7 @@ async function navigate() {
     }
     atualizarAlertaSobreavisoPortal();
     aplicarPermissoesModulosPortal();
+    atualizarAlertaRelatoriosPortal(true);
 
     // Após autenticar, o usuário escolhe o módulo no portal;
     // quem já estava no módulo de férias (#ferias), gestão de ativos (#ativos) ou sobreaviso (#sobreaviso) vai direto para ele.
@@ -4486,7 +4666,7 @@ function abrirModalAuditoria() {
                 <div class="log-top">
                     <div>
                         <span class="log-badge ${escapeHtml(l.acao)}">${escapeHtml(l.acao)}</span>
-                        <strong style="color:var(--alupar-blue); margin-left:6px;">👤 ${escapeHtml(l.operador)}</strong>
+                        <strong style="color:var(--alupar-blue); margin-left:6px;">${escapeHtml(l.operador)}</strong>
                     </div>
                     <small style="color:#64748b; font-weight:600;">🕒 ${escapeHtml(l.dataHora)}</small>
                 </div>
@@ -4975,12 +5155,12 @@ function renderListaUsuariosModal() {
                     <span class="badge-meta badge-setor" style="margin-left:4px;">${escapeHtml(s.setor || 'S/S')}</span>
                     <span class="badge-meta badge-se">${escapeHtml(s.subestacao || 'S/SE')}</span>
                     ${s.projeto ? `<span class="badge-meta" style="background:#eef2ff;color:#3730a3;">${escapeHtml(s.projeto)}</span>` : ''}
-                    ${s.celular ? `<span style="font-size:0.78em; color:#334155; margin-left:6px;">📱 ${escapeHtml(s.celular)}</span>` : ''}
-                    <div style="font-size:0.75em; color:#64748b; margin-top:3px;">🕒 Solicitado em: ${escapeHtml(s.solicitadoEm || '-')}</div>
+                    ${s.celular ? `<span style="font-size:0.78em; color:#334155; margin-left:6px;">${escapeHtml(s.celular)}</span>` : ''}
+                    <div style="font-size:0.75em; color:#64748b; margin-top:3px;">Solicitado em: ${escapeHtml(s.solicitadoEm || '-')}</div>
                 </div>
                 <div style="display:flex; gap:8px;">
-                    <button class="btn-approve" onclick="aprovarSolicitacaoUsuario(${s.id})">✅ Aprovar</button>
-                    <button class="btn-reject" onclick="recusarSolicitacaoUsuario(${s.id})">✖ Recusar</button>
+                    <button class="btn-approve" onclick="aprovarSolicitacaoUsuario(${s.id})">Aprovar</button>
+                    <button class="btn-reject" onclick="recusarSolicitacaoUsuario(${s.id})">Recusar</button>
                 </div>
             </div>
         `).join('');
@@ -5043,7 +5223,7 @@ function renderListaUsuariosModal() {
                         <button type="button" class="user-name-trigger" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Clique para ver e configurar os dados deste usuário">${nomeSeguroHtml}</button>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
-                        <button type="button" class="btn-role-toggle" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Configurar informações deste usuário">⚙️ Configurar</button>
+                        <button type="button" class="btn-role-toggle" onclick="abrirModalEditarUsuario('${loginSeguroJs}')" title="Configurar informações deste usuário"><svg class="ico-btn" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Configurar</button>
                     </div>
                 </div>
             </div>
@@ -5099,14 +5279,14 @@ function abrirModalEditarUsuario(loginKey) {
     usuarioEmEdicaoLogin = loginKey;
     const masterLogado = isMaster();
     const roleClass = u.role === 'master' ? 'master' : (u.role === 'admin' ? 'admin' : 'user');
-    const roleLabel = u.role === 'master' ? 'MASTER' : (u.role === 'admin' ? 'ADMIN' : 'USUÁRIO');
+    const roleLabel = u.role === 'master' ? 'Master' : (u.role === 'admin' ? 'Admin' : 'Usuário');
     const trocouSenha = u.senhaAlteradaPeloUsuario && (u.hash || u.temHash);
     const pillSenhaStatus = trocouSenha
-        ? '<span class="status-pass-pill ok">✓ Senha Pessoal Definida</span>'
-        : '<span class="status-pass-pill pending">⏳ Troca Pendente no 1º Acesso</span>';
+        ? '<span class="status-pass-pill ok">Senha pessoal definida</span>'
+        : '<span class="status-pass-pill pending">Troca de senha pendente no 1º acesso</span>';
 
     const tituloEl = document.getElementById('tituloModalEditarUsuario');
-    if (tituloEl) tituloEl.innerText = `⚙️ Configurar Usuário — ${u.label || loginKey}`;
+    if (tituloEl) tituloEl.innerText = `Configurar usuário: ${u.label || loginKey}`;
 
     const resumoEl = document.getElementById('resumoModalEditarUsuario');
     if (resumoEl) {
@@ -5455,7 +5635,7 @@ function atualizarAlertaSobreavisoPortal() {
             .map(e => `<strong>${escapeHtml(e.local)}</strong>: ${escapeHtml(e.datas.join(', '))}`)
             .join('<br>');
         const html = `
-            <div style="font-weight:800; margin-bottom:4px;">🔔 Lembrete de Sobreaviso — ${escapeHtml(resumo.mesNome)}/${resumo.ano} (Total: ${resumo.totalHoras}h)</div>
+            <div style="font-weight:800; margin-bottom:4px;">Lembrete de sobreaviso: ${escapeHtml(resumo.mesNome)}/${resumo.ano} (Total: ${resumo.totalHoras}h)</div>
             <div>${detalhes}</div>
         `;
         if (boxPortal) { boxPortal.innerHTML = html; boxPortal.style.display = 'block'; }
