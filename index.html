@@ -161,6 +161,19 @@
         }
         .btn-logout:hover { background: var(--error); border-color: var(--error); }
         .btn-logout:active { transform: scale(0.96); }
+        /* Botões do cabeçalho (visual novo) */
+        .operator-badge { background: rgba(255,255,255,.1); border: 0; border-radius: 4px; padding: 0 14px; height: 36px; display: inline-flex; align-items: center; font-weight: 600; font-size: .88em; letter-spacing: .1px; }
+        .operator-badge.is-admin { background: rgba(255,255,255,.1); box-shadow: inset 3px 0 0 var(--alupar-green); padding-left: 16px; }
+        .btn-top-action, .btn-logout {
+            display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 4px;
+            background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; font-family: inherit; font-weight: 600; font-size: .88em;
+            transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+        }
+        .btn-top-action:hover, .btn-logout:hover { background: #fff; border-color: #fff; color: var(--alupar-blue); }
+        .btn-top-action:active, .btn-logout:active { transform: none; background: var(--alupar-blue-light); }
+        .btn-top-action:focus-visible, .btn-logout:focus-visible { outline: 3px solid rgba(46,168,67,.7); outline-offset: 2px; }
+        .btn-top-action svg, .btn-logout svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        .btn-top-action .pill-notif { background: var(--alupar-green); border-radius: 10px; }
 
         /* BANNER DE NOTIFICAÇÃO DE SOLICITAÇÕES PENDENTES (PARA ADMINS) */
         .pending-requests-banner {
@@ -559,23 +572,13 @@
         @media (max-width: 640px) { .portal-card { padding: 20px 18px; } }
 
         /* ===== PORTAL DE MÓDULOS (visual novo): faixa de boas-vindas + grade de cartões ===== */
-        #page-portal .alupar-topbar { background: linear-gradient(168deg, #1d3d96, var(--alupar-blue) 55%, var(--alupar-blue-dark)); border-bottom: 0; box-shadow: none; margin-bottom: 0; }
+        #page-portal .alupar-topbar { background: linear-gradient(168deg, #1d3d96, var(--alupar-blue) 55%, var(--alupar-blue-dark)); border-bottom: 4px solid var(--alupar-green); box-shadow: none; margin-bottom: 0; }
         #page-portal .page-title { font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600; font-size: 1.05em; }
         #page-portal .portal-wrap { max-width: none; padding: 0 0 56px; }
-        #page-portal .portal-saudacao {
-            text-align: left; margin: 0 0 30px; padding: 26px 24px 0; height: 168px; position: relative; overflow: hidden;
-            background: linear-gradient(168deg, #16307a, var(--alupar-blue-dark)); border-bottom: 5px solid var(--alupar-green);
-        }
-        #page-portal .portal-saudacao h2, #page-portal .portal-saudacao p { position: relative; z-index: 1; max-width: 1040px; margin-left: auto; margin-right: auto; }
-        #page-portal .portal-saudacao h2 { color: #fff; font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600; font-size: 2.1em; letter-spacing: -.4px; margin-top: 0; margin-bottom: 6px; }
-        #page-portal .portal-saudacao p { color: rgba(255,255,255,.75); font-size: 1.02em; }
-        #page-portal .pt-cabos { position: absolute; right: 0; bottom: 0; height: 92%; width: 55%; pointer-events: none; }
-        #page-portal .pt-cabos .torre { fill: none; stroke: rgba(255,255,255,.3); stroke-linecap: round; stroke-linejoin: round; }
-        #page-portal .pt-cabos .cabo { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.6; stroke-linecap: round; }
-        #page-portal .pt-cabos .cabo.verde { stroke: var(--alupar-green); stroke-width: 2.2; }
-        @media (prefers-reduced-motion: no-preference) {
-            #page-portal.active .pt-cabos .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgDesenha 1.6s cubic-bezier(.45,.05,.2,1) .1s forwards; }
-        }
+        #page-portal .portal-saudacao { text-align: left; margin: 0; padding: 34px 0 26px; background: none; border: 0; }
+        #page-portal .portal-saudacao h2, #page-portal .portal-saudacao p { max-width: 1040px; margin-left: auto; margin-right: auto; padding: 0 24px; box-sizing: border-box; }
+        #page-portal .portal-saudacao h2 { color: var(--alupar-blue-dark); font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600; font-size: 2em; letter-spacing: -.4px; margin-top: 0; margin-bottom: 6px; }
+        #page-portal .portal-saudacao p { color: #5b6b82; font-size: 1.02em; }
         #page-portal .portal-alerta-sb, #page-portal .portal-grid, #page-portal #portalSemModulos { max-width: 1040px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
         #page-portal .portal-alerta-sb { width: calc(100% - 48px); padding: 13px 16px; margin-bottom: 20px; }
         #page-portal .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
@@ -597,9 +600,9 @@
         }
         #page-portal .portal-card:hover .pc-cta { background: #1f419f; }
         @media (max-width: 640px) {
-            #page-portal .portal-saudacao { height: auto; padding: 24px 18px 26px; }
-            #page-portal .portal-saudacao h2 { font-size: 1.7em; }
-            #page-portal .pt-cabos { display: none; }
+            #page-portal .portal-saudacao { padding: 24px 0 20px; }
+            #page-portal .portal-saudacao h2, #page-portal .portal-saudacao p { padding: 0 16px; }
+            #page-portal .portal-saudacao h2 { font-size: 1.6em; }
             #page-portal .portal-grid, #page-portal #portalSemModulos { padding-left: 16px; padding-right: 16px; }
             #page-portal .portal-alerta-sb { width: calc(100% - 32px); }
         }
@@ -1601,11 +1604,11 @@
                 <h1 class="page-title">Portal de Módulos - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
-                <span class="operator-badge" id="badgeOperadorPortal">👤 Operador</span>
+                <span class="operator-badge" id="badgeOperadorPortal">Operador</span>
                 <button type="button" class="btn-top-action" id="btnPortalGerenciarUsuarios" style="display:none;" onclick="irParaUsuarios()" title="Gerenciar usuários, aprovações e trilha de auditoria">
-                    👥 Gerenciar Usuários <span class="pill-notif" id="badgeCountPendentes" style="display:none;">0</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/></svg>Gerenciar usuários <span class="pill-notif" id="badgeCountPendentes" style="display:none;">0</span>
                 </button>
-                <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
+                <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
     </header>
@@ -1614,7 +1617,6 @@
         <div class="portal-saudacao">
             <h2>Bem-vindo(a), <span id="portalNomeOperador">Operador</span>!</h2>
             <p>Selecione qual módulo do sistema deseja utilizar:</p>
-            <svg class="pt-cabos" viewBox="0 0 360 170" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false"><g class="torre" stroke-width=".28" transform="translate(80 30) scale(5.4)"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><path class="cabo" pathLength="1" d="M-20 62 Q50 112 101 68"/><path class="cabo" pathLength="1" d="M-20 92 Q50 134 110 95"/><path class="cabo verde" pathLength="1" d="M188 68 Q270 118 350 68"/></svg>
         </div>
 
         <div id="portalAlertaSobreaviso" class="portal-alerta-sb"></div>
@@ -1669,9 +1671,9 @@
                 <h1 class="page-title">Gestão de Ativos - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
-                <span class="operator-badge" id="badgeOperadorAtivos">👤 Operador</span>
+                <span class="operator-badge" id="badgeOperadorAtivos">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
-                <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
+                <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
     </header>
@@ -1724,9 +1726,9 @@
                 <h1 class="page-title">Escala de Sobreaviso - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
-                <span class="operator-badge" id="badgeOperadorSobreaviso">👤 Operador</span>
+                <span class="operator-badge" id="badgeOperadorSobreaviso">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
-                <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
+                <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
     </header>
@@ -1935,10 +1937,10 @@
                 <h1 class="page-title">Gestão de Férias - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
-                <span class="operator-badge" id="badgeOperadorAtivo">👤 Operador</span>
+                <span class="operator-badge" id="badgeOperadorAtivo">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
                 <button class="btn-top-action" onclick="abrirModalMinhaSenha(false)" title="Alterar minha senha de acesso">🔑 Alterar Senha</button>
-                <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
+                <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
     </header>
@@ -2130,9 +2132,9 @@
                 <h1 class="page-title">Gerenciamento de Usuários - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
-                <span class="operator-badge" id="badgeOperadorUsuarios">👤 Operador</span>
+                <span class="operator-badge" id="badgeOperadorUsuarios">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
-                <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
+                <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
     </header>
@@ -2990,12 +2992,12 @@ async function navigate() {
 
     if (isAdmin()) {
         const sufixo = isMaster() ? ' [MASTER]' : ' [ADMIN]';
-        badge.innerText = `🛡️ ${obterOperadorAtual()}${obterOperadorAtual().includes('Master') ? '' : sufixo}`;
+        badge.innerText = `${obterOperadorAtual()}${obterOperadorAtual().includes('Master') ? '' : sufixo}`;
         badge.classList.add('is-admin');
         toolbarAdmin.style.display = 'flex';
         document.body.classList.remove('non-admin-print-block');
     } else {
-        badge.innerText = `👤 ${obterOperadorAtual()}`;
+        badge.innerText = `${obterOperadorAtual()}`;
         badge.classList.remove('is-admin');
         toolbarAdmin.style.display = 'none';
         document.body.classList.add('non-admin-print-block');
