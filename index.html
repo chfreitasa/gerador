@@ -692,12 +692,13 @@
         #page-login .lg-cena .cabo.verde { stroke: var(--alupar-green); stroke-width: 2; }
         #page-login .lg-cena .chao { stroke: rgba(255,255,255,.14); stroke-width: 1; }
         @media (prefers-reduced-motion: no-preference) {
-            #page-login.active .lg-cena .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgDesenha 2.2s cubic-bezier(.45,.05,.2,1) .2s forwards; }
+            #page-login.active .lg-cena .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgCiclo 9s cubic-bezier(.45,.05,.2,1) .2s infinite; }
             #page-login.active .lg-cena .cabo.c2 { animation-delay: .5s; }
             #page-login.active .lg-cena .cabo.c3 { animation-delay: .8s; }
             #page-login.active .lg-cartao { animation: lgSobe .6s cubic-bezier(.2,.7,.2,1) both; }
         }
         @keyframes lgDesenha { to { stroke-dashoffset: 0; } }
+        @keyframes lgCiclo { 0% { stroke-dashoffset: 1; opacity: 1; } 26% { stroke-dashoffset: 0; opacity: 1; } 78% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
         @keyframes lgSobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
         #page-login .login-container { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; background: none; box-shadow: none; border-radius: 0; overflow: visible; max-width: none; margin: 0; width: 100%; }
