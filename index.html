@@ -726,15 +726,20 @@
         #page-login .form-group { margin-bottom: 18px; }
         #page-login #blocoAutoCadastroForm .form-group { margin-bottom: 12px; }
         #page-login label { color: #33425b; font-size: .84em; font-weight: 600; margin-bottom: 2px; }
-        #page-login input[type="text"], #page-login input[type="password"], #page-login select {
-            height: 42px; padding: 0 2px; border: 0; border-bottom: 1.5px solid #aab6c9; border-radius: 0;
-            background: transparent; box-shadow: none; font-size: 1.02em; color: #14213d;
+        #page-login .form-group.fl { position: relative; }
+        #page-login .form-group.fl label { position: absolute; left: 13px; top: 14px; margin: 0; font-size: 1.02em; font-weight: 400; color: #7b879c; pointer-events: none; transition: top .15s, font-size .15s, color .15s; line-height: 1.2; }
+        #page-login .form-group.fl input[type="text"], #page-login .form-group.fl input[type="password"], #page-login .form-group.fl select {
+            height: 46px; padding: 17px 12px 3px; border: 1px solid #c5cddb; border-radius: 10px;
+            background: #fff; box-shadow: none; font-size: 1.02em; color: #14213d; box-sizing: border-box;
         }
-        #page-login #blocoAutoCadastroForm input[type="text"], #page-login #blocoAutoCadastroForm select { height: 38px; }
-        #page-login input:hover, #page-login select:hover { border-bottom-color: #6f7f99; }
-        #page-login input:focus, #page-login select:focus { background: transparent; border-bottom: 2px solid var(--alupar-blue); box-shadow: none; margin-bottom: -.5px; }
-        #page-login input:focus-visible, #page-login select:focus-visible { outline: 2px solid rgba(24,52,130,.35); outline-offset: 3px; }
-        #page-login input::placeholder { color: #94a3b8; }
+        #page-login .form-group.fl select { padding-left: 9px; padding-right: 8px; }
+        #page-login .form-group.fl input:hover, #page-login .form-group.fl select:hover { border-color: #8d9bb3; }
+        #page-login .form-group.fl input:focus, #page-login .form-group.fl select:focus { background: #fff; border-color: var(--alupar-blue); box-shadow: 0 0 0 3px rgba(24,52,130,.12); margin-bottom: 0; outline: none; }
+        #page-login .form-group.fl input:focus + label, #page-login .form-group.fl input:not(:placeholder-shown) + label, #page-login .form-group.fl input:-webkit-autofill + label,
+        #page-login .form-group.fl.fl-sel label { top: 6px; font-size: .72em; color: #5b6b86; }
+        #page-login .form-group.fl input:focus + label, #page-login .form-group.fl select:focus + label { color: var(--alupar-blue); }
+        #page-login .form-group.fl input::placeholder { color: transparent; }
+        #page-login .form-group.fl input:focus::placeholder { color: #94a3b8; }
         #page-login button { font-family: inherit; }
         #page-login button.main-btn {
             height: 48px; margin-top: 8px; border-radius: 6px; background: var(--alupar-blue); color: #fff;
@@ -1622,13 +1627,13 @@
             <div class="login-body lg-cartao" id="blocoLoginForm">
                 <h2>Entrar</h2>
                 <div class="mandatory-alert-box" id="avisoConfiguracao" style="display:none;"></div>
-                <div class="form-group">
-                    <label>Usuário</label>
-                    <input type="text" id="loginUser" placeholder="Digite seu usuário" autocomplete="username">
+                <div class="form-group fl">
+                    <input type="text" id="loginUser" placeholder=" " autocomplete="username">
+                    <label for="loginUser">Usuário</label>
                 </div>
-                <div class="form-group">
-                    <label>Senha</label>
-                    <input type="password" id="loginPass" placeholder="Digite sua senha" autocomplete="current-password">
+                <div class="form-group fl">
+                    <input type="password" id="loginPass" placeholder=" " autocomplete="current-password">
+                    <label for="loginPass">Senha</label>
                 </div>
                 <div class="error-msg" id="loginError"></div>
                 <button class="main-btn" id="btnLogin" onclick="fazerLogin()">Entrar</button>
@@ -1642,16 +1647,15 @@
                     Preencha seus dados abaixo. O acesso é liberado após a aprovação de um Administrador.
                 </div>
                 <div class="cad-grade">
-                <div class="form-group">
-                    <label>Usuário (Login desejado)</label>
+                <div class="form-group fl">
                     <input type="text" id="reqUserLogin" placeholder="Ex: rsilva" autocomplete="off">
+                    <label for="reqUserLogin">Usuário (Login desejado)</label>
                 </div>
-                <div class="form-group">
-                    <label>Nome Completo</label>
+                <div class="form-group fl">
                     <input type="text" id="reqUserNome" placeholder="Ex: Rodrigo Silva Santos" autocomplete="name">
+                    <label for="reqUserNome">Nome Completo</label>
                 </div>
-                <div class="form-group">
-                    <label>Equipe (Setor)</label>
+                <div class="form-group fl fl-sel">
                     <select id="reqUserEquipe">
                         <option value="TELECOM">TELECOM</option>
                         <option value="SPCS">SPCS</option>
@@ -1661,9 +1665,9 @@
                         <option value="GESTÃO">GESTÃO</option>
                         <option value="SSO">SSO</option>
                     </select>
+                    <label for="reqUserEquipe">Equipe (Setor)</label>
                 </div>
-                <div class="form-group">
-                    <label>Subestação</label>
+                <div class="form-group fl fl-sel">
                     <select id="reqUserSubestacao">
                         <option value="SE JZT">SE JZT</option>
                         <option value="SE GOR">SE GOR</option>
@@ -1677,18 +1681,19 @@
                         <option value="SE BRA">SE BRA</option>
                         <option value="SE BRD">SE BRD</option>
                     </select>
+                    <label for="reqUserSubestacao">Subestação</label>
                 </div>
-                <div class="form-group">
-                    <label>Projeto</label>
+                <div class="form-group fl fl-sel">
                     <select id="reqUserProjeto">
                         <option value="ETB">ETB</option>
                         <option value="TBO">TBO</option>
                         <option value="ETAP">ETAP</option>
                     </select>
+                    <label for="reqUserProjeto">Projeto</label>
                 </div>
-                <div class="form-group">
-                    <label>Celular</label>
+                <div class="form-group fl">
                     <input type="text" id="reqUserCelular" placeholder="Ex: (74) 9 9999-9999" autocomplete="tel">
+                    <label for="reqUserCelular">Celular</label>
                 </div>
                 </div>
                 <div class="error-msg" id="reqErrorMsg"></div>
