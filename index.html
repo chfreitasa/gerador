@@ -649,99 +649,76 @@
         }
         .btn-switch-auth:hover { background: var(--alupar-blue); color: #fff; }
 
-        /* ===== TELA DE LOGIN (visual novo): painel de marca + formulário ===== */
-        #page-login .login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 16px; }
-        #page-login .login-container {
-            display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-            max-width: 940px; margin: 0 auto; border-radius: 6px; overflow: hidden;
-            box-shadow: 0 1px 2px rgba(15, 35, 89, .12), 0 24px 60px rgba(15, 35, 89, .18);
+        /* ===== TELA DE LOGIN (visual novo): fundo com linhas de transmissão + cartão central ===== */
+        #page-login .login-wrapper {
+            position: relative; overflow: hidden; min-height: 100vh; margin-bottom: -40px; padding: 40px 16px 80px;
+            display: flex; align-items: center; justify-content: center;
+            background:
+                radial-gradient(ellipse 60% 50% at 50% 38%, rgba(46,168,67,.16), transparent 70%),
+                radial-gradient(ellipse 80% 60% at 15% 0%, #2a4fb5 0%, transparent 60%),
+                linear-gradient(175deg, #1b3a92 0%, var(--alupar-blue) 40%, #0c1d4d 100%);
         }
-        #page-login .login-banner {
-            grid-column: 1; grid-row: 1; position: relative; overflow: hidden; border: 0;
-            display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; text-align: left;
-            padding: 40px 36px; min-height: 560px; color: #fff;
-            background: linear-gradient(168deg, #1d3d96 0%, var(--alupar-blue) 45%, var(--alupar-blue-dark) 100%);
-        }
-        #page-login .login-banner .alupar-logo { font-size: 2.5em; position: relative; z-index: 1; }
-        #page-login .login-banner p {
-            position: relative; z-index: 1; margin: 18px 0 0; max-width: 17em;
-            font-family: 'Segoe UI', Roboto, sans-serif; font-weight: 600;
-            font-size: 1.35em; line-height: 1.25; color: #fff; letter-spacing: .1px;
-        }
-        #page-login .login-banner .lg-sub {
-            position: relative; z-index: 1; margin: 10px 0 0; max-width: 20em; font-size: .95em; line-height: 1.5;
-            font-weight: 400; color: rgba(255,255,255,.72); font-family: inherit;
-        }
-        #page-login .lg-linhas { position: absolute; left: 0; right: 0; bottom: 6%; width: 100%; height: 50%; z-index: 0; pointer-events: none; }
-        #page-login .lg-linhas .torre { fill: none; stroke: rgba(255,255,255,.38); stroke-linecap: round; stroke-linejoin: round; }
-        #page-login .lg-linhas .cabo { fill: none; stroke: rgba(255,255,255,.62); stroke-width: 1.6; stroke-linecap: round; }
-        #page-login .lg-linhas .cabo.verde { stroke: var(--alupar-green); stroke-width: 2.2; }
-        #page-login .lg-linhas .chao { stroke: rgba(255,255,255,.18); stroke-width: 1; }
+        #page-login .lg-cena { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 58%; z-index: 0; pointer-events: none; }
+        #page-login .lg-cena .torre { fill: none; stroke: rgba(255,255,255,.2); stroke-linecap: round; stroke-linejoin: round; }
+        #page-login .lg-cena .cabo { fill: none; stroke: rgba(255,255,255,.34); stroke-width: 1.3; stroke-linecap: round; }
+        #page-login .lg-cena .cabo.verde { stroke: var(--alupar-green); stroke-width: 2; }
+        #page-login .lg-cena .chao { stroke: rgba(255,255,255,.14); stroke-width: 1; }
         @media (prefers-reduced-motion: no-preference) {
-            #page-login.active .lg-linhas .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgDesenha 1.8s cubic-bezier(.45,.05,.2,1) .15s forwards; }
-            #page-login.active .lg-linhas .cabo.c2 { animation-delay: .45s; }
-            #page-login.active .lg-linhas .cabo.c3 { animation-delay: .75s; }
+            #page-login.active .lg-cena .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgDesenha 2.2s cubic-bezier(.45,.05,.2,1) .2s forwards; }
+            #page-login.active .lg-cena .cabo.c2 { animation-delay: .5s; }
+            #page-login.active .lg-cena .cabo.c3 { animation-delay: .8s; }
+            #page-login.active .lg-cartao { animation: lgSobe .6s cubic-bezier(.2,.7,.2,1) both; }
         }
         @keyframes lgDesenha { to { stroke-dashoffset: 0; } }
+        @keyframes lgSobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-        #page-login .login-body { grid-column: 2; grid-row: 1; background: #fff; padding: 56px 52px 44px; align-self: center; }
-        #page-login .login-body h2 {
-            text-align: left; margin: 0 0 26px; color: var(--alupar-blue-dark);
-            font-family: 'Segoe UI', Roboto, sans-serif; font-weight: 600; font-size: 2em; letter-spacing: -.3px;
+        #page-login .login-container { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; background: none; box-shadow: none; border-radius: 0; overflow: visible; max-width: none; margin: 0; width: 100%; }
+        #page-login .login-banner { background: none; border: 0; padding: 0 0 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+        #page-login .login-banner .alupar-logo { font-size: 3em; }
+        #page-login .login-banner p { margin: 12px 0 0; font-size: 1.15em; font-weight: 600; letter-spacing: .2px; color: rgba(255,255,255,.88); font-family: 'Segoe UI', Roboto, sans-serif; }
+
+        #page-login .login-body {
+            width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 34px 34px 28px;
+            box-shadow: 0 2px 4px rgba(6,16,48,.2), 0 28px 70px rgba(6,16,48,.45);
         }
-        #page-login .lg-intro { margin: 0 0 28px; color: #5b6b82; font-size: .98em; line-height: 1.45; }
-        #page-login .form-group { margin-bottom: 22px; }
-        #page-login label { color: #33425b; font-size: .86em; font-weight: 600; margin-bottom: 2px; }
+        #page-login #blocoAutoCadastroForm { max-width: 600px; padding: 26px 30px 22px; }
+        #page-login .login-body h2 { text-align: left; margin: 0 0 22px; color: var(--alupar-blue-dark); font-family: 'Segoe UI', Roboto, sans-serif; font-weight: 700; font-size: 1.7em; letter-spacing: -.3px; }
+        #page-login #blocoAutoCadastroForm h2 { margin-bottom: 14px; font-size: 1.45em; }
+        #page-login .cad-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+        #page-login .form-group { margin-bottom: 18px; }
+        #page-login #blocoAutoCadastroForm .form-group { margin-bottom: 12px; }
+        #page-login label { color: #33425b; font-size: .84em; font-weight: 600; margin-bottom: 2px; }
         #page-login input[type="text"], #page-login input[type="password"], #page-login select {
-            height: 44px; padding: 0 2px; border: 0; border-bottom: 1.5px solid #aab6c9; border-radius: 0;
-            background: transparent; box-shadow: none; font-size: 1.04em; color: #14213d;
+            height: 42px; padding: 0 2px; border: 0; border-bottom: 1.5px solid #aab6c9; border-radius: 0;
+            background: transparent; box-shadow: none; font-size: 1.02em; color: #14213d;
         }
+        #page-login #blocoAutoCadastroForm input[type="text"], #page-login #blocoAutoCadastroForm select { height: 38px; }
         #page-login input:hover, #page-login select:hover { border-bottom-color: #6f7f99; }
-        #page-login input:focus, #page-login select:focus {
-            background: transparent; border-bottom: 2px solid var(--alupar-blue); box-shadow: 0 2px 0 0 rgba(46,168,67,.0); margin-bottom: -.5px;
-        }
+        #page-login input:focus, #page-login select:focus { background: transparent; border-bottom: 2px solid var(--alupar-blue); box-shadow: none; margin-bottom: -.5px; }
         #page-login input:focus-visible, #page-login select:focus-visible { outline: 2px solid rgba(24,52,130,.35); outline-offset: 3px; }
         #page-login input::placeholder { color: #94a3b8; }
+        #page-login button { font-family: inherit; }
         #page-login button.main-btn {
-            height: 50px; margin-top: 8px; border-radius: 3px; background: var(--alupar-blue); color: #fff;
-            box-shadow: inset 0 -4px 0 var(--alupar-green); font-size: 1.02em; font-weight: 700; letter-spacing: .2px;
-            transition: background-color .15s ease;
+            height: 48px; margin-top: 8px; border-radius: 6px; background: var(--alupar-blue); color: #fff;
+            box-shadow: inset 0 -4px 0 var(--alupar-green); font-size: 1.02em; font-weight: 700; letter-spacing: .2px; transition: background-color .15s ease;
         }
         #page-login button.main-btn:hover { background: #1f419f; }
         #page-login button.main-btn:active { transform: none; background: var(--alupar-blue-dark); box-shadow: inset 0 -4px 0 var(--alupar-green); }
         #page-login button.main-btn:focus-visible { outline: 3px solid rgba(46,168,67,.55); outline-offset: 3px; }
         #page-login button.main-btn:disabled { background: #94a3b8; box-shadow: none; }
-        #page-login .btn-switch-auth {
-            margin-top: 12px; padding: 12px; border: 0; background: transparent; color: var(--alupar-blue);
-            border-radius: 3px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(24,52,130,.35);
-        }
+        #page-login .btn-switch-auth { margin-top: 8px; padding: 10px; border: 0; background: transparent; color: var(--alupar-blue); border-radius: 6px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(24,52,130,.35); }
         #page-login .btn-switch-auth:hover { background: var(--alupar-blue-light); color: var(--alupar-blue-dark); }
         #page-login .btn-switch-auth:focus-visible { outline: 2px solid var(--alupar-blue); outline-offset: 2px; }
-        #page-login button { font-family: inherit; }
-        #page-login .error-msg { text-align: left; margin-top: 0; }
-        #page-login .success-msg { text-align: left; }
-        #page-login .info-hint-box { border-radius: 3px; background: #f4f7fb; }
-        @media (max-width: 760px) {
-            #page-login .login-wrapper { align-items: flex-start; padding: 0; }
-            #page-login .login-container { grid-template-columns: minmax(0, 1fr); border-radius: 0; box-shadow: none; max-width: none; }
-            #page-login .login-banner { grid-column: 1; grid-row: 1; min-height: 0; padding: 28px 24px 26px; }
-            #page-login .login-banner .alupar-logo { font-size: 2em; }
-            #page-login .login-banner p { margin-top: 12px; font-size: 1.1em; }
-            #page-login .login-banner .lg-sub { display: none; }
-            #page-login .lg-linhas { height: 100%; opacity: .55; }
-            #page-login .login-body { grid-column: 1; grid-row: 2; padding: 30px 24px 40px; }
+        #page-login .error-msg { text-align: left; margin-top: 0; min-height: 16px; }
+        #page-login .success-msg { text-align: left; margin-top: 4px; }
+        #page-login .info-hint-box { border-radius: 6px; background: #f4f7fb; margin-bottom: 14px; padding: 8px 12px; font-size: .8em; }
+        @media (max-width: 620px) {
+            #page-login .login-wrapper { align-items: flex-start; padding: 28px 14px 70px; }
+            #page-login .login-banner .alupar-logo { font-size: 2.4em; }
+            #page-login .login-body { padding: 26px 22px 22px; }
+            #page-login .cad-grade { grid-template-columns: minmax(0, 1fr); }
+            #page-login .lg-cena { opacity: .6; height: 40%; }
         }
-        .info-hint-box {
-            background: #f1f5f9;
-            border-left: 4px solid var(--alupar-blue);
-            padding: 10px 12px;
-            border-radius: 6px;
-            font-size: 0.82em;
-            color: #475569;
-            margin-bottom: 14px;
-            line-height: 1.4;
-        }
-
         /* FORMULÁRIOS GLOBAIS */
         .container-box {
             background: #fff;
@@ -1505,15 +1482,15 @@
 <!-- TELA DE LOGIN E SOLICITAÇÃO DE CADASTRO -->
 <div id="page-login" class="page">
     <div class="login-wrapper">
+        <svg class="lg-cena" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><line class="chao" x1="0" y1="500" x2="1440" y2="500"/><g class="torre" stroke-width="0.26" transform="translate(36.0 291.0) scale(9.5)"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" stroke-width="0.3" transform="translate(395.6 363.6) scale(6.2)"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" stroke-width="0.3" transform="translate(704.8 398.8) scale(4.6)"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" stroke-width="0.3" transform="translate(968.0 368.0) scale(6.0)"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" stroke-width="0.26" transform="translate(1216.0 291.0) scale(9.5)"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><path class="cabo c1" pathLength="1" d="M-40 337.5 Q17.0 387.5 74.0 357.5 M226.0 357.5 Q323.2 467.0 420.4 407.0 M519.6 407.0 Q621.4 491.0 723.2 431.0 M796.8 431.0 Q894.4 491.0 992.0 410.0 M1088.0 410.0 Q1171.0 470.0 1254.0 357.5 M1406.0 357.5 Q1443.0 387.5 1480 337.5"/><path class="cabo c2" pathLength="1" d="M-40 385.0 Q24.1 428.0 88.2 405.0 M211.8 405.0 Q320.7 484.0 429.7 438.0 M510.3 438.0 Q620.2 500.0 730.1 454.0 M789.9 454.0 Q895.5 500.0 1001.0 440.0 M1079.0 440.0 Q1173.6 486.0 1268.2 405.0 M1391.8 405.0 Q1435.9 428.0 1480 385.0"/><path class="cabo c3 verde" pathLength="1" d="M-40 337.5 Q17.0 376.5 74.0 357.5 M226.0 357.5 Q323.2 445.0 420.4 407.0 M519.6 407.0 Q621.4 469.0 723.2 431.0 M796.8 431.0 Q894.4 469.0 992.0 410.0 M1088.0 410.0 Q1171.0 448.0 1254.0 357.5 M1406.0 357.5 Q1443.0 376.5 1480 337.5"/></svg>
         <div class="login-container">
             <div class="login-banner">
                 <div class="alupar-logo">Al<span class="upar-bar">upar</span></div>
-                <p>Gestão - Regional Nordeste</p>
-                <svg class="lg-linhas" viewBox="-10 122 420 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><line class="chao" x1="-100" y1="282" x2="600" y2="282"/><g class="torre" transform="translate(-50 150) scale(6)" stroke-width=".28"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" transform="translate(170 150) scale(6)" stroke-width=".28"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" transform="translate(390 150) scale(6)" stroke-width=".28"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><path class="cabo c1" pathLength="1" d="M70 192 Q132 242 194 192 M290 192 Q352 242 414 192"/><path class="cabo c2" pathLength="1" d="M70 222 Q132 266 194 222 M290 222 Q352 266 414 222"/><path class="cabo c3 verde" pathLength="1" d="M70 192 Q132 220 194 192 M290 192 Q352 220 414 192"/></svg>
+                <p>Regional Nordeste</p>
             </div>
 
             <!-- BLOCO 1: ENTRAR NO SISTEMA -->
-            <div class="login-body" id="blocoLoginForm">
+            <div class="login-body lg-cartao" id="blocoLoginForm">
                 <h2>Entrar</h2>
                 <div class="mandatory-alert-box" id="avisoConfiguracao" style="display:none;"></div>
                 <div class="form-group">
@@ -1530,11 +1507,12 @@
             </div>
 
             <!-- BLOCO 2: SOLICITAR CRIAÇÃO DO PRÓPRIO USUÁRIO -->
-            <div class="login-body" id="blocoAutoCadastroForm" style="display:none;">
+            <div class="login-body lg-cartao" id="blocoAutoCadastroForm" style="display:none;">
                 <h2>Solicitar acesso</h2>
                 <div class="info-hint-box">
                     Preencha seus dados abaixo. Após a aprovação de um Administrador, sua <strong>senha inicial</strong> de primeiro acesso será igual ao seu <strong>Usuário</strong>.
                 </div>
+                <div class="cad-grade">
                 <div class="form-group">
                     <label>Usuário (Login desejado)</label>
                     <input type="text" id="reqUserLogin" placeholder="Ex: rsilva" autocomplete="off">
@@ -1582,6 +1560,7 @@
                 <div class="form-group">
                     <label>Celular</label>
                     <input type="text" id="reqUserCelular" placeholder="Ex: (74) 9 9999-9999" autocomplete="tel">
+                </div>
                 </div>
                 <div class="error-msg" id="reqErrorMsg"></div>
                 <div class="success-msg" id="reqSuccessMsg"></div>
