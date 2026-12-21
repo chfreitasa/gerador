@@ -599,6 +599,89 @@
             transition: 0.2s;
         }
         .btn-switch-auth:hover { background: var(--alupar-blue); color: #fff; }
+
+        /* ===== TELA DE LOGIN (visual novo): painel de marca + formulário ===== */
+        #page-login .login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 16px; }
+        #page-login .login-container {
+            display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+            max-width: 940px; margin: 0 auto; border-radius: 6px; overflow: hidden;
+            box-shadow: 0 1px 2px rgba(15, 35, 89, .12), 0 24px 60px rgba(15, 35, 89, .18);
+        }
+        #page-login .login-banner {
+            grid-column: 1; grid-row: 1; position: relative; overflow: hidden; border: 0;
+            display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; text-align: left;
+            padding: 40px 36px; min-height: 560px; color: #fff;
+            background: linear-gradient(168deg, #1d3d96 0%, var(--alupar-blue) 45%, var(--alupar-blue-dark) 100%);
+        }
+        #page-login .login-banner .alupar-logo { font-size: 2.5em; position: relative; z-index: 1; }
+        #page-login .login-banner p {
+            position: relative; z-index: 1; margin: 18px 0 0; max-width: 17em;
+            font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600;
+            font-size: 1.35em; line-height: 1.25; color: #fff; letter-spacing: .1px;
+        }
+        #page-login .login-banner .lg-sub {
+            position: relative; z-index: 1; margin: 10px 0 0; max-width: 20em; font-size: .95em; line-height: 1.5;
+            font-weight: 400; color: rgba(255,255,255,.72); font-family: inherit;
+        }
+        #page-login .lg-linhas { position: absolute; left: 0; right: 0; bottom: 6%; width: 100%; height: 50%; z-index: 0; pointer-events: none; }
+        #page-login .lg-linhas .torre { fill: none; stroke: rgba(255,255,255,.38); stroke-linecap: round; stroke-linejoin: round; }
+        #page-login .lg-linhas .cabo { fill: none; stroke: rgba(255,255,255,.62); stroke-width: 1.6; stroke-linecap: round; }
+        #page-login .lg-linhas .cabo.verde { stroke: var(--alupar-green); stroke-width: 2.2; }
+        #page-login .lg-linhas .chao { stroke: rgba(255,255,255,.18); stroke-width: 1; }
+        @media (prefers-reduced-motion: no-preference) {
+            #page-login.active .lg-linhas .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgDesenha 1.8s cubic-bezier(.45,.05,.2,1) .15s forwards; }
+            #page-login.active .lg-linhas .cabo.c2 { animation-delay: .45s; }
+            #page-login.active .lg-linhas .cabo.c3 { animation-delay: .75s; }
+        }
+        @keyframes lgDesenha { to { stroke-dashoffset: 0; } }
+
+        #page-login .login-body { grid-column: 2; grid-row: 1; background: #fff; padding: 56px 52px 44px; align-self: center; }
+        #page-login .login-body h2 {
+            text-align: left; margin: 0 0 6px; color: var(--alupar-blue-dark);
+            font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600; font-size: 2em; letter-spacing: -.3px;
+        }
+        #page-login .lg-intro { margin: 0 0 28px; color: #5b6b82; font-size: .98em; line-height: 1.45; }
+        #page-login .form-group { margin-bottom: 22px; }
+        #page-login label { color: #33425b; font-size: .86em; font-weight: 600; margin-bottom: 2px; }
+        #page-login input[type="text"], #page-login input[type="password"], #page-login select {
+            height: 44px; padding: 0 2px; border: 0; border-bottom: 1.5px solid #aab6c9; border-radius: 0;
+            background: transparent; box-shadow: none; font-size: 1.04em; color: #14213d;
+        }
+        #page-login input:hover, #page-login select:hover { border-bottom-color: #6f7f99; }
+        #page-login input:focus, #page-login select:focus {
+            background: transparent; border-bottom: 2px solid var(--alupar-blue); box-shadow: 0 2px 0 0 rgba(46,168,67,.0); margin-bottom: -.5px;
+        }
+        #page-login input:focus-visible, #page-login select:focus-visible { outline: 2px solid rgba(24,52,130,.35); outline-offset: 3px; }
+        #page-login input::placeholder { color: #94a3b8; }
+        #page-login button.main-btn {
+            height: 50px; margin-top: 8px; border-radius: 3px; background: var(--alupar-blue); color: #fff;
+            box-shadow: inset 0 -4px 0 var(--alupar-green); font-size: 1.02em; font-weight: 700; letter-spacing: .2px;
+            transition: background-color .15s ease;
+        }
+        #page-login button.main-btn:hover { background: #1f419f; }
+        #page-login button.main-btn:active { transform: none; background: var(--alupar-blue-dark); box-shadow: inset 0 -4px 0 var(--alupar-green); }
+        #page-login button.main-btn:focus-visible { outline: 3px solid rgba(46,168,67,.55); outline-offset: 3px; }
+        #page-login button.main-btn:disabled { background: #94a3b8; box-shadow: none; }
+        #page-login .btn-switch-auth {
+            margin-top: 12px; padding: 12px; border: 0; background: transparent; color: var(--alupar-blue);
+            border-radius: 3px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(24,52,130,.35);
+        }
+        #page-login .btn-switch-auth:hover { background: var(--alupar-blue-light); color: var(--alupar-blue-dark); }
+        #page-login .btn-switch-auth:focus-visible { outline: 2px solid var(--alupar-blue); outline-offset: 2px; }
+        #page-login button { font-family: inherit; }
+        #page-login .error-msg { text-align: left; margin-top: 0; }
+        #page-login .success-msg { text-align: left; }
+        #page-login .info-hint-box { border-radius: 3px; background: #f4f7fb; }
+        @media (max-width: 760px) {
+            #page-login .login-wrapper { align-items: flex-start; padding: 0; }
+            #page-login .login-container { grid-template-columns: minmax(0, 1fr); border-radius: 0; box-shadow: none; max-width: none; }
+            #page-login .login-banner { grid-column: 1; grid-row: 1; min-height: 0; padding: 28px 24px 26px; }
+            #page-login .login-banner .alupar-logo { font-size: 2em; }
+            #page-login .login-banner p { margin-top: 12px; font-size: 1.1em; }
+            #page-login .login-banner .lg-sub { display: none; }
+            #page-login .lg-linhas { height: 100%; opacity: .55; }
+            #page-login .login-body { grid-column: 1; grid-row: 2; padding: 30px 24px 40px; }
+        }
         .info-hint-box {
             background: #f1f5f9;
             border-left: 4px solid var(--alupar-blue);
@@ -1377,10 +1460,14 @@
             <div class="login-banner">
                 <div class="alupar-logo">Al<span class="upar-bar">upar</span></div>
                 <p>Gestão - Regional Nordeste</p>
+                <div class="lg-sub">Escalas, relatórios e linhas de transmissão da regional em um só lugar.</div>
+                <svg class="lg-linhas" viewBox="-10 122 420 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><line class="chao" x1="-100" y1="282" x2="600" y2="282"/><g class="torre" transform="translate(-50 150) scale(6)" stroke-width=".28"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" transform="translate(170 150) scale(6)" stroke-width=".28"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><g class="torre" transform="translate(390 150) scale(6)" stroke-width=".28"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><path class="cabo c1" pathLength="1" d="M70 192 Q132 242 194 192 M290 192 Q352 242 414 192"/><path class="cabo c2" pathLength="1" d="M70 222 Q132 266 194 222 M290 222 Q352 266 414 222"/><path class="cabo c3 verde" pathLength="1" d="M70 192 Q132 220 194 192 M290 192 Q352 220 414 192"/></svg>
             </div>
 
             <!-- BLOCO 1: ENTRAR NO SISTEMA -->
             <div class="login-body" id="blocoLoginForm">
+                <h2>Entrar</h2>
+                <p class="lg-intro">Use o usuário e a senha cadastrados na regional.</p>
                 <div class="mandatory-alert-box" id="avisoConfiguracao" style="display:none;"></div>
                 <div class="form-group">
                     <label>Usuário</label>
@@ -1391,13 +1478,13 @@
                     <input type="password" id="loginPass" placeholder="Digite sua senha" autocomplete="current-password">
                 </div>
                 <div class="error-msg" id="loginError"></div>
-                <button class="main-btn" id="btnLogin" onclick="fazerLogin()">Entrar no Sistema</button>
-                <button type="button" class="btn-switch-auth" onclick="alternarTelaCadastroLogin(true)">📝 Criar Usuário / Solicitar Acesso</button>
+                <button class="main-btn" id="btnLogin" onclick="fazerLogin()">Entrar</button>
+                <button type="button" class="btn-switch-auth" onclick="alternarTelaCadastroLogin(true)">Não tenho acesso: solicitar cadastro</button>
             </div>
 
             <!-- BLOCO 2: SOLICITAR CRIAÇÃO DO PRÓPRIO USUÁRIO -->
             <div class="login-body" id="blocoAutoCadastroForm" style="display:none;">
-                <h2>📝 Solicitar Acesso</h2>
+                <h2>Solicitar acesso</h2>
                 <div class="info-hint-box">
                     Preencha seus dados abaixo. Após a aprovação de um Administrador, sua <strong>senha inicial</strong> de primeiro acesso será igual ao seu <strong>Usuário</strong>.
                 </div>
@@ -1451,8 +1538,8 @@
                 </div>
                 <div class="error-msg" id="reqErrorMsg"></div>
                 <div class="success-msg" id="reqSuccessMsg"></div>
-                <button class="main-btn" id="btnEnviarSolicitacao" onclick="enviarSolicitacaoCadastro()">📨 Enviar Pedido de Aprovação</button>
-                <button type="button" class="btn-switch-auth" onclick="alternarTelaCadastroLogin(false)">← Voltar para o Login</button>
+                <button class="main-btn" id="btnEnviarSolicitacao" onclick="enviarSolicitacaoCadastro()">Enviar pedido de aprovação</button>
+                <button type="button" class="btn-switch-auth" onclick="alternarTelaCadastroLogin(false)">Voltar para o login</button>
             </div>
         </div>
     </div>
@@ -3002,7 +3089,7 @@ async function fazerLogin() {
         setTimeout(() => e.style.opacity = '0', 4500);
     } finally {
         btn.disabled = false;
-        btn.innerText = 'Entrar no Sistema';
+        btn.innerText = 'Entrar';
     }
 }
 
@@ -3255,7 +3342,7 @@ async function enviarSolicitacaoCadastro() {
         erroEl.innerText = 'Falha de conexão com o servidor. Tente novamente.';
     } finally {
         btn.disabled = false;
-        btn.innerText = '📨 Enviar Pedido de Aprovação';
+        btn.innerText = 'Enviar pedido de aprovação';
     }
 }
 
@@ -5178,10 +5265,13 @@ function obterMesKeySobreaviso() {
     return `${ano}-${mes}`;
 }
 
-function usuarioOcultoDoSobreaviso(login, nome) {
+function usuarioOcultoDoSobreaviso(login, nome, setor) {
     const l = String(login || '').toLowerCase().trim();
     const n = normalizarTextoComparacaoSb(nome || '');
     if (l === 'alupar') return true;
+    // Gestores (equipe GESTÃO) não entram na escala de sobreaviso
+    const setorRef = setor || (l && obterMapaUsuarios()[l] ? obterMapaUsuarios()[l].setor : '');
+    if (normalizarTextoComparacaoSb(setorRef || '') === 'gestao') return true;
     if (n === 'bruno' || n.startsWith('bruno ') || l.includes('bruno')) return true;
     if (n.includes('cleiton da silva') || n.includes('cleiton silva') || l.includes('cleiton')) return true;
     return false;
@@ -5190,12 +5280,12 @@ function usuarioOcultoDoSobreaviso(login, nome) {
 function obterLinhasSobreavisoMes(mesKey) {
     if (!dbCache.sobreaviso || typeof dbCache.sobreaviso !== 'object') dbCache.sobreaviso = {};
     if (!Array.isArray(dbCache.sobreaviso[mesKey])) dbCache.sobreaviso[mesKey] = [];
-    dbCache.sobreaviso[mesKey] = dbCache.sobreaviso[mesKey].filter(l => !usuarioOcultoDoSobreaviso(l && l.usuarioLogin, l && l.colaborador));
+    dbCache.sobreaviso[mesKey] = dbCache.sobreaviso[mesKey].filter(l => !usuarioOcultoDoSobreaviso(l && l.usuarioLogin, l && l.colaborador, l && l.setor));
     const lista = dbCache.sobreaviso[mesKey];
     const mapa = obterMapaUsuarios();
     const loginsExistentes = new Set(lista.map(l => String(l.usuarioLogin || '').toLowerCase().trim()).filter(Boolean));
     const loginsBanco = Object.keys(mapa)
-        .filter(k => !usuarioOcultoDoSobreaviso(k, mapa[k] && mapa[k].label))
+        .filter(k => !usuarioOcultoDoSobreaviso(k, mapa[k] && mapa[k].label, mapa[k] && mapa[k].setor))
         .sort((a, b) => {
             const locA = `${mapa[a].subestacao || ''} ${mapa[a].setor || ''}`;
             const locB = `${mapa[b].subestacao || ''} ${mapa[b].setor || ''}`;
@@ -6145,7 +6235,7 @@ function abrirModalArranjoSobreaviso() {
     if (!selUser || !selSE) return;
 
     const logins = Object.keys(mapa)
-        .filter(k => !usuarioOcultoDoSobreaviso(k, mapa[k] && mapa[k].label))
+        .filter(k => !usuarioOcultoDoSobreaviso(k, mapa[k] && mapa[k].label, mapa[k] && mapa[k].setor))
         .sort((a, b) => (mapa[a].label || a).localeCompare(mapa[b].label || b, 'pt-BR'));
 
     selUser.innerHTML = logins.map(k => {
