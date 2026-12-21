@@ -267,11 +267,25 @@
             line-height: 1.45;
             display: none;
         }
-        .portal-alerta-sb.portal-alerta-rel { background: transparent; border: 0; border-left: 3px solid var(--warning); border-radius: 0; color: #4a5568; padding: 2px 0 2px 12px; font-size: .88em; line-height: 1.4; }
-        .portal-alerta-rel .par-topo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
-        .portal-alerta-rel .par-abrir { background: none; border: 0; padding: 0; color: var(--alupar-blue); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-        .portal-alerta-rel .par-abrir:hover { color: var(--alupar-blue-dark); }
-        .portal-alerta-rel .par-abrir:focus-visible { outline: 3px solid rgba(24,52,130,.35); outline-offset: 2px; }
+        /* Avisos e pendências: botão do cabeçalho e modal */
+        .btn-avisos { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 4px; background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+        .btn-avisos:hover { background: #fff; border-color: #fff; color: var(--alupar-blue); }
+        .btn-avisos:focus-visible { outline: 3px solid rgba(46,168,67,.7); outline-offset: 2px; }
+        .btn-avisos svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .btn-avisos .avisos-qtd { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--warning); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; display: none; }
+        .btn-avisos.tem-avisos .avisos-qtd { display: block; }
+        #modalAvisos .modal-card { max-width: 560px; }
+        .av-sec { padding: 14px 0; border-bottom: 1px solid #e6ecf5; }
+        .av-sec:first-child { padding-top: 0; }
+        .av-sec:last-child { border-bottom: 0; padding-bottom: 0; }
+        .av-sec h4 { margin: 0 0 6px; font-size: 1em; color: var(--alupar-blue-dark); font-weight: 700; }
+        .av-sec p, .av-sec li { margin: 2px 0; font-size: .92em; color: #33425b; line-height: 1.45; }
+        .av-sec ul { margin: 6px 0 0; padding-left: 18px; }
+        .av-sec small { color: #64748b; }
+        .av-acao { margin-top: 10px; height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid #aab6c9; background: #fff; color: var(--alupar-blue); font: inherit; font-weight: 600; font-size: .9em; cursor: pointer; }
+        .av-acao:hover { background: var(--alupar-blue-light); border-color: var(--alupar-blue); }
+        .av-acao:focus-visible { outline: 3px solid rgba(24,52,130,.35); outline-offset: 2px; }
+        .av-vazio { margin: 0; color: #64748b; font-size: .95em; }
         .sb-pill-badge {
             display: inline-block;
             background: #eef2ff;
@@ -595,7 +609,6 @@
         #page-portal .portal-saudacao p { color: #5b6b82; font-size: 1.02em; }
         #page-portal .portal-alerta-sb, #page-portal .portal-grid, #page-portal #portalSemModulos { max-width: 1040px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
         #page-portal .portal-alerta-sb { width: calc(100% - 48px); padding: 13px 16px; margin-bottom: 20px; }
-        #page-portal .portal-alerta-sb.portal-alerta-rel { padding: 2px 0 2px 12px; margin-top: -8px; margin-bottom: 18px; width: calc(100% - 48px - 12px); margin-left: calc(max((100% - 1040px) / 2, 0px) + 24px); max-width: none; box-sizing: border-box; }
         #page-portal .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
         #page-portal .portal-card {
             border: 1px solid #dbe3ef; border-radius: 12px; padding: 24px 22px 22px; gap: 8px;
@@ -1672,6 +1685,7 @@
                 <h1 class="page-title">Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
+                <button type="button" class="btn-avisos" onclick="abrirModalAvisos()" title="Avisos e pendências" aria-label="Avisos e pendências"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span class="avisos-qtd"></span></button>
                 <span class="operator-badge" id="badgeOperadorPortal">Operador</span>
                 <button type="button" class="btn-top-action" id="btnPortalGerenciarUsuarios" style="display:none;" onclick="irParaUsuarios()" title="Gerenciar usuários, aprovações e trilha de auditoria">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/></svg>Gerenciar usuários <span class="pill-notif" id="badgeCountPendentes" style="display:none;">0</span>
@@ -1687,8 +1701,6 @@
             <p>Selecione qual módulo do sistema deseja utilizar:</p>
         </div>
 
-        <div id="portalAlertaSobreaviso" class="portal-alerta-sb"></div>
-        <div id="portalAlertaRelatorios" class="portal-alerta-sb portal-alerta-rel" role="status"></div>
 
         <div class="portal-grid">
             <button type="button" class="portal-card" data-modulo="ferias" onclick="irParaFerias()">
@@ -1740,6 +1752,7 @@
                 <h1 class="page-title">Gestão de Ativos - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
+                <button type="button" class="btn-avisos" onclick="abrirModalAvisos()" title="Avisos e pendências" aria-label="Avisos e pendências"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span class="avisos-qtd"></span></button>
                 <span class="operator-badge" id="badgeOperadorAtivos">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
@@ -1795,6 +1808,7 @@
                 <h1 class="page-title">Escala de Sobreaviso - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
+                <button type="button" class="btn-avisos" onclick="abrirModalAvisos()" title="Avisos e pendências" aria-label="Avisos e pendências"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span class="avisos-qtd"></span></button>
                 <span class="operator-badge" id="badgeOperadorSobreaviso">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
@@ -2006,6 +2020,7 @@
                 <h1 class="page-title">Gestão de Férias - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
+                <button type="button" class="btn-avisos" onclick="abrirModalAvisos()" title="Avisos e pendências" aria-label="Avisos e pendências"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span class="avisos-qtd"></span></button>
                 <span class="operator-badge" id="badgeOperadorAtivo">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-top-action" onclick="abrirModalMinhaSenha(false)" title="Alterar minha senha de acesso">🔑 Alterar Senha</button>
@@ -2201,6 +2216,7 @@
                 <h1 class="page-title">Gerenciamento de Usuários - Regional Nordeste</h1>
             </div>
             <div class="user-session-box">
+                <button type="button" class="btn-avisos" onclick="abrirModalAvisos()" title="Avisos e pendências" aria-label="Avisos e pendências"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span class="avisos-qtd"></span></button>
                 <span class="operator-badge" id="badgeOperadorUsuarios">Operador</span>
                 <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
@@ -2266,6 +2282,17 @@
                 <small style="color:#64748b;" id="rodapeInfoPermissao">Clique no nome de qualquer usuário para abrir a caixa de configuração e edição.</small>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- MODAL DE AVISOS E PENDÊNCIAS -->
+<div class="modal-overlay" id="modalAvisos" onclick="if(event.target===this) fecharModalAvisos()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tituloModalAvisos">
+        <div class="modal-header">
+            <h3 id="tituloModalAvisos">Avisos e pendências</h3>
+            <button class="btn-close-modal" aria-label="Fechar" onclick="fecharModalAvisos()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body" id="corpoModalAvisos"></div>
     </div>
 </div>
 
@@ -3008,47 +3035,112 @@ function _relCalcularPendencias(lista, usuarios) {
     });
     return r;
 }
-function _relRenderAviso(r) {
-    const box = document.getElementById('portalAlertaRelatorios');
-    if (!box) return;
-    const total = r.revisar + r.ajustes + r.leitura;
-    if (!total) { box.style.display = 'none'; box.innerHTML = ''; return; }
-    const partes = [];
-    if (r.revisar) partes.push(`${r.revisar} para revisar`);
-    if (r.ajustes) partes.push(`${r.ajustes} para ajustar`);
-    if (r.leitura) partes.push(`${r.leitura} ${r.leitura === 1 ? 'leitura' : 'leituras'} para confirmar`);
-    box.innerHTML = `
-        <div class="par-topo">
-            <span>Relatórios: ${partes.join(', ')}.</span>
-            <button type="button" class="par-abrir" onclick="irParaRelatorios()">Abrir relatórios</button>
-        </div>`;
-    box.style.display = 'block';
+let _relPend = { revisar: 0, ajustes: 0, leitura: 0, docs: [] };
+
+function _relTotalPend() { return _relPend.revisar + _relPend.ajustes + _relPend.leitura; }
+
+// Atualiza o contador do cabeçalho e, se o modal estiver aberto, o seu conteúdo
+function renderAvisosUI() {
+    const resumoSb = (typeof temAcessoModulo === 'function' && temAcessoModulo('sobreaviso')) ? obterResumoSobreavisoUsuarioMesAtual() : null;
+    const totalRel = (typeof temAcessoModulo === 'function' && temAcessoModulo('relatorios')) ? _relTotalPend() : 0;
+    const total = (resumoSb ? 1 : 0) + totalRel;
+    document.querySelectorAll('.btn-avisos').forEach(b => {
+        b.classList.toggle('tem-avisos', total > 0);
+        const q = b.querySelector('.avisos-qtd');
+        if (q) q.textContent = total > 99 ? '99+' : String(total);
+        b.setAttribute('aria-label', total > 0 ? `Avisos e pendências: ${total}` : 'Avisos e pendências: nenhum');
+    });
+    const modal = document.getElementById('modalAvisos');
+    const corpo = document.getElementById('corpoModalAvisos');
+    if (corpo && modal && modal.classList.contains('open')) corpo.innerHTML = _avisosHtml(resumoSb, totalRel);
+    return total;
 }
-async function atualizarAlertaRelatoriosPortal(forcar) {
-    const box = document.getElementById('portalAlertaRelatorios');
-    if (!box) return;
-    if (!obterToken() || !temAcessoModulo('relatorios')) { box.style.display = 'none'; box.innerHTML = ''; return; }
+
+function _avisosHtml(resumoSb, totalRel) {
+    let html = '';
+    if (resumoSb) {
+        const detalhes = resumoSb.escalas.map(e => `<li><strong>${escapeHtml(e.local)}</strong>: ${escapeHtml(e.datas.join(', '))}</li>`).join('');
+        html += `<section class="av-sec">
+            <h4>Lembrete de sobreaviso: ${escapeHtml(resumoSb.mesNome)}/${resumoSb.ano}</h4>
+            <p>Você está escalado neste mês. Total de ${resumoSb.totalHoras}h.</p>
+            <ul>${detalhes}</ul>
+            <button type="button" class="av-acao" onclick="fecharModalAvisos(); irParaSobreaviso();">Ver escala de sobreaviso</button>
+        </section>`;
+    }
+    if (totalRel > 0) {
+        const r = _relPend;
+        const partes = [];
+        if (r.revisar) partes.push(`${r.revisar} ${r.revisar === 1 ? 'aguardando a sua revisão ou aprovação' : 'aguardando a sua revisão ou aprovação'}`);
+        if (r.ajustes) partes.push(`${r.ajustes} ${r.ajustes === 1 ? 'devolvido para você ajustar' : 'devolvidos para você ajustar'}`);
+        if (r.leitura) partes.push(`${r.leitura} ${r.leitura === 1 ? 'leitura para confirmar' : 'leituras para confirmar'}`);
+        const rotulo = { revisar: 'revisar', ajustes: 'ajustar', leitura: 'confirmar leitura' };
+        const docs = r.docs.map(d => `<li>${escapeHtml(d.nome)} <small>(${rotulo[d.tipo]})</small></li>`).join('');
+        html += `<section class="av-sec">
+            <h4>Relatórios: ${totalRel} ${totalRel === 1 ? 'pendência' : 'pendências'}</h4>
+            <p>${partes.map(escapeHtml).join('; ')}.</p>
+            <ul>${docs}</ul>
+            <button type="button" class="av-acao" onclick="fecharModalAvisos(); irParaRelatorios();">Abrir relatórios</button>
+        </section>`;
+    }
+    return html || '<p class="av-vazio">Você não tem avisos nem pendências no momento.</p>';
+}
+
+function abrirModalAvisos() {
+    const modal = document.getElementById('modalAvisos');
+    if (!modal) return;
+    modal.classList.add('open');
+    renderAvisosUI();
+    const fechar = modal.querySelector('.btn-close-modal');
+    if (fechar) fechar.focus();
+}
+function fecharModalAvisos() {
+    const modal = document.getElementById('modalAvisos');
+    if (modal) modal.classList.remove('open');
+}
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        const m = document.getElementById('modalAvisos');
+        if (m && m.classList.contains('open')) fecharModalAvisos();
+    }
+});
+
+// Depois do login: abre o modal uma vez por sessão se houver aviso ou pendência
+function _avisosAbrirAposLogin() {
+    if (!obterToken() || bloqueioTrocaSenhaAtivo) return;
+    if (sessionStorage.getItem('etb_avisos_auto') === '1') return;
+    if (renderAvisosUI() > 0) {
+        sessionStorage.setItem('etb_avisos_auto', '1');
+        abrirModalAvisos();
+    }
+}
+
+async function atualizarAlertaRelatoriosPortal(forcar, autoAbrir) {
+    if (!obterToken()) return;
+    const semRel = !temAcessoModulo('relatorios');
     const agora = Date.now();
-    if (!forcar && _relAvisoCache.itens && agora - _relAvisoCache.em < 60000) {
-        _relRenderAviso(_relCalcularPendencias(_relAvisoCache.itens, _relAvisoCache.usuarios));
-        return;
+    if (semRel) {
+        _relPend = { revisar: 0, ajustes: 0, leitura: 0, docs: [] };
+    } else if (!forcar && _relAvisoCache.itens && agora - _relAvisoCache.em < 60000) {
+        _relPend = _relCalcularPendencias(_relAvisoCache.itens, _relAvisoCache.usuarios);
+    } else if (!_relAvisoCarregando) {
+        _relAvisoCarregando = true;
+        try {
+            const resp = await fetch(API_URL + '/api/relatorios', { headers: { 'Authorization': 'Bearer ' + obterToken() } });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const dados = await resp.json();
+            const lista = (dados && dados.relatorios && Array.isArray(dados.relatorios.lista)) ? dados.relatorios.lista : [];
+            const usuarios = Array.isArray(dados && dados.usuarios) ? dados.usuarios : [];
+            _relAvisoCache = { em: Date.now(), itens: lista, usuarios };
+            _relPend = _relCalcularPendencias(lista, usuarios);
+        } catch (e) {
+            // Aviso é opcional: se falhar, o portal segue normal e só o sobreaviso é considerado.
+            _relPend = { revisar: 0, ajustes: 0, leitura: 0, docs: [] };
+        } finally {
+            _relAvisoCarregando = false;
+        }
     }
-    if (_relAvisoCarregando) return;
-    _relAvisoCarregando = true;
-    try {
-        const resp = await fetch(API_URL + '/api/relatorios', { headers: { 'Authorization': 'Bearer ' + obterToken() } });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const dados = await resp.json();
-        const lista = (dados && dados.relatorios && Array.isArray(dados.relatorios.lista)) ? dados.relatorios.lista : [];
-        const usuarios = Array.isArray(dados && dados.usuarios) ? dados.usuarios : [];
-        _relAvisoCache = { em: Date.now(), itens: lista, usuarios };
-        _relRenderAviso(_relCalcularPendencias(lista, usuarios));
-    } catch (e) {
-        // Aviso é opcional: se falhar, o portal segue normal e o aviso fica oculto.
-        box.style.display = 'none';
-    } finally {
-        _relAvisoCarregando = false;
-    }
+    renderAvisosUI();
+    if (autoAbrir) _avisosAbrirAposLogin();
 }
 
 function irParaRelatorios() {
@@ -3212,7 +3304,7 @@ async function navigate() {
     }
     atualizarAlertaSobreavisoPortal();
     aplicarPermissoesModulosPortal();
-    atualizarAlertaRelatoriosPortal(true);
+    atualizarAlertaRelatoriosPortal(true, true);
 
     // Após autenticar, o usuário escolhe o módulo no portal;
     // quem já estava no módulo de férias (#ferias), gestão de ativos (#ativos) ou sobreaviso (#sobreaviso) vai direto para ele.
@@ -3315,6 +3407,9 @@ function fazerLogout() {
     sessionStorage.removeItem('etb_operador');
     sessionStorage.removeItem('etb_role');
     sessionStorage.removeItem('etb_setor');
+    sessionStorage.removeItem('etb_avisos_auto');
+    _relAvisoCache = { em: 0, itens: null, usuarios: [] };
+    _relPend = { revisar: 0, ajustes: 0, leitura: 0, docs: [] };
     dbCache = { ferias: [], logs: [], usuarios: {}, solicitacoes: [], config: { feriasBloqueadas: false }, sobreaviso: {}, sobreavisoSolicitacoes: [] };
     dbCarregado = false;
     bloqueioTrocaSenhaAtivo = false;
@@ -5627,7 +5722,6 @@ function obterResumoSobreavisoUsuarioMesAtual() {
 
 function atualizarAlertaSobreavisoPortal() {
     const resumo = obterResumoSobreavisoUsuarioMesAtual();
-    const boxPortal = document.getElementById('portalAlertaSobreaviso');
     const boxModulo = document.getElementById('sbAlertaUsuario');
 
     if (resumo) {
@@ -5638,12 +5732,11 @@ function atualizarAlertaSobreavisoPortal() {
             <div style="font-weight:800; margin-bottom:4px;">Lembrete de sobreaviso: ${escapeHtml(resumo.mesNome)}/${resumo.ano} (Total: ${resumo.totalHoras}h)</div>
             <div>${detalhes}</div>
         `;
-        if (boxPortal) { boxPortal.innerHTML = html; boxPortal.style.display = 'block'; }
         if (boxModulo) { boxModulo.innerHTML = html; boxModulo.style.display = 'block'; }
     } else {
-        if (boxPortal) boxPortal.style.display = 'none';
         if (boxModulo) boxModulo.style.display = 'none';
     }
+    if (typeof renderAvisosUI === 'function') renderAvisosUI();
 }
 
 function obterTituloGrupoSobreaviso(localStr) {
