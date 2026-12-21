@@ -697,14 +697,14 @@
         @keyframes lgDesenha { to { stroke-dashoffset: 0; } }
         @keyframes lgCiclo { 0% { stroke-dashoffset: 1; opacity: 1; } 26% { stroke-dashoffset: 0; opacity: 1; } 78% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
         #page-login .lg-mapa { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-        #page-login .lg-mapa .uf { fill: rgba(255,255,255,.035); stroke: rgba(255,255,255,.3); stroke-width: .55; stroke-linejoin: round; }
-        #page-login .lg-mapa .uf.ne { fill: rgba(46,168,67,.12); stroke: rgba(190,255,200,.42); }
-        #page-login .lg-mapa .lt { fill: none; stroke: rgba(255,255,255,.34); stroke-width: .7; }
+        #page-login .lg-mapa .uf { fill: rgba(255,255,255,.02); stroke: rgba(255,255,255,.15); stroke-width: .55; stroke-linejoin: round; }
+        #page-login .lg-mapa .uf.ne { fill: rgba(46,168,67,.06); stroke: rgba(190,255,200,.22); }
+        #page-login .lg-mapa .lt { fill: none; stroke: rgba(255,255,255,.18); stroke-width: .7; }
         #page-login .lg-mapa .en { fill: none; stroke: #d6ffdc; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: .06 .94; opacity: 0; filter: drop-shadow(0 0 1.6px rgba(46,168,67,.95)) drop-shadow(0 0 4px rgba(46,168,67,.55)); }
-        #page-login .lg-mapa .no { fill: #0f2a73; stroke: rgba(255,255,255,.8); stroke-width: .7; }
-        #page-login .lg-mapa .no.ne { fill: #2ea843; stroke: #d6ffdc; }
+        #page-login .lg-mapa .no { fill: #0f2a73; stroke: rgba(255,255,255,.5); stroke-width: .7; opacity: .75; }
+        #page-login .lg-mapa .no.ne { fill: #2ea843; stroke: #d6ffdc; opacity: .8; }
         @media (prefers-reduced-motion: no-preference) {
-            #page-login.active .lg-mapa .en { opacity: 1; animation: lgEn 4s linear infinite; }
+            #page-login.active .lg-mapa .en { opacity: .85; animation: lgEn 4s linear infinite; }
         }
         @keyframes lgEn { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -1; } }
         @keyframes lgSobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
