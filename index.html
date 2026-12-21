@@ -692,18 +692,15 @@
         #page-login .lg-cena .cabo.verde { stroke: var(--alupar-green); stroke-width: 2; }
         #page-login .lg-cena .chao { stroke: rgba(255,255,255,.14); stroke-width: 1; }
         @media (prefers-reduced-motion: no-preference) {
-            #page-login.active .lg-cena .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgCiclo 9s cubic-bezier(.45,.05,.2,1) .2s infinite; }
-            #page-login.active .lg-cena .cabo.c2 { animation-delay: .5s; }
-            #page-login.active .lg-cena .cabo.c3 { animation-delay: .8s; }
             #page-login.active .lg-cartao { animation: lgSobe .6s cubic-bezier(.2,.7,.2,1) both; }
         }
         @keyframes lgDesenha { to { stroke-dashoffset: 0; } }
         @keyframes lgCiclo { 0% { stroke-dashoffset: 1; opacity: 1; } 26% { stroke-dashoffset: 0; opacity: 1; } 78% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
         #page-login .lg-cena .pulso { fill: none; stroke: #d6ffdc; stroke-width: 2.4; stroke-linecap: round; opacity: 0; stroke-dasharray: .035 .325; filter: drop-shadow(0 0 5px rgba(46,168,67,.95)) drop-shadow(0 0 12px rgba(46,168,67,.6)); }
         @media (prefers-reduced-motion: no-preference) {
-            #page-login.active .lg-cena .pulso.p1 { animation: lgPulsoMov 3.4s linear infinite, lgPulsoVis 9s linear .2s infinite; }
-            #page-login.active .lg-cena .pulso.p2 { animation: lgPulsoMov 4.1s linear infinite, lgPulsoVis 9s linear .5s infinite; }
-            #page-login.active .lg-cena .pulso.p3 { animation: lgPulsoMov 3.7s linear infinite, lgPulsoVis 9s linear .8s infinite; }
+            #page-login.active .lg-cena .pulso.p1 { animation: lgPulsoMov 3.4s linear infinite; opacity: 1; }
+            #page-login.active .lg-cena .pulso.p2 { animation: lgPulsoMov 4.1s linear infinite; opacity: 1; }
+            #page-login.active .lg-cena .pulso.p3 { animation: lgPulsoMov 3.7s linear infinite; opacity: 1; }
         }
         @keyframes lgPulsoMov { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -.36; } }
         @keyframes lgPulsoVis { 0%, 25% { opacity: 0; } 32% { opacity: 1; } 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
