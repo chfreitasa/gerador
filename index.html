@@ -396,18 +396,25 @@
             align-items: end;
         }
         .sb-filters-bar .form-group { margin: 0; }
-        .sb-filters-bar label { font-size: 0.78em; margin-bottom: 4px; display: block; color: #334155; font-weight: 700; }
+        .sb-filters-bar label { font-size: 0.84em; margin-bottom: 2px; display: block; color: #33425b; font-weight: 600; }
         .sb-filters-bar .form-group select,
         .sb-filters-bar .form-group input {
-            height: 36px;
-            min-height: 36px;
-            max-height: 36px;
-            padding: 0 10px;
+            height: 38px;
+            min-height: 38px;
+            max-height: 38px;
+            padding: 0 2px;
             margin: 0;
-            font-size: 0.86em;
+            font-size: 0.95em;
             width: 100%;
             box-sizing: border-box;
+            border: 0;
+            border-bottom: 1.5px solid #aab6c9;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
         }
+        .sb-filters-bar .form-group select:hover, .sb-filters-bar .form-group input:hover { border-bottom-color: #6f7f99; }
+        .sb-filters-bar .form-group select:focus, .sb-filters-bar .form-group input:focus { border-bottom: 2px solid var(--alupar-blue); box-shadow: none; background: transparent; }
         .sb-actions-bar {
             display: flex;
             flex-wrap: wrap;
@@ -425,23 +432,32 @@
         }
         .sb-btn {
             height: 36px;
-            padding: 0 13px;
-            border: none;
-            border-radius: 7px;
-            color: #fff;
-            font-size: 0.82em;
-            font-weight: 700;
+            padding: 0 14px;
+            border: 1px solid #aab6c9;
+            border-radius: 6px;
+            background: #fff;
+            color: var(--alupar-blue);
+            font-family: inherit;
+            font-size: 0.86em;
+            font-weight: 600;
             white-space: nowrap;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
             cursor: pointer;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
-            transition: transform 0.12s ease, filter 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
-        .sb-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
-        .sb-btn:active { transform: translateY(0); }
+        .sb-btn:hover { background: var(--alupar-blue-light); border-color: var(--alupar-blue); }
+        .sb-btn:active { background: #d6e0f0; }
+        .sb-btn:focus-visible { outline: 3px solid rgba(24, 52, 130, 0.35); outline-offset: 2px; }
+        .sb-btn:disabled { color: #94a3b8; border-color: #dbe3ef; background: #f8fafc; cursor: not-allowed; }
+        .sb-btn.sb-destaque { background: var(--alupar-blue); border-color: var(--alupar-blue); color: #fff; box-shadow: inset 0 -4px 0 var(--alupar-green); }
+        .sb-btn.sb-destaque:hover { background: #1f419f; }
+        .sb-btn.sb-perigo { color: #b42318; border-color: #f0b8b3; }
+        .sb-btn.sb-perigo:hover { background: #fdecea; border-color: #b42318; }
+        .sb-btn.sb-alerta, .sb-btn.is-on { background: #d97706; border-color: #d97706; color: #fff; }
+        .sb-btn.sb-alerta:hover, .sb-btn.is-on:hover { background: #b45f04; border-color: #b45f04; }
         .sb-legend-bar {
             display: flex;
             flex-wrap: wrap;
@@ -456,34 +472,31 @@
         .sb-tabs-bar {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 14px;
+            gap: 4px;
+            margin-bottom: 16px;
             align-items: center;
+            border-bottom: 1px solid #c9d3e3;
         }
         .sb-tab-btn {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 10px 16px;
-            border-radius: 10px;
-            border: 1.5px solid #cbd5e1;
-            background: #ffffff;
-            color: #334155;
-            font-weight: 700;
-            font-size: 0.9em;
+            padding: 12px 18px;
+            margin-bottom: -1px;
+            border: 0;
+            border-bottom: 3px solid transparent;
+            border-radius: 0;
+            background: none;
+            color: #5b6b82;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.95em;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: color 0.15s ease, border-color 0.15s ease;
         }
-        .sb-tab-btn:hover {
-            border-color: #94a3b8;
-            background: #f8fafc;
-        }
-        .sb-tab-btn.active {
-            background: var(--alupar-blue);
-            border-color: var(--alupar-blue);
-            color: #ffffff;
-            box-shadow: 0 3px 10px rgba(0, 51, 160, 0.2);
-        }
+        .sb-tab-btn:hover { color: var(--alupar-blue-dark); border-bottom-color: #b9c7e0; }
+        .sb-tab-btn:focus-visible { outline: 3px solid rgba(24, 52, 130, 0.35); outline-offset: -3px; }
+        .sb-tab-btn.active { color: var(--alupar-blue-dark); border-bottom-color: var(--alupar-green); }
         .sb-tab-badge {
             display: inline-flex;
             align-items: center;
@@ -496,10 +509,6 @@
             font-weight: 800;
             background: #e2e8f0;
             color: #1e293b;
-        }
-        .sb-tab-btn.active .sb-tab-badge {
-            background: rgba(255, 255, 255, 0.25);
-            color: #ffffff;
         }
         .sb-tab-badge.has-pending {
             background: #f59e0b;
@@ -1649,7 +1658,7 @@
             </div>
             <div class="user-session-box">
                 <span class="operator-badge" id="badgeOperadorAtivos">Operador</span>
-                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
+                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
@@ -1704,7 +1713,7 @@
             </div>
             <div class="user-session-box">
                 <span class="operator-badge" id="badgeOperadorSobreaviso">Operador</span>
-                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
+                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
@@ -1715,25 +1724,25 @@
         <div id="sbAlertaUsuario" class="portal-alerta-sb"></div>
         <!-- FLAG DE SOLICITAÇÕES PENDENTES (ADMIN) -->
         <div id="sbAlertaPendentesAdmin" class="pending-requests-banner" style="display:none; margin-bottom:14px;">
-            <span id="sbTextoPendentesAdmin">🔔 Há solicitações de mudança de sobreaviso pendentes.</span>
+            <span id="sbTextoPendentesAdmin">Há solicitações de mudança de sobreaviso pendentes.</span>
             <button type="button" onclick="abrirModalAnalisarMudancasSb()">Analisar Solicitações</button>
         </div>
 
         <!-- ABAS DO MÓDULO DE SOBREAVISO -->
         <div class="sb-tabs-bar" role="tablist" aria-label="Visualizações do Sobreaviso">
             <button type="button" role="tab" id="sbTabBtnEscala" class="sb-tab-btn active" aria-selected="true" onclick="alternarAbaSobreaviso('escala')">
-                📅 Escala Mensal
+                Escala Mensal
             </button>
             <button type="button" role="tab" id="sbTabBtnMinhasSolic" class="sb-tab-btn" aria-selected="false" onclick="alternarAbaSobreaviso('solicitacoes')">
-                📋 Minhas Solicitações <span id="sbBadgeMinhasSolic" class="sb-tab-badge">0</span>
+                Minhas Solicitações <span id="sbBadgeMinhasSolic" class="sb-tab-badge">0</span>
             </button>
         </div>
 
         <!-- CONTROLES DO MÊS, FILTROS E AÇÕES ADMIN -->
-        <div id="sbToolbarBox" class="container-box sb-toolbar" style="padding:14px 16px;">
+        <div id="sbToolbarBox" class="container-box sb-toolbar" style="padding:18px 20px; border-top:1px solid #dbe3ef; border:1px solid #dbe3ef; border-radius:10px; box-shadow:0 1px 3px rgba(15,35,89,.07);">
             <div class="sb-filters-bar">
                 <div class="form-group">
-                    <label>📅 Mês</label>
+                    <label>Mês</label>
                     <select id="sbMes" onchange="renderSobreaviso()">
                         <option value="01">Janeiro</option>
                         <option value="02">Fevereiro</option>
@@ -1750,7 +1759,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>📆 Ano</label>
+                    <label>Ano</label>
                     <select id="sbAno" onchange="renderSobreaviso()">
                         <option value="2025">2025</option>
                         <option value="2026">2026</option>
@@ -1759,11 +1768,11 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>🔍 Buscar Colaborador / Local</label>
+                    <label>Buscar colaborador ou local</label>
                     <input type="text" id="sbBusca" placeholder="Nome ou instalação..." oninput="renderSobreaviso()">
                 </div>
                 <div class="form-group">
-                    <label>🏢 Empresa</label>
+                    <label>Empresa</label>
                     <select id="sbFiltroEmpresa" onchange="renderSobreaviso()">
                         <option value="TODAS">Todas</option>
                         <option value="ETAP">ETAP</option>
@@ -1773,7 +1782,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>📍 Instalação</label>
+                    <label>Instalação</label>
                     <select id="sbFiltroLocal" onchange="renderSobreaviso()">
                         <option value="TODOS">Todas as Instalações</option>
                     </select>
@@ -1782,18 +1791,18 @@
 
             <div id="sbActionsBar" class="sb-actions-bar" style="display:none;">
                 <div class="sb-action-group">
-                    <button type="button" id="btnSbExportarCsv" class="sb-btn" style="display:none; background:#009E0F;" onclick="exportarSobreavisoCSV()">📊 Exportar CSV</button>
-                    <button type="button" id="btnSbExportarPdf" class="sb-btn" style="display:none; background:#b91c1c;" onclick="exportarSobreavisoPDF()" title="Baixar a escala deste mês em PDF (1 página)">📄 Exportar PDF</button>
-                    <button type="button" id="btnSbModoRapido" class="sb-btn" style="display:none; background:#64748b;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">⚡ Inserir FDS</button>
-                    <button type="button" id="btnSbAleatorio" class="sb-btn" style="display:none; background:#7c3aed;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">🎲 Gerar escala</button>
-                    <button type="button" id="btnSbArranjo" class="sb-btn" style="display:none; background:#0284c7;" onclick="abrirModalArranjoSobreaviso()" title="Alocar colaborador de outra subestação como arranjo temporário">🔀 Arranjo</button>
-                    <button type="button" id="btnSbDuplicar" class="sb-btn" style="display:none; background:#6366f1;" onclick="duplicarMesAnteriorSobreaviso()">📋 Duplicar Mês Anterior</button>
+                    <button type="button" id="btnSbExportarCsv" class="sb-btn" style="display:none;" onclick="exportarSobreavisoCSV()">Exportar CSV</button>
+                    <button type="button" id="btnSbExportarPdf" class="sb-btn" style="display:none;" onclick="exportarSobreavisoPDF()" title="Baixar a escala deste mês em PDF (1 página)">Exportar PDF</button>
+                    <button type="button" id="btnSbModoRapido" class="sb-btn" style="display:none;" onclick="alternarModoRapidoSobreaviso()" title="Quando ativo, clicar em qualquer dia preenche Sex/Sáb/Dom (5/24/19) em 1 clique">Inserir FDS</button>
+                    <button type="button" id="btnSbAleatorio" class="sb-btn" style="display:none;" onclick="gerarEscalaAleatoriaSobreaviso()" title="Gerar escala aleatória respeitando regras de setor e subestação">Gerar escala</button>
+                    <button type="button" id="btnSbArranjo" class="sb-btn" style="display:none;" onclick="abrirModalArranjoSobreaviso()" title="Alocar colaborador de outra subestação como arranjo temporário">Arranjo</button>
+                    <button type="button" id="btnSbDuplicar" class="sb-btn" style="display:none;" onclick="duplicarMesAnteriorSobreaviso()">Duplicar Mês Anterior</button>
                 </div>
                 <div class="sb-action-group">
-                    <button type="button" id="btnSbSolicitacoes" class="sb-btn" style="display:none; background:#d97706;" onclick="abrirModalAnalisarMudancasSb()" title="Analisar solicitações de mudança enviadas pelos colaboradores">🔔 Solicitações (0)</button>
-                    <button type="button" id="btnSbDesfazer" class="sb-btn" style="display:none; background:#475569;" onclick="desfazerSobreaviso()" title="Desfazer a última alteração na escala (Ctrl+Z)">↩️ Desfazer</button>
-                    <button type="button" id="btnSbLimpar" class="sb-btn" style="display:none; background:#dc2626;" onclick="limparEscalaSobreavisoMes()" title="Limpar todos os lançamentos deste mês">🗑️ Limpar Escala</button>
-                    <button type="button" id="btnSbSalvar" class="sb-btn" style="display:none; background:#009E0F;" onclick="salvarEscalaSobreavisoMes()">💾 Salvar Escala do Mês</button>
+                    <button type="button" id="btnSbSolicitacoes" class="sb-btn" style="display:none;" onclick="abrirModalAnalisarMudancasSb()" title="Analisar solicitações de mudança enviadas pelos colaboradores">Solicitações (0)</button>
+                    <button type="button" id="btnSbDesfazer" class="sb-btn" style="display:none;" onclick="desfazerSobreaviso()" title="Desfazer a última alteração na escala (Ctrl+Z)">Desfazer</button>
+                    <button type="button" id="btnSbLimpar" class="sb-btn sb-perigo" style="display:none;" onclick="limparEscalaSobreavisoMes()" title="Limpar todos os lançamentos deste mês">Limpar Escala</button>
+                    <button type="button" id="btnSbSalvar" class="sb-btn sb-destaque" style="display:none;" onclick="salvarEscalaSobreavisoMes()">Salvar Escala do Mês</button>
                 </div>
             </div>
 
@@ -1915,7 +1924,7 @@
             </div>
             <div class="user-session-box">
                 <span class="operator-badge" id="badgeOperadorAtivo">Operador</span>
-                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
+                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-top-action" onclick="abrirModalMinhaSenha(false)" title="Alterar minha senha de acesso">🔑 Alterar Senha</button>
                 <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
@@ -2110,7 +2119,7 @@
             </div>
             <div class="user-session-box">
                 <span class="operator-badge" id="badgeOperadorUsuarios">Operador</span>
-                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos">🧭 Módulos</button>
+                <button class="btn-top-action" onclick="irParaPortal()" title="Voltar ao portal de módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Módulos</button>
                 <button class="btn-logout" onclick="fazerLogout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg>Sair</button>
             </div>
         </div>
@@ -5500,8 +5509,8 @@ function renderSobreaviso() {
     }
     const btnSolicSb = document.getElementById('btnSbSolicitacoes');
     if (btnSolicSb && adminAtivo) {
-        btnSolicSb.innerText = `🔔 Solicitações (${pendentesSb.length})`;
-        btnSolicSb.style.background = pendentesSb.length > 0 ? '#d97706' : '#64748b';
+        btnSolicSb.innerText = `Solicitações (${pendentesSb.length})`;
+        btnSolicSb.classList.toggle('sb-alerta', pendentesSb.length > 0);
     }
     const alertaAdminSb = document.getElementById('sbAlertaPendentesAdmin');
     const textoAdminSb = document.getElementById('sbTextoPendentesAdmin');
@@ -5509,7 +5518,7 @@ function renderSobreaviso() {
         if (adminAtivo && pendentesSb.length > 0) {
             alertaAdminSb.style.display = 'flex';
             if (textoAdminSb) {
-                textoAdminSb.innerText = `🔔 Há ${pendentesSb.length} solicitação(ões) de mudança de sobreaviso pendente(s) para análise.`;
+                textoAdminSb.innerText = `Há ${pendentesSb.length} solicitação(ões) de mudança de sobreaviso pendente(s) para análise.`;
             }
         } else {
             alertaAdminSb.style.display = 'none';
@@ -5519,8 +5528,6 @@ function renderSobreaviso() {
     if (btnDesfazer) {
         const temHistorico = sbHistoricoDesfazer.length > 0;
         btnDesfazer.disabled = !temHistorico;
-        btnDesfazer.style.opacity = temHistorico ? '1' : '0.5';
-        btnDesfazer.style.cursor = temHistorico ? 'pointer' : 'not-allowed';
         btnDesfazer.title = temHistorico
             ? `Desfazer a última alteração na escala (${sbHistoricoDesfazer.length} passo(s) disponível(is) • Ctrl+Z)`
             : 'Nenhuma alteração recente para desfazer';
@@ -5529,7 +5536,7 @@ function renderSobreaviso() {
     if (statusEl) {
         statusEl.style.display = adminAtivo ? '' : 'none';
         statusEl.innerText = adminAtivo
-            ? (sbAlteracoesPendentes ? '⚠️ Alterações pendentes — clique em "Salvar Escala do Mês"' : '✏️ Modo Admin: clique em qualquer dia para lançar horas')
+            ? (sbAlteracoesPendentes ? 'Alterações pendentes: clique em "Salvar Escala do Mês"' : 'Modo Admin: clique em qualquer dia para lançar horas')
             : '';
         statusEl.style.color = (adminAtivo && sbAlteracoesPendentes) ? '#b45309' : '#475569';
     }
@@ -5734,8 +5741,8 @@ function alternarModoRapidoSobreaviso() {
     sbModoRapidoFds = !sbModoRapidoFds;
     const btn = document.getElementById('btnSbModoRapido');
     if (btn) {
-        btn.innerText = sbModoRapidoFds ? '⚡ Inserir FDS: ON' : '⚡ Inserir FDS';
-        btn.style.background = sbModoRapidoFds ? '#d97706' : '#64748b';
+        btn.innerText = sbModoRapidoFds ? 'Inserir FDS: ligado' : 'Inserir FDS';
+        btn.classList.toggle('is-on', sbModoRapidoFds);
     }
 }
 
