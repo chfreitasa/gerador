@@ -557,6 +557,52 @@
             .sb-filters-bar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
         }
         @media (max-width: 640px) { .portal-card { padding: 20px 18px; } }
+
+        /* ===== PORTAL DE MÓDULOS (visual novo): faixa de boas-vindas + grade de cartões ===== */
+        #page-portal .alupar-topbar { background: linear-gradient(168deg, #1d3d96, var(--alupar-blue) 55%, var(--alupar-blue-dark)); border-bottom: 0; box-shadow: none; margin-bottom: 0; }
+        #page-portal .page-title { font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600; font-size: 1.05em; }
+        #page-portal .portal-wrap { max-width: none; padding: 0 0 56px; }
+        #page-portal .portal-saudacao {
+            text-align: left; margin: 0 0 30px; padding: 26px 24px 0; height: 168px; position: relative; overflow: hidden;
+            background: linear-gradient(168deg, #16307a, var(--alupar-blue-dark)); border-bottom: 5px solid var(--alupar-green);
+        }
+        #page-portal .portal-saudacao h2, #page-portal .portal-saudacao p { position: relative; z-index: 1; max-width: 1040px; margin-left: auto; margin-right: auto; }
+        #page-portal .portal-saudacao h2 { color: #fff; font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600; font-size: 2.1em; letter-spacing: -.4px; margin-top: 0; margin-bottom: 6px; }
+        #page-portal .portal-saudacao p { color: rgba(255,255,255,.75); font-size: 1.02em; }
+        #page-portal .pt-cabos { position: absolute; right: 0; bottom: 0; height: 92%; width: 55%; pointer-events: none; }
+        #page-portal .pt-cabos .torre { fill: none; stroke: rgba(255,255,255,.3); stroke-linecap: round; stroke-linejoin: round; }
+        #page-portal .pt-cabos .cabo { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.6; stroke-linecap: round; }
+        #page-portal .pt-cabos .cabo.verde { stroke: var(--alupar-green); stroke-width: 2.2; }
+        @media (prefers-reduced-motion: no-preference) {
+            #page-portal.active .pt-cabos .cabo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lgDesenha 1.6s cubic-bezier(.45,.05,.2,1) .1s forwards; }
+        }
+        #page-portal .portal-alerta-sb, #page-portal .portal-grid, #page-portal #portalSemModulos { max-width: 1040px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
+        #page-portal .portal-alerta-sb { width: calc(100% - 48px); padding: 13px 16px; margin-bottom: 20px; }
+        #page-portal .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
+        #page-portal .portal-card {
+            border: 1px solid #dbe3ef; border-radius: 12px; padding: 24px 22px 22px; gap: 8px;
+            box-shadow: 0 1px 3px rgba(15,35,89,.08); transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+        }
+        #page-portal .portal-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(15,35,89,.15); border-color: #b9c7e0; }
+        #page-portal .portal-card:focus-visible { outline: 3px solid rgba(24,52,130,.4); outline-offset: 3px; }
+        #page-portal .portal-card .pc-icon { width: 52px; height: 52px; border-radius: 12px; margin-bottom: 8px; font-size: 0; }
+        #page-portal .portal-card .pc-icon svg { width: 27px; height: 27px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+        #page-portal .portal-card .pc-icon .ico-torre { width: 29px; height: 29px; }
+        #page-portal .portal-card h3 { margin: 0; font-family: Bahnschrift, 'Segoe UI Semibold', 'Segoe UI', sans-serif; font-weight: 600; font-size: 1.3em; color: var(--alupar-blue-dark); }
+        #page-portal .portal-card p { font-size: .9em; color: #5b6b82; flex: 1; }
+        #page-portal .portal-card .pc-cta,
+        #page-portal .portal-card-rel .pc-cta, #page-portal .portal-card-manut .pc-cta, #page-portal .portal-card-sobreaviso .pc-cta, #page-portal .portal-card-clima .pc-cta {
+            display: block; margin-top: 12px; padding: 12px 14px; border-radius: 4px; text-align: center; background: var(--alupar-blue); color: #fff;
+            box-shadow: inset 0 -4px 0 var(--alupar-green); font-size: .92em; font-weight: 700; transition: background-color .15s ease;
+        }
+        #page-portal .portal-card:hover .pc-cta { background: #1f419f; }
+        @media (max-width: 640px) {
+            #page-portal .portal-saudacao { height: auto; padding: 24px 18px 26px; }
+            #page-portal .portal-saudacao h2 { font-size: 1.7em; }
+            #page-portal .pt-cabos { display: none; }
+            #page-portal .portal-grid, #page-portal #portalSemModulos { padding-left: 16px; padding-right: 16px; }
+            #page-portal .portal-alerta-sb { width: calc(100% - 32px); }
+        }
         
         /* LOGIN E AUTO-CADASTRO */
         .login-wrapper { padding: 35px 15px; }
@@ -1568,34 +1614,35 @@
         <div class="portal-saudacao">
             <h2>Bem-vindo(a), <span id="portalNomeOperador">Operador</span>!</h2>
             <p>Selecione qual módulo do sistema deseja utilizar:</p>
+            <svg class="pt-cabos" viewBox="0 0 360 170" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false"><g class="torre" stroke-width=".28" transform="translate(80 30) scale(5.4)"><path d="M12 2 L7 22 M12 2 L17 22 M4 7 H20 M5.5 12 H18.5 M10.75 7 L14.5 12 M13.25 7 L9.5 12 M9.5 12 L15.75 17 M14.5 12 L8.25 17 M8.25 17 H15.75 M4 7 V9.5 M20 7 V9.5 M5.5 12 V14.5 M18.5 12 V14.5"/></g><path class="cabo" pathLength="1" d="M-20 62 Q50 112 101 68"/><path class="cabo" pathLength="1" d="M-20 92 Q50 134 110 95"/><path class="cabo verde" pathLength="1" d="M188 68 Q270 118 350 68"/></svg>
         </div>
 
         <div id="portalAlertaSobreaviso" class="portal-alerta-sb"></div>
 
         <div class="portal-grid">
             <button type="button" class="portal-card" data-modulo="ferias" onclick="irParaFerias()">
-                <div class="pc-icon pc-icon-ferias">🌴</div>
+                <div class="pc-icon pc-icon-ferias"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></div>
                 <h3>Gestão de Férias</h3>
                 <p>Cadastro e acompanhamento dos períodos de férias por colaborador, setor e subestação, com calendário anual, aprovações, auditoria e exportação CSV/PDF.</p>
                 <span class="pc-cta">Acessar módulo de férias →</span>
             </button>
 
             <button type="button" class="portal-card portal-card-rel" data-modulo="relatorios" onclick="irParaRelatorios()">
-                <div class="pc-icon pc-icon-rel">📄</div>
+                <div class="pc-icon pc-icon-rel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></div>
                 <h3>Gerador de Relatórios</h3>
                 <p>Emissão padronizada de documentos e relatórios técnicos em PDF oficial A4, com numeração sequencial automática e repositório compartilhado.</p>
                 <span class="pc-cta">Acessar módulo de relatórios →</span>
             </button>
 
             <button type="button" class="portal-card portal-card-manut" data-modulo="ativos" onclick="irParaGestaoAtivos()">
-                <div class="pc-icon pc-icon-manut">🛠️</div>
+                <div class="pc-icon pc-icon-manut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg></div>
                 <h3>Gestão de Ativos</h3>
                 <p>Central de acesso aos módulos de acompanhamento da manutenção e monitoramento de ativos da Regional Nordeste.</p>
                 <span class="pc-cta">Acessar Gestão de Ativos →</span>
             </button>
 
             <button type="button" id="portalCardSobreaviso" class="portal-card portal-card-sobreaviso" data-modulo="sobreaviso" onclick="irParaSobreaviso()">
-                <div class="pc-icon pc-icon-sobreaviso">🕒</div>
+                <div class="pc-icon pc-icon-sobreaviso"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></div>
                 <h3>Acompanhamento de Sobreaviso</h3>
                 <p id="portalDescSobreaviso">Escala mensal de sobreaviso nas subestações e linhas (finais de semana e feriados), com total de horas e lembrete automático.</p>
                 <span id="portalCtaSobreaviso" class="pc-cta">Acessar escala de sobreaviso →</span>
