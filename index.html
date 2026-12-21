@@ -701,16 +701,15 @@
         @keyframes lgCiclo { 0% { stroke-dashoffset: 1; opacity: 1; } 26% { stroke-dashoffset: 0; opacity: 1; } 78% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
         @keyframes lgSobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-        #page-login .login-container { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; background: none; box-shadow: none; border-radius: 0; overflow: visible; max-width: none; margin: 0; width: 100%; }
-        #page-login .login-banner { background: none; border: 0; padding: 0 0 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+        #page-login .login-container { position: relative; z-index: 1; display: flex; flex-direction: row; align-items: stretch; background: #fff; border-radius: 14px; overflow: hidden; width: fit-content; max-width: 100%; margin: 0; box-shadow: 0 2px 4px rgba(6,16,48,.2), 0 28px 70px rgba(6,16,48,.45); }
+        #page-login .login-banner { flex: 0 0 280px; box-sizing: border-box; background: linear-gradient(165deg, #1f419f 0%, var(--alupar-blue-dark) 100%); border: 0; border-right: 4px solid var(--alupar-green); padding: 40px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         #page-login .login-banner .alupar-logo { font-size: 3em; }
         #page-login .login-banner p { margin: 12px 0 0; font-size: 1.15em; font-weight: 600; letter-spacing: .2px; color: rgba(255,255,255,.88); font-family: 'Segoe UI', Roboto, sans-serif; }
 
         #page-login .login-body {
-            width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 34px 34px 28px;
-            box-shadow: 0 2px 4px rgba(6,16,48,.2), 0 28px 70px rgba(6,16,48,.45);
+            flex: 1 1 auto; min-width: 0; width: 400px; max-width: 100%; box-sizing: border-box; background: #fff; border-radius: 0; padding: 34px 34px 28px; box-shadow: none;
         }
-        #page-login #blocoAutoCadastroForm { max-width: 600px; padding: 26px 30px 22px; }
+        #page-login #blocoAutoCadastroForm { width: 600px; padding: 26px 30px 22px; }
         #page-login .login-body h2 { text-align: left; margin: 0 0 22px; color: var(--alupar-blue-dark); font-family: 'Segoe UI', Roboto, sans-serif; font-weight: 700; font-size: 1.7em; letter-spacing: -.3px; }
         #page-login #blocoAutoCadastroForm h2 { margin-bottom: 14px; font-size: 1.45em; }
         #page-login .cad-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
@@ -741,6 +740,11 @@
         #page-login .error-msg { text-align: left; margin-top: 0; min-height: 16px; }
         #page-login .success-msg { text-align: left; margin-top: 4px; }
         #page-login .info-hint-box { border-radius: 6px; background: #f4f7fb; margin-bottom: 14px; padding: 8px 12px; font-size: .8em; }
+        @media (max-width: 860px) {
+            #page-login .login-container { flex-direction: column; width: 100%; max-width: 600px; }
+            #page-login .login-banner { flex: none; border-right: 0; border-bottom: 4px solid var(--alupar-green); padding: 26px 24px; }
+            #page-login .login-body, #page-login #blocoAutoCadastroForm { width: 100%; }
+        }
         @media (max-width: 620px) {
             #page-login .login-wrapper { align-items: flex-start; padding: 28px 14px 70px; }
             #page-login .login-banner .alupar-logo { font-size: 2.4em; }
@@ -1608,7 +1612,7 @@
                 </div>
                 <div class="error-msg" id="loginError"></div>
                 <button class="main-btn" id="btnLogin" onclick="fazerLogin()">Entrar</button>
-                <button type="button" class="btn-switch-auth" onclick="alternarTelaCadastroLogin(true)">Não tenho acesso: solicitar cadastro</button>
+                <button type="button" class="btn-switch-auth" onclick="alternarTelaCadastroLogin(true)">Solicitar acesso</button>
             </div>
 
             <!-- BLOCO 2: SOLICITAR CRIAÇÃO DO PRÓPRIO USUÁRIO -->
